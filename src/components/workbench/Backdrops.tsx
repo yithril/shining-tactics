@@ -51,7 +51,7 @@ function useSimple({ tile, around, rock }: FightPlace): string {
   return url;
 }
 
-function BackdropPicture({ place }: { place: FightPlace }) {
+export function BackdropPicture({ place }: { place: FightPlace }) {
   const simple = useSimple(place);
   const id = placePicture(place);
   const own = useWorkbenchStore((s) => s.approvedAssets).find((a) => a.id === id);

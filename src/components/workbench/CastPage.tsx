@@ -8,6 +8,7 @@ import { useWorkbenchStore } from '../../store/workbenchStore';
 import { BattlePicture, FacePicture, MapPicture } from '../Figure';
 import { BattleStage, foeFor, usePreview } from './BattleStage';
 import { makeFaces, makeHero, ownerOf, useJobs, usePixelLab, whatIsMissing, type Redo } from './heroMaker';
+import { SpotButton } from './SpellSpots';
 import { PictureMaker } from './PictureMaker';
 import { ThingIcon } from './MapGrid';
 import { itemAs } from '../../engine/makers';
@@ -160,6 +161,7 @@ function Trouble({ id }: { id: string }) {
 function Finished({ c }: { c: CharacterDef }) {
   const s = useWorkbenchStore();
   const [action, setAction] = useState<string | null>(null);
+  const [last, setLast] = useState<string | null>(null);
   const [run, setRun] = useState(0);
   const [wrong, setWrong] = useState(false);
   const spells = [...new Set(c.disciplines.flatMap((d) => s.disciplines.find((x) => x.id === d)?.unlocks ?? []).sort((a, b) => a.level - b.level).map((u) => u.skillId))]
@@ -167,7 +169,8 @@ function Finished({ c }: { c: CharacterDef }) {
     .filter((k) => k && k.timing === 'action' && !k.effects.includes('egress'));
   const kind = Boolean(spells.find((k) => k!.id === action)?.effects.some((e) => e === 'heal' || e === 'apply_haste'));
   const { payload, timing } = usePreview(c, foeFor(s.characters, c, kind), action ?? 'attack');
-  const play = (id: string) => { setAction(id); setRun((n) => n + 1); };
+  const play = (id: string) => { setAction(id); setLast(id); setRun((n) => n + 1); };
+  const spell = spells.find((k) => k!.id === last && !k!.effects.includes('dash_move'));
   const weapon = weaponOf(s.items.find((i) => i.id === c.gear?.weaponId), s.items.find((i) => i.id === c.gear?.shieldId));
   const foe = c.faction === 'enemy';
   return (
@@ -186,6 +189,7 @@ function Finished({ c }: { c: CharacterDef }) {
         <span className="push" />
         <button className="wb-btn plain" aria-expanded={wrong} onClick={() => setWrong(!wrong)}>Something looks wrong</button>
       </div>
+      {spell && <SpotButton skill={spell} who={c} back={c.name} />}
       {wrong && <RedoBox c={c} onDone={() => setWrong(false)} />}
       <Trouble id={c.id} />
     </>

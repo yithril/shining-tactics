@@ -10,6 +10,7 @@ import type {
   ItemDef,
   MovementClass,
   Skill,
+  SpellSpot,
   StatBlock,
   TileDef,
 } from '../schemas/gameSchemas';
@@ -18,7 +19,7 @@ import { resolveBasicAttack, type RngFn, type StrikeResult } from './combat';
 import { getUnlockedSkillIds, resolveClassTitle } from './disciplines';
 import type { Fighter } from './force';
 import { addGains, earnExp, expForFoe, growthLines, growthOf, NO_GAINS, type Gains } from './growth';
-import { lookOf, weaponOf, type Look, type Weapon } from './looks';
+import { lookOf, spotFor, weaponOf, type Look, type Weapon } from './looks';
 import { findGridPath, getReachableTiles, getRuntimeTileAt, tileKey, type GridCoord } from './pathfinding';
 import { getSkillAffectedTiles, getSkillAimTiles, getWeaponTargetTiles, manhattan } from './targeting';
 import {
@@ -108,6 +109,8 @@ export interface CastCutscene {
   skillId?: string;
   actionName: string;
   element: ElementType;
+  /** Where the magic takes shape. */
+  spot?: SpellSpot;
   caster: CutsceneUnit;
   targets: CastTarget[];
   message: string;
@@ -829,6 +832,7 @@ export class BattleEngine {
       actionName: skill.name,
       element: skill.element,
       caster,
+      spot: spotFor(caster.look, skill),
       targets,
       message,
       after,

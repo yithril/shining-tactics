@@ -369,3 +369,15 @@
 .backdrop-button small { color: var(--muted); }
 .backdrop-stage { width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 10px; }
 .backdrop-stage .backdrop { width: 100%; height: 100%; border-radius: 0; }
+
+/* Where a spell appears. */
+.spot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 14px; }
+.spot-card { display: block; padding: 6px; text-align: left; color: var(--text); background: var(--bg); border: 2px solid var(--border); border-radius: 12px; }
+.spot-card:hover { border-color: var(--muted); }
+.spot-card[aria-pressed='true'] { border-color: var(--gold); }
+.spot-card[aria-pressed='true'] b { color: var(--gold); }
+.spot-card b { display: block; padding: 8px 6px 4px; font-weight: 600; }
+.spot-art { position: relative; display: block; overflow: hidden; border-radius: 8px; }
+.spot-art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.spot-who { position: absolute; }
+.spot-who canvas { display: block; width: 100% !important; height: auto !important; }

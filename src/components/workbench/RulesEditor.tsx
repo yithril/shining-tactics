@@ -9,6 +9,7 @@ import { BattlePicture } from '../Figure';
 import { makePictures, palettePng } from './artTools';
 import { BackdropButton } from './Backdrops';
 import { PictureMaker } from './PictureMaker';
+import { SpotButton } from './SpellSpots';
 import { canWear } from '../../engine/force';
 import { gradeOf, gradesFor, growthFor, ifHeld, itemAs, ITEM_STARTS, startOf, statAt, STATS, tierOf, TIERS, type ItemStart, type Stat, type Tier } from '../../engine/makers';
 import { Face, MOVEMENT, STAT_NAMES } from './CastPage';
@@ -190,6 +191,7 @@ export function Spells({ id, alone }: FormProps) {
           groups={[...(SKILL_KINDS.some((x) => x.value === effects) ? [] : [{ value: effects, label: 'Built in' }]), ...SKILL_KINDS]}
           onChange={(v) => set({ effects: v.split(',') as Skill['effects'] })}
         />
+        {k.timing === 'action' && !k.effects.includes('dash_move') && <SpotButton skill={k} back={k.name} />}
         <TextField label="Description" value={k.description} onCommit={(description) => set({ description })} />
         <Heading tip="Change this in Classes.">Learned by</Heading>
         <div className="steps">{uses.map((u) => <div key={u} className="wb-subcard">{u}</div>)}{!uses.length && <small>Nobody yet.</small>}</div>

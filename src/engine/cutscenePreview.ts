@@ -1,6 +1,6 @@
 import type { CharacterDef, CutsceneConfig, CutsceneTiming, Skill } from '../schemas/gameSchemas';
 import type { BattleCutscenePayload, CastTarget, CutsceneUnit } from './battleEngine';
-import { lookOf, type Weapon } from './looks';
+import { lookOf, spotFor, type Weapon } from './looks';
 
 /** A skill's own timing if it has one, otherwise the default for that kind of action. */
 export function resolveCutsceneTiming(
@@ -83,6 +83,7 @@ export function buildPreviewCutscene(
       skillId: skill.id,
       actionName: skill.name,
       element: skill.element,
+      spot: spotFor(a.look, skill),
       caster: a,
       targets: [{ ...t, hp: t.maxHp - damage, hpBefore, note, line, ko: damage >= t.maxHp }],
       message: `${a.name} casts ${skill.name}!`,

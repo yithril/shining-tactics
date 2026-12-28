@@ -1,4 +1,4 @@
-import type { BattleArt, CharacterDef, HeldPicture, ItemDef, Palette, Promotion, WeaponKind } from '../schemas/gameSchemas';
+import type { BattleArt, CharacterDef, HeldPicture, ItemDef, Palette, Promotion, Skill, SpellSpot, WeaponKind } from '../schemas/gameSchemas';
 
 /** Everything needed to draw someone, whether or not their pictures exist yet. */
 export interface Look {
@@ -13,7 +13,11 @@ export interface Look {
   assetId?: string;
   portraitAssetId?: string;
   battleArt?: BattleArt;
+  spellSpots?: CharacterDef['spellSpots'];
 }
+
+/** Where a spell takes shape: this caster's own way first, then the spell's usual one. */
+export const spotFor = (look: Pick<Look, 'spellSpots'>, skill: Pick<Skill, 'id' | 'appears'>): SpellSpot => look.spellSpots?.[skill.id] ?? skill.appears ?? 'hand';
 
 export interface Weapon {
   kind: WeaponKind;
@@ -29,6 +33,7 @@ export function lookOf(c: CharacterDef, promotion?: Promotion): Look {
     assetId: c.assetId,
     portraitAssetId: c.portraitAssetId,
     battleArt: c.battleArt,
+    spellSpots: c.spellSpots,
   };
   if (!promotion) return base;
   const recoloured = { ...base, palette: promotion.palette, drawnIn: c.spritePalette };

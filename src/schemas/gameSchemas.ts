@@ -72,6 +72,10 @@ export const CutsceneConfigSchema = z.object({
   item: CutsceneTimingSchema,
 });
 
+/** Where a spell takes shape, and which way it reaches its target. */
+export const SpellSpotSchema = z.enum(['hand', 'head', 'ground', 'sky']);
+export type SpellSpot = z.infer<typeof SpellSpotSchema>;
+
 export const SkillSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
@@ -96,6 +100,8 @@ export const SkillSchema = z.object({
   ),
   description: z.string(),
   timeline: z.array(VfxStepSchema).optional(),
+  /** Left out, it is in their hand. */
+  appears: SpellSpotSchema.optional(),
   cutsceneTiming: CutsceneTimingSchema.optional(),
 });
 
@@ -219,6 +225,8 @@ export const CharacterDefSchema = z.object({
   /** Finished pictures that nothing may replace until they are unlocked. */
   picturesLocked: z.boolean().optional(),
   castWords: z.string().optional(),
+  /** Spells that appear somewhere else when this one casts them, by spell id. */
+  spellSpots: z.record(z.string(), SpellSpotSchema).optional(),
 });
 
 export const BattlePlacementSchema = z.object({

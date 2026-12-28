@@ -141,4 +141,5 @@ Until a picture is made, the game uses simple stand-in drawings in the same pose
 - [x] Classes and items as easy to make as in RPG Maker
 - [x] Cut the green out from behind the portraits
 - [x] Fight backgrounds: each tile gives its own, landmarks on a battle map take over nearby, and each can be drawn or uploaded
+- [x] Where each spell appears: hand, above the head, ground or sky; a hero can have their own spot
 - [ ] Try drawing a fight background with a real PixelLab key

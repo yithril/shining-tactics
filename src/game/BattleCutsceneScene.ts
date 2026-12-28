@@ -6,7 +6,7 @@ import type { AssetManifestEntry, CutsceneTiming, ElementType } from '../schemas
 import { BACKDROP, placePicture, type FightPlace } from '../engine/backdrop';
 import { drawBackdrop } from './backdropArt';
 import { assetKey, BattleFigure, loadPictures, lookPictures } from './figures';
-import { blizzard, formBolt, landBolt, shatter, throwBolt } from './iceFx';
+import { blizzard, formBolt, landBolt, pour, shatter, spotAt, throwBolt } from './spellFx';
 
 export interface CutsceneInitData {
   payload: BattleCutscenePayload;
@@ -37,8 +37,8 @@ interface StatusBox {
 }
 
 // Enemies on the far left, heroes on the near right, like Shining Force.
-const ENEMY_SPOT = { x: 126, y: 108, scale: 0.85 };
-const HERO_SPOT = { x: 346, y: 142, scale: 1.15 };
+export const ENEMY_SPOT = { x: 126, y: 108, scale: 0.85 };
+export const HERO_SPOT = { x: 346, y: 142, scale: 1.15 };
 /** From the middle of a battle picture down to the feet. */
 const FEET = 58;
 const CLOSING_MS = 1500;
@@ -257,8 +257,10 @@ export class BattleCutsceneScene extends Phaser.Scene {
     const caster = this.createActor(p.caster, p.caster.faction === 'player');
     const dir = p.caster.faction === 'player' ? -1 : 1;
     const icy = p.kind === 'spell' && p.element === 'ice';
-    /** An ice spell that hurts is a bolt; one that only slows is just the snow. */
-    const bolt = icy && (!p.targets.length || p.targets.some((x) => x.hp < x.hpBefore));
+    const spot = p.spot ?? 'hand';
+    /** A spell that hurts is thrown; one that only slows or helps just gathers. Ice is a crystal, anything else a ball of light. */
+    const missile = { spot, color: icy ? undefined : fx.color };
+    const bolt = p.kind === 'spell' && (p.targets.some((x) => x.hp < x.hpBefore) || (icy && !p.targets.length));
     (p.caster.faction === 'player' ? this.rightBox : this.leftBox).show(p.caster);
 
     await this.slideIn(caster);
@@ -270,13 +272,13 @@ export class BattleCutsceneScene extends Phaser.Scene {
     caster.figure.pose(pose, 0);
     this.time.delayedCall(t.windupMs * 0.4, () => caster.figure.pose(pose, 1));
     if (p.kind === 'item') await this.raiseItem(caster, t.windupMs);
-    else if (bolt) flying = await formBolt(this, caster, dir, t.windupMs);
-    else await this.gather(caster, fx.color, t.windupMs);
+    else if (bolt) flying = await formBolt(this, caster, dir, t.windupMs, missile);
+    else await this.gather(caster, spotAt(caster, dir, spot), fx.color, t.windupMs);
     caster.figure.pose(pose, 2);
     this.cameras.main.flash(Math.min(200, t.strikeMs), (fx.color >> 16) & 255, (fx.color >> 8) & 255, fx.color & 255);
     if (flying) {
       this.sfx('swing');
-      await throwBolt(this, flying, dir, t.strikeMs);
+      await throwBolt(this, flying, dir, t.strikeMs, missile);
       await this.wait(t.recoverMs);
     } else await this.wait(t.strikeMs + t.recoverMs);
     caster.figure.pose('ready');
@@ -294,7 +296,8 @@ export class BattleCutsceneScene extends Phaser.Scene {
       box.show(target, target.hpBefore);
 
       const damaging = target.hp < target.hpBefore;
-      if (bolt && damaging) await landBolt(this, shown, dir, Math.max(160, t.strikeMs * 0.6));
+      if (bolt && damaging) await landBolt(this, shown, dir, Math.max(160, t.strikeMs * 0.6), missile);
+      else if (spot === 'sky' || spot === 'ground') pour(this, shown, fx.color, t.impactMs, spot === 'sky');
       this.sfx(p.kind === 'item' ? 'holy' : fx.sfx);
       const words = this.say(target.line);
       if (icy) {
@@ -445,14 +448,14 @@ export class BattleCutsceneScene extends Phaser.Scene {
     void this.tween(g, 240, { alpha: 0, scale: 1.4 }).then(() => g.destroy());
   }
 
-  private async gather(at: Actor, color: number, ms: number) {
+  private async gather(at: Actor, to: { x: number; y: number }, color: number, ms: number) {
     for (let i = 0; i < 18; i++) {
       const angle = (i / 18) * Math.PI * 4;
       const spark = this.add.rectangle(at.x + Math.cos(angle) * 72, at.y - 14 + Math.sin(angle) * 52, 5, 5, color);
       this.tweens.add({
         targets: spark,
-        x: at.x,
-        y: at.y - 40,
+        x: to.x,
+        y: to.y,
         scale: 0.3,
         delay: (i / 18) * ms * 0.6,
         duration: Math.max(1, ms * 0.4),

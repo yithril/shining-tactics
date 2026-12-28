@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
+import type { SpellSpot } from '../schemas/gameSchemas';
 
-/** Ice magic for the battle close-up, drawn by the game so it costs no pictures. */
+/** Magic for the battle close-up, drawn by the game so it costs no pictures. */
 interface Spot { x: number; y: number }
 const DEEP = 0x1f5fa8;
 const ICE = 0x74d4ff;
@@ -25,42 +26,71 @@ function crystal(scene: Phaser.Scene, length: number, thick: number) {
   return g;
 }
 
-/** Where the bolt hangs: just in front of the caster's raised hand. */
-const handOf = (at: Spot, dir: number) => ({ x: at.x + dir * 62, y: at.y - 34 });
+/** A glowing ball, for magic that is not ice. */
+function ball(scene: Phaser.Scene, color: number, r: number) {
+  const g = scene.add.graphics().setDepth(FRONT);
+  g.fillStyle(color, 0.3).fillCircle(0, 0, r * 1.6);
+  g.fillStyle(color, 1).fillCircle(0, 0, r);
+  g.fillStyle(WHITE, 0.75).fillCircle(-r * 0.2, -r * 0.2, r * 0.5);
+  return g;
+}
+/** What flies: a crystal when no colour is given, or a ball of that colour. */
+export interface Missile { spot: SpellSpot; color?: number }
+const shape = (scene: Phaser.Scene, m: Missile, long: number, thick: number) => (m.color === undefined ? crystal(scene, long, thick) : ball(scene, m.color, thick * 0.8));
 
-/** Frost is pulled in and grows into a bolt, which waits in front of the caster. */
-export async function formBolt(scene: Phaser.Scene, at: Spot, dir: number, ms: number) {
-  const hand = handOf(at, dir);
-  const bolt = crystal(scene, 58, 18).setPosition(hand.x, hand.y).setScale(0).setRotation(dir > 0 ? 0 : Math.PI);
+/** Where magic takes shape around the one casting it. */
+export function spotAt(at: Spot & { scale: number }, dir: number, spot: SpellSpot): Spot {
+  if (spot === 'hand') return { x: at.x + dir * 62, y: at.y - 34 };
+  if (spot === 'ground') return { x: at.x + dir * 78 * at.scale, y: at.y + 36 * at.scale };
+  // Never up under the names and health at the top.
+  return { x: at.x + dir * 30, y: Math.max(66, at.y - 78 * at.scale) };
+}
+
+/** Power is pulled in and grows into something to throw, which waits near the caster. */
+export async function formBolt(scene: Phaser.Scene, at: Spot & { scale: number }, dir: number, ms: number, m: Missile) {
+  const to = spotAt(at, dir, m.spot);
+  const upright = m.spot === 'ground' || m.spot === 'sky';
+  const bolt = shape(scene, m, 58, 18).setPosition(to.x, to.y).setScale(0).setRotation(upright ? -Math.PI / 2 : dir > 0 ? 0 : Math.PI);
   for (let i = 0; i < 22; i++) {
     const angle = i * 2.4;
     const far = 46 + (i % 4) * 11;
-    const flake = scene.add.rectangle(hand.x + Math.cos(angle) * far, hand.y + Math.sin(angle) * far * 0.8, i % 3 ? 3 : 5, i % 3 ? 3 : 5, i % 2 ? PALE : WHITE).setDepth(FRONT).setAlpha(0);
-    scene.tweens.add({ targets: flake, x: hand.x, y: hand.y, alpha: { from: 1, to: 0.7 }, delay: (i / 22) * ms * 0.6, duration: Math.max(1, ms * 0.35), ease: 'Quad.easeIn', onComplete: () => flake.destroy() });
+    const flake = scene.add.rectangle(to.x + Math.cos(angle) * far, to.y + Math.sin(angle) * far * 0.8, i % 3 ? 3 : 5, i % 3 ? 3 : 5, i % 2 ? (m.color ?? PALE) : WHITE).setDepth(FRONT).setAlpha(0);
+    scene.tweens.add({ targets: flake, x: to.x, y: to.y, alpha: { from: 1, to: 0.7 }, delay: (i / 22) * ms * 0.6, duration: Math.max(1, ms * 0.35), ease: 'Quad.easeIn', onComplete: () => flake.destroy() });
   }
   await run(scene, bolt, ms, { scale: 1, ease: 'Back.easeOut' });
   return bolt;
 }
 
-/** Leaves small shards hanging in the air behind a flying bolt. */
-function trail(scene: Phaser.Scene, bolt: Spot) {
-  const bit = scene.add.rectangle(bolt.x + Phaser.Math.Between(-8, 8), bolt.y + Phaser.Math.Between(-7, 7), 4, 4, Math.random() < 0.5 ? PALE : ICE).setDepth(FRONT);
+/** Leaves small bits hanging in the air behind something flying. */
+function trail(scene: Phaser.Scene, bolt: Spot, m: Missile) {
+  const bit = scene.add.rectangle(bolt.x + Phaser.Math.Between(-8, 8), bolt.y + Phaser.Math.Between(-7, 7), 4, 4, m.color ?? (Math.random() < 0.5 ? PALE : ICE)).setDepth(FRONT);
   scene.tweens.add({ targets: bit, y: bit.y + 12, alpha: 0, duration: 320, onComplete: () => bit.destroy() });
 }
 
-/** Off the edge of the screen, toward the other side. */
-export async function throwBolt(scene: Phaser.Scene, bolt: Phaser.GameObjects.Graphics, dir: number, ms: number) {
-  await run(scene, bolt, ms, { x: dir > 0 ? 540 : -60, y: bolt.y - 16, ease: 'Quad.easeIn', onUpdate: () => trail(scene, bolt) });
+/** Leaves the caster: across the screen, up into the sky, or down into the ground. */
+export async function throwBolt(scene: Phaser.Scene, bolt: Phaser.GameObjects.Graphics, dir: number, ms: number, m: Missile) {
+  const to = m.spot === 'sky' ? { y: -70 } : m.spot === 'ground' ? { y: bolt.y + 44, scale: 0.2, alpha: 0 } : { x: dir > 0 ? 540 : -60, y: bolt.y - 16 };
+  await run(scene, bolt, ms, { ...to, ease: 'Quad.easeIn', onUpdate: () => trail(scene, bolt, m) });
   bolt.destroy();
 }
 
-/** In from the caster's side and into the target. Resolves as it hits. */
-export async function landBolt(scene: Phaser.Scene, at: Spot, dir: number, ms: number) {
-  const from = { x: dir > 0 ? -60 : 540, y: at.y - 58 };
+/** Into the target, from wherever it was sent. Resolves as it hits. */
+export async function landBolt(scene: Phaser.Scene, at: Spot & { scale: number }, dir: number, ms: number, m: Missile) {
   const to = { x: at.x - dir * 18, y: at.y - 6 };
-  const bolt = crystal(scene, 66, 20).setPosition(from.x, from.y).setRotation(Math.atan2(to.y - from.y, to.x - from.x));
-  await run(scene, bolt, ms, { ...to, onUpdate: () => trail(scene, bolt) });
+  const from = m.spot === 'sky' ? { x: at.x - dir * 36, y: -60 } : m.spot === 'ground' ? { x: at.x, y: at.y + 78 * at.scale } : { x: dir > 0 ? -60 : 540, y: at.y - (m.spot === 'head' ? 96 : 58) };
+  const bolt = shape(scene, m, 66, 20).setPosition(from.x, from.y).setRotation(Math.atan2(to.y - from.y, to.x - from.x));
+  await run(scene, bolt, ms, { ...to, onUpdate: () => trail(scene, bolt, m) });
   bolt.destroy();
+}
+
+/** Magic that does no harm still falls from the sky or rises from the ground. */
+export function pour(scene: Phaser.Scene, at: Spot & { scale: number }, color: number, ms: number, down: boolean) {
+  for (let i = 0; i < 30; i++) {
+    const x = at.x + Phaser.Math.Between(-36, 36);
+    const [from, to] = down ? [-10, at.y + 40 * at.scale] : [at.y + 58 * at.scale, at.y - 74 * at.scale];
+    const bit = scene.add.rectangle(x, from, 3, down ? 16 : 9, i % 3 ? color : WHITE).setDepth(FRONT).setAlpha(0);
+    scene.tweens.add({ targets: bit, y: to, alpha: { from: 1, to: 0.15 }, delay: (i / 30) * ms * 0.5, duration: Math.max(1, ms * 0.5), onComplete: () => bit.destroy() });
+  }
 }
 
 /** The bolt breaking apart, with ice spikes bursting up around the feet. */
