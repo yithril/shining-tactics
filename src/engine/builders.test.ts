@@ -83,4 +83,20 @@ describe('free herbs', () => {
     expect(left(0).every(([, n]) => n === 0)).toBe(true);
     expect(left().filter(([f]) => f === 'player').every(([, n]) => n === 2)).toBe(true);
   });
+
+  it('are one thing together with the Healing Herbs in the bag, and are used first', () => {
+    const d = loadValidatedGameData();
+    const e = new BattleEngine(d.battleMaps[0], d.tiles, d.characters, d.disciplines, d.comboTitles, d.skills, false, undefined, d.aiProfiles, d.items, 1);
+    const hero = e.units.find((u) => u.faction === 'player')!;
+    e.activeUnitId = hero.id;
+    e.bag = ['healing_herb'];
+    const shown = () => e.bagChoices().map((c) => [c.item.name, c.count]);
+    expect(shown()).toEqual([['Healing Herb', 2]]);
+    hero.hp = 1;
+    expect(e.performItem('healing_herb')).toMatchObject({ actionName: 'Healing Herb' });
+    expect([shown(), e.bag]).toEqual([[['Healing Herb', 1]], ['healing_herb']]);
+    hero.hp = 1;
+    e.performItem('healing_herb');
+    expect([shown(), e.bag, hero.hp]).toEqual([[], [], Math.min(hero.stats.hp, 11)]);
+  });
 });

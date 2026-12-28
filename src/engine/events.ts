@@ -25,7 +25,6 @@ export type GameEvents = {
   'ui:command':
     | { type: 'mode_attack' }
     | { type: 'mode_skill'; skillId: string }
-    | { type: 'use_herb' }
     | { type: 'use_item'; itemId: string }
     | { type: 'menu_hover' | 'menu_pick' | 'loot_hover' | 'loot_pick'; index: number }
     | { type: 'loot_close' }

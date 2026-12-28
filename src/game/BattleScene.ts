@@ -231,7 +231,6 @@ export class BattleScene extends Phaser.Scene {
 
       if (cmd.type === 'mode_attack') this.enterAttackMode();
       else if (cmd.type === 'mode_skill' && cmd.skillId) this.enterSkillMode(cmd.skillId);
-      else if (cmd.type === 'use_herb') this.useSomething(() => engine.performHerb());
       else if (cmd.type === 'use_item' && cmd.itemId) this.useSomething(() => engine.performItem(cmd.itemId!));
       else if (cmd.type === 'menu_hover') this.selectMenu(cmd.index ?? 0);
       else if (cmd.type === 'menu_pick') { this.selectMenu(cmd.index ?? 0); if ((this.spellIdx ?? this.menuIdx) === cmd.index) this.handleConfirm(); }
@@ -977,10 +976,7 @@ export class BattleScene extends Phaser.Scene {
     const { engine } = this.cfg;
     const active = engine.getActiveUnit();
     if (!this.showsItems) return this.spellChoices().map((s) => ({ label: s.mpCost ? `${s.name}  ${s.mpCost} MP` : s.name, kind: spellIcon(s), tooDear: active.mp < s.mpCost, action: () => this.enterSkillMode(s.id) }));
-    return [
-      ...(active.herbsLeft > 0 ? [{ label: `Herb × ${active.herbsLeft}`, kind: 'heal' as const, action: () => this.useSomething(() => engine.performHerb()) }] : []),
-      ...engine.bagChoices().map(({ item, count }) => ({ label: `${item.name} × ${count}`, kind: itemIcon(item), action: () => this.useSomething(() => engine.performItem(item.id)) })),
-    ];
+    return engine.bagChoices().map(({ item, count }) => ({ label: `${item.name} × ${count}`, kind: itemIcon(item), action: () => this.useSomething(() => engine.performItem(item.id)) }));
   }
 
   private openMagic() { this.openChoices(false); }

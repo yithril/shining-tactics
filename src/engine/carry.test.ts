@@ -76,6 +76,8 @@ describe('stealing', () => {
     b.performSkill('steal', foe.col, foe.row, () => 0);
     expect(b.bag.filter((x) => x === 'healing_herb')).toHaveLength(home + 1);
     thief.hp = 1;
+    // The free ones would go first.
+    thief.herbsLeft = 0;
     b.performItem('healing_herb');
     b.outcome = 'egressed';
     g.battleOver();

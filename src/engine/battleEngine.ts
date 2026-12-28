@@ -164,6 +164,8 @@ export interface SkillExecutionResult {
   dashPath?: GridCoord[];
 }
 
+const HERB: ItemDef = { id: 'healing_herb', name: 'Healing Herb', kind: 'consumable', buyPrice: 25, sellPrice: 12, statBonus: { healHp: 10 } };
+
 export class BattleEngine {
   readonly map: BattleMap;
   readonly tileRegistry: Map<string, TileDef>;
@@ -943,7 +945,7 @@ export class BattleEngine {
     };
   }
 
-  /** Uses a herb and returns its cutscene; returns nothing (and spends nothing) if none are left or HP is full. */
+  /** Uses a free herb and returns its cutscene; returns nothing (and spends nothing) if none are left or HP is full. */
   performHerb(): CastCutscene | null {
     const u = this.getActiveUnit();
     if (u.herbsLeft <= 0 || u.hp >= u.stats.hp) return null;
@@ -951,7 +953,7 @@ export class BattleEngine {
     const message = this.useHealingHerb();
     return {
       kind: 'item',
-      actionName: 'Healing Herb',
+      actionName: this.herb().name,
       element: 'holy',
       caster: toCutsceneUnit(u),
       targets: [this.castTarget(u, before, `+${u.hp - before}`, `${u.name} recovers ${u.hp - before} health.`)],
@@ -960,17 +962,26 @@ export class BattleEngine {
     };
   }
 
-  /** Different things in the bag, with how many there are of each. */
+  /** The free herbs are ordinary Healing Herbs, even if that item was deleted. */
+  private herb(): ItemDef {
+    return this.items.find((i) => i.id === HERB.id) ?? HERB;
+  }
+
+  /** What the one acting can use up, with how many there are of each. Free herbs and bought ones count together. */
   bagChoices(): Array<{ item: ItemDef; count: number }> {
-    return [...new Set(this.bag)].flatMap((id) => {
-      const item = this.items.find((i) => i.id === id);
-      return item?.kind === 'consumable' ? [{ item, count: this.bag.filter((x) => x === id).length }] : [];
+    const free = this.getActiveUnit().herbsLeft;
+    return [...new Set([...(free > 0 ? [HERB.id] : []), ...this.bag])].flatMap((id) => {
+      const item = id === HERB.id ? this.herb() : this.items.find((i) => i.id === id);
+      const count = this.bag.filter((x) => x === id).length + (id === HERB.id ? free : 0);
+      return item?.kind === 'consumable' ? [{ item, count }] : [];
     });
   }
 
   /** Uses something from the bag on whoever is acting. Returns nothing, and spends nothing, if it would not help. */
   performItem(itemId: string): CastCutscene | null {
     const u = this.getActiveUnit();
+    // The free ones go first, so bought ones last longer.
+    if (itemId === HERB.id && u.herbsLeft > 0) return this.performHerb();
     const at = this.bag.indexOf(itemId);
     const item = this.items.find((i) => i.id === itemId);
     if (at < 0 || !item) return null;
@@ -1052,8 +1063,8 @@ export class BattleEngine {
     if (u.herbsLeft <= 0) return 'No herbs left!';
     u.herbsLeft -= 1;
     const before = u.hp;
-    u.hp = Math.min(u.stats.hp, u.hp + 10);
-    const msg = `${u.name} uses Healing Herb (+${u.hp - before} HP).`;
+    u.hp = Math.min(u.stats.hp, u.hp + (this.herb().statBonus.healHp ?? 10));
+    const msg = `${u.name} uses ${this.herb().name} (+${u.hp - before} HP).`;
     this.pushLog(msg);
     return msg;
   }
