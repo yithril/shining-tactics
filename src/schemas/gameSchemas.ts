@@ -525,6 +525,15 @@ export const AssetManifestEntrySchema = z.object({
 });
 
 /** How fast the game feels, and when heroes can be promoted. */
+/** Part of a map, kept to place again: its ground and what stands on it. */
+export const StampSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  ground: z.array(z.string().min(1)).min(1),
+  tops: z.array(z.string().min(1)).min(1),
+});
+export type Stamp = z.infer<typeof StampSchema>;
+
 export const GameSettingsSchema = z.object({
   /** Squares each second. */
   walkSpeed: z.number().min(1).max(12),

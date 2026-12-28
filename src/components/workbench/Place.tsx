@@ -9,8 +9,12 @@ import { oneUndo } from './autosave';
 import { CharacterPage } from './CastPage';
 import { MapGrid, ThingIcon, useTilePictures, type MapMark } from './MapGrid';
 import { MapTree } from './MapTree';
+import { HowHardPanel } from './HowHardPanel';
+import { cutStamp, Stamps } from './Stamps';
+import { boxOf, press as putStamp, type Box } from '../../engine/stamps';
+import { copyTalk, firstStock, READY, type ReadyVillager } from '../../engine/villagers';
 import { DoorPanel, FoePanel, ThingPanel, VillagerPictures } from './placePanels';
-import { GroundNotice, NewTile, Over, PersonPicker, TileColours, TileShelves, useMainGround } from './placeTools';
+import { GroundNotice, NewTile, Over, PersonPicker, TileColours, TileShelves, useMainGround, VillagerPicker } from './placeTools';
 import { go } from './routes';
 import { Items, Tiles } from './RulesEditor';
 import { EventCard } from './SceneSteps';
@@ -33,7 +37,7 @@ export type Selection =
 type OnTop = { kind: 'newTile' } | { kind: 'tile' | 'cast' | 'item' | 'villager'; id: string } | null;
 
 /** What you were doing on each map, so coming back finds it the same. */
-interface Doing { layer: Layer; brush: string; tool: Tool; sel: Selection; zoom: number }
+interface Doing { layer: Layer; brush: string; tool: Tool; sel: Selection; zoom: number; stamps?: boolean; stamp?: string }
 const before = new Map<string, Doing>();
 const FRESH: Doing = { layer: 'tiles', brush: 'G', tool: 'pencil', sel: null, zoom: 1 };
 /** Opens a map with someone on it already chosen. */
@@ -72,10 +76,15 @@ function Place({ id }: { id: string }) {
   const [preview, setPreview] = useState<{ code: string; url: string } | null>(null);
   const [openEvent, setOpenEvent] = useState<string | null>(null);
   const [panning, setPanning] = useState(false);
+  const [hover, setHover] = useState<{ col: number; row: number } | null>(null);
+  /** Dragging a box around what becomes a stamp. */
+  const [lifting, setLifting] = useState<Box | 'ready' | null>(null);
+  const stamping = layer === 'tiles' && !world && Boolean(doing.stamps);
+  const stamp = stamping && !lifting ? s.stamps.find((x) => x.id === doing.stamp) : undefined;
   const own = useTilePictures();
   const pictures = preview ? new Map([...own, [preview.code, preview.url]]) : undefined;
   const ground = useMainGround(rows);
-  const press = useRef<{ from: { col: number; row: number }; was: readonly string[]; drag: Selection; recorded: boolean } | null>(null);
+  const press = useRef<{ from: { col: number; row: number }; was: readonly string[]; whole: { ground: string[]; tops: string[] }; drag: Selection; recorded: boolean } | null>(null);
 
   // ---------- Changing the map ----------
   /** Everything between pressing and letting go counts as one undo. */
@@ -128,6 +137,14 @@ function Place({ id }: { id: string }) {
     change(() => setLayer(next.map((line) => line.join(''))));
   };
 
+  /** Draws the box for a new stamp, or puts the chosen one down. It follows the pointer until you let go. */
+  const stampAt = (col: number, row: number) => {
+    if (lifting) return setLifting(boxOf(press.current!.from, { col, row }));
+    if (!stamp) return;
+    const { ground: rowsData, tops: topRows } = putStamp(press.current!.whole, stamp, col, row);
+    change(() => (battle ? s.updateBattleMap(id, { rowsData, topRows }) : s.updateTownMap(id, { groundRows: rowsData, topRows })));
+  };
+
   const whatIsAt = (col: number, row: number): Selection => {
     const at = (p: { col: number; row: number }) => p.col === col && p.row === row;
     const thing = [...(town?.things ?? [])].reverse().find(at);
@@ -164,7 +181,8 @@ function Place({ id }: { id: string }) {
 
   const onDown = (col: number, row: number) => {
     letGo();
-    press.current = { from: { col, row }, was: upper ? tops : rows, drag: null, recorded: false };
+    press.current = { from: { col, row }, was: upper ? tops : rows, whole: { ground: rows, tops }, drag: null, recorded: false };
+    if (stamping) return stampAt(col, row);
     if (layer === 'tiles') return tool === 'fill' ? fill(col, row) : paint(col, row);
     const hit = whatIsAt(col, row);
     press.current.drag = hit;
@@ -173,6 +191,7 @@ function Place({ id }: { id: string }) {
   };
   const onDrag = (col: number, row: number) => {
     if (!press.current) return;
+    if (stamping) return stampAt(col, row);
     if (layer === 'tiles') { if (tool !== 'fill') paint(col, row); return; }
     const { drag } = press.current;
     if (drag && drag.kind !== 'square') change(() => moveTo(drag, col, row));
@@ -185,6 +204,22 @@ function Place({ id }: { id: string }) {
     const thing: TownThing = { id: thingId, kind, name: 'Someone', ...start, ...at };
     s.updateTownMap(id, { things: [...town!.things, thing] });
     set({ sel: { kind: 'thing', id: thingId } });
+    return thingId;
+  };
+  const addReady = (v: ReadyVillager, at: { col: number; row: number }) => {
+    let who = '';
+    oneUndo(
+      () => { who = addThing('person', { name: v.name, color: v.color, accent: v.accent, artWords: v.artWords, sells: v.shop ? firstStock(s.items) : undefined }, at); },
+      () => s.addLink({ mapId: id, when: 'talk', target: who, steps: [{ do: 'say', who, text: v.says }] }, `${who}_talk`),
+    );
+  };
+  const copyVillager = (from: string, x: TownThing, at: { col: number; row: number }) => {
+    const { id: _own, col: _c, row: _r, kind, ...rest } = structuredClone(x);
+    let who = '';
+    oneUndo(
+      () => { who = addThing(kind, rest, at); },
+      () => copyTalk(s.storyLinks.filter((l) => l.mapId === from), x, { id: who, mapId: id }).forEach((l) => s.addLink(l, `${who}_talk`)),
+    );
   };
   const addFromCast = (characterId: string, at: { col: number; row: number }) => {
     const c = s.characters.find((x) => x.id === characterId)!;
@@ -226,6 +261,8 @@ function Place({ id }: { id: string }) {
     ...(battle?.exitSquare ? [mark({ kind: 'exit' }, battle.exitSquare, { ring: '#f5cc58', label: 'Way out', name: 'Way out' })] : []),
     ...(town?.things.map((t) => { const what = { kind: 'thing', id: t.id } as const; return mark(what, t, { faded: quiet || t.startsHidden, label: is(what) ? t.name : undefined, name: t.name, node: <ThingIcon thing={t} /> }); }) ?? []),
     ...(battle?.placements.map((p, i) => { const what = { kind: 'foe', at: i } as const; return mark(what, p, { label: is(what) ? nameOf(p.characterId) : undefined, name: nameOf(p.characterId), node: <ThingIcon thing={{ kind: 'person', characterId: p.characterId }} /> }); }) ?? []),
+    ...(lifting && lifting !== 'ready' ? [{ key: 'box', ...lifting, selected: true }] : []),
+    ...(stamp && hover ? [{ key: 'stamp', ...hover, cols: Math.min(stamp.ground[0].length, map.cols - hover.col), rows: Math.min(stamp.ground.length, map.rows - hover.row), selected: true, node: <div className="ghost"><MapGrid {...cutStamp(stamp, map.cols - hover.col, map.rows - hover.row)} /></div> }] : []),
     ...(sel?.kind === 'square' && layer === 'people' ? [{ key: 'square', col: sel.col, row: sel.row, selected: true }] : []),
   ];
 
@@ -262,7 +299,11 @@ function Place({ id }: { id: string }) {
       )}
       {town && (
         <>
-          <button className="wb-btn wb-btn-primary" onClick={() => addThing('person', { name: 'Villager', color: '#2759c4', accent: '#f0c44d' }, at)}>+ A villager</button>
+          <div className="people">
+            {READY.map((v) => <button key={v.name} onClick={() => addReady(v, at)}><span className="face" style={{ width: 48, height: 48 }}><ThingIcon thing={{ kind: 'person', color: v.color, accent: v.accent }} /></span><span>{v.name}</span></button>)}
+          </div>
+          <button className="wb-btn" onClick={() => addThing('person', { name: 'Villager', color: '#2759c4', accent: '#f0c44d' }, at)}>+ Someone else</button>
+          <details><summary>Copy someone you already made</summary><VillagerPicker onPick={(from, x) => copyVillager(from, x, at)} /></details>
           <details><summary>A hero or monster from the cast</summary><PersonPicker people={s.characters} onPick={(c) => addFromCast(c, at)} /></details>
           <div className="choice-list">
             <button className="wb-btn" onClick={() => addDoor(at)}>A door to another map</button>
@@ -280,6 +321,7 @@ function Place({ id }: { id: string }) {
     <div className="stack">
       <p className="muted">{world ? 'Click an empty square to put a place there.' : battle ? 'Click an empty square to put a monster or a hero there.' : 'Click an empty square to put someone or something there.'} Click what is there to change it, or drag it to move it.</p>
       {battle && battleProblems(battle, s.characters, s.tiles).map((p) => <span key={p} className="warn-text">{p}</span>)}
+      {battle && <HowHardPanel key={battle.id} battle={battle} />}
       {!world && (
         <>
           <h2>What happens here</h2>
@@ -299,7 +341,7 @@ function Place({ id }: { id: string }) {
           <div className="switch" role="group" aria-label="What to work on">
             {([['tiles', 'Tiles'], ['people', world ? 'Places' : battle ? 'Monsters and heroes' : 'People and things'], ['starting', 'How it starts'], ['winning', 'Winning'], ['settings', 'Map settings']] as const).filter(([k]) => battle || (k !== 'winning' && k !== 'starting')).map(([k, label]) => <button key={k} aria-pressed={layer === k} onClick={() => set({ layer: k })}>{label}</button>)}
           </div>
-          {quiet && (
+          {quiet && !stamping && (
             <div className="switch" role="group" aria-label="How to paint">
               {([['pencil', 'Pencil'], ['box', 'Box'], ['fill', 'Fill'], ['erase', 'Erase']] as const).filter(([k]) => !world || k !== 'erase').map(([k, label]) => <button key={k} aria-pressed={tool === k} title={k === 'erase' ? 'Takes away trees and other things. The ground stays.' : undefined} onClick={() => set({ tool: k })}>{label}</button>)}
             </div>
@@ -314,14 +356,21 @@ function Place({ id }: { id: string }) {
         </div>
         <div className="map-window">
           <div style={{ width: `${zoom * 100}%`, minWidth: map.cols * 22 }}>
-            <MapGrid rows={rows} flat={world} tops={world ? undefined : tops} marks={marks} pictures={pictures} still={panning} onDown={onDown} onDrag={onDrag} onUp={letGo} onCopy={quiet ? (c, r) => { const code = topAt(map, c, r) ?? rows[r][c]; if (tiles.some((t) => t.code === code)) set({ brush: code, tool: tool === 'erase' ? 'pencil' : tool }); } : undefined} />
+            <MapGrid rows={rows} flat={world} tops={world ? undefined : tops} marks={marks} pictures={pictures} still={panning} onDown={onDown} onDrag={onDrag} onUp={letGo} onHover={stamp ? setHover : undefined} onCopy={quiet && !stamping ? (c, r) => { const code = topAt(map, c, r) ?? rows[r][c]; if (tiles.some((t) => t.code === code)) set({ brush: code, tool: tool === 'erase' ? 'pencil' : tool }); } : undefined} />
           </div>
         </div>
         {quiet && !world && <GroundNotice rows={[...rows, ...tops]} />}
       </section>
 
       <aside className="side" aria-label={quiet ? 'Tiles' : 'Details'}>
-        {quiet && (
+        {quiet && !world && (
+          <div className="switch" role="group" aria-label="What to place">
+            <button aria-pressed={!stamping} onClick={() => { set({ stamps: undefined }); setLifting(null); }}>Tiles</button>
+            <button aria-pressed={stamping} title="Whole houses and other pieces you use again and again" onClick={() => set({ stamps: true })}>Stamps</button>
+          </div>
+        )}
+        {stamping && <Stamps chosen={doing.stamp} onChoose={(x) => { set({ stamp: x }); setLifting(null); }} lifting={lifting} onLift={setLifting} from={{ ground: rows, tops }} />}
+        {quiet && !stamping && (
           <>
             {!world && <button className="wb-btn wb-btn-primary" onClick={() => setOnTop({ kind: 'newTile' })}>+ New tile</button>}
             <TileShelves

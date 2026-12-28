@@ -4,13 +4,13 @@ import { useWorkbenchStore } from '../../store/workbenchStore';
 
 const SAVED_KEYS = [
   'disciplines', 'comboTitles', 'skills', 'tiles', 'characters', 'items', 'campaign', 'worldMap', 'battleMaps',
-  'cutsceneConfig', 'townMaps', 'aiProfiles', 'storyFlags', 'storyLinks', 'gameStyle', 'settings',
+  'cutsceneConfig', 'townMaps', 'aiProfiles', 'storyFlags', 'storyLinks', 'gameStyle', 'settings', 'stamps',
 ] as const;
 type Key = (typeof SAVED_KEYS)[number];
 const WORDS: Record<Key, string> = {
   disciplines: 'a class', comboTitles: 'a class name', skills: 'a spell', tiles: 'a tile', characters: 'someone in the cast', items: 'an item',
   campaign: 'the story', worldMap: 'the world map', battleMaps: 'a battle', cutsceneConfig: 'the battle timing', townMaps: 'a town',
-  aiProfiles: 'an enemy behaviour', storyFlags: 'a story moment', storyLinks: 'a scene', gameStyle: 'the art style', settings: 'the pace settings',
+  aiProfiles: 'an enemy behaviour', storyFlags: 'a story moment', storyLinks: 'a scene', gameStyle: 'the art style', settings: 'the pace settings', stamps: 'a stamp',
 };
 const WAIT_MS = 700;
 

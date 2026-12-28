@@ -80,9 +80,9 @@ Worked top to bottom: each step uses the one before it. A box is only ticked onc
 - [x] Choose where the battle map's exit square is, or have none
 
 ## Found along the way, not done yet
-- [ ] Herbs bought in the shop add to the herbs used in battle (today every hero has 2 per battle)
+- [x] Herbs bought in the shop add to the herbs used in battle (every hero also has 2 of their own)
 - [x] Levels gained in a battle carry over to the next one
-- [ ] Each shop sells its own items (today every shop sells the same)
+- [x] Each shop sells its own items
 - [ ] More kinds of ground on the world map (today five)
 - [ ] The battle music choice is saved
 - [ ] Listen to the combat sounds and adjust them
@@ -134,8 +134,8 @@ Until a picture is made, the game uses simple stand-in drawings in the same pose
 - [x] Each battle shows what winning does: how to win, the map and square they go to, what people say afterwards
 - [ ] Not tried for real yet: new tiles, monsters and villagers drawn by PixelLab from the map
 - [x] Edges draw themselves where grass, paths and water meet; each tile says how its edges behave
-- [ ] Stamps: save a house and place it whole
-- [ ] Copy a villager, or start from a ready-made one
-- [ ] Battle difficulty check at a chosen hero level
+- [x] Stamps: save a house and place it whole
+- [x] Copy a villager, or start from a ready-made one
+- [x] Battle difficulty check at a chosen hero level
 - [x] Classes and items as easy to make as in RPG Maker
 - [ ] Cut the green out from behind the portraits

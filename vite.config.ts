@@ -21,6 +21,7 @@ const ALLOWED_DATA_FILES: Record<string, string> = {
   storyLinks: 'src/data/story_links.json',
   gameStyle: 'src/data/game_style.json',
   settings: 'src/data/game_settings.json',
+  stamps: 'src/data/stamps.json',
 };
 
 const VALID_ASSET_CATEGORIES = new Set(['characters', 'items', 'tiles', 'portraits', 'props', 'scenes']);

@@ -48,10 +48,13 @@ export interface MapMark {
   /** Lets the keyboard choose it too. */
   onPick?: () => void;
   name?: string;
+  /** Covers more than one square. */
+  cols?: number;
+  rows?: number;
 }
 
 /** Any map, with things on top. Reports the square under the pointer. */
-export function MapGrid({ rows, tops, marks = [], onDown, onDrag, onUp, onCopy, still, pictures, flat }: {
+export function MapGrid({ rows, tops, marks = [], onDown, onDrag, onUp, onCopy, onHover, still, pictures, flat }: {
   rows: readonly string[];
   /** What stands on the ground. */
   tops?: readonly string[];
@@ -59,6 +62,8 @@ export function MapGrid({ rows, tops, marks = [], onDown, onDrag, onUp, onCopy, 
   onDown?: (col: number, row: number) => void;
   onDrag?: (col: number, row: number) => void;
   onUp?: () => void;
+  /** Where the pointer is while nothing is pressed, or null once it has left. */
+  onHover?: (at: { col: number; row: number } | null) => void;
   /** Right click: copies the tile under the pointer. */
   onCopy?: (col: number, row: number) => void;
   /** Lets a finger scroll the map instead. */
@@ -81,7 +86,7 @@ export function MapGrid({ rows, tops, marks = [], onDown, onDrag, onUp, onCopy, 
     return { col, row };
   };
   const squares = useMemo(() => rows.flatMap((line, r) => [...line].map((code, c) => <i key={`${c}_${r}`} className="wb-pixel" style={{ backgroundImage: `${tops && (tops[r]?.[c] ?? EMPTY) !== EMPTY ? `url("${shown.get(tops[r][c]) ?? ''}"), ` : ''}${edges[r][c].map((e) => `url("${e}"), `).join('')}url("${shown.get(code) ?? ''}")` }} />)), [rows, tops, shown, edges]);
-  const place = (col: number, row: number) => ({ left: `${(col / cols) * 100}%`, top: `${(row / rows.length) * 100}%`, width: `${100 / cols}%`, height: `${100 / rows.length}%` });
+  const place = (col: number, row: number, wide = 1, high = 1) => ({ left: `${(col / cols) * 100}%`, top: `${(row / rows.length) * 100}%`, width: `${(100 * wide) / cols}%`, height: `${(100 * high) / rows.length}%` });
   return (
     <div
       ref={box}
@@ -96,20 +101,21 @@ export function MapGrid({ rows, tops, marks = [], onDown, onDrag, onUp, onCopy, 
         last.current = `${s.col},${s.row}`;
         onDown(s.col, s.row);
       }) : undefined}
-      onPointerMove={onDrag && ((e) => {
-        if (!last.current) return;
+      onPointerMove={(onDrag || onHover) && ((e) => {
         const s = squareAt(e);
+        if (!last.current) { onHover?.(s); return; }
         const key = `${s.col},${s.row}`;
         if (key === last.current) return;
         last.current = key;
-        onDrag(s.col, s.row);
+        onDrag?.(s.col, s.row);
       })}
+      onPointerLeave={onHover && (() => onHover(null))}
       onPointerUp={() => { last.current = ''; onUp?.(); }}
       onPointerCancel={() => { last.current = ''; onUp?.(); }}
     >
       {squares}
       {marks.map((m) => (
-        <div key={m.key} className="map-mark" data-selected={m.selected} data-faded={m.faded} style={{ ...place(m.col, m.row), outlineColor: m.ring }} data-ring={Boolean(m.ring)}>
+        <div key={m.key} className="map-mark" data-selected={m.selected} data-faded={m.faded} style={{ ...place(m.col, m.row, m.cols, m.rows), outlineColor: m.ring }} data-ring={Boolean(m.ring)}>
           {m.node}
           {m.onPick && <button aria-label={m.name} onClick={(e) => { if (e.detail === 0) m.onPick!(); }} />}
           {m.label && <span data-edge={m.col === 0 ? 'left' : m.col === cols - 1 ? 'right' : undefined} data-top={m.row === 0 || undefined}>{m.label}</span>}

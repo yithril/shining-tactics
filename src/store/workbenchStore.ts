@@ -3,6 +3,7 @@ import { EMPTY, layDown, rowsOf, setOf, standUp, topsOf } from '../engine/layers
 import { create } from 'zustand';
 import { temporal } from 'zundo';
 import { loadValidatedGameData } from '../data';
+import { restand } from '../engine/stamps';
 import { itemAs } from '../engine/makers';
 import { makeUniqueId } from '../engine/idRegistry';
 import type {
@@ -22,6 +23,7 @@ import type {
   GameStyle,
   ItemDef,
   Skill,
+  Stamp,
   StoryLink,
   TileDef,
   TownMapDef,
@@ -49,6 +51,7 @@ export interface EditableProjectData {
   storyLinks: StoryLink[];
   gameStyle: GameStyle;
   settings: GameSettings;
+  stamps: Stamp[];
 }
 
 type Undoable = Omit<EditableProjectData, 'approvedAssets' | 'audioTracks'>;
@@ -109,6 +112,9 @@ export interface WorkbenchActions {
   /** Moves a tile between the ground and what stands on it, on every map. */
   setTileStands: (id: string, stands: boolean) => void;
   renameTileSet: (from: string, to: string) => void;
+  addStamp: (stamp: Omit<Stamp, 'id'>) => string;
+  updateStamp: (id: string, patch: Partial<Stamp>) => void;
+  removeStamp: (id: string) => void;
   deleteTileDef: (id: string) => void;
   setCutsceneDefault: (kind: keyof CutsceneConfig, timing: CutsceneTiming) => void;
 
@@ -167,6 +173,7 @@ function buildInitialData(): EditableProjectData {
     storyLinks: validated.storyLinks,
     gameStyle: validated.gameStyle,
     settings: validated.settings,
+    stamps: validated.stamps,
   };
 }
 
@@ -507,9 +514,19 @@ export const useWorkbenchStore = create<WorkbenchStore>()(
           return {
             tiles: s.tiles.map((t) => (t.id === id ? { ...t, stands: stands || undefined } : t)),
             battleMaps: s.battleMaps.map((m) => { const x = move(m); return x ? { ...m, rowsData: x.ground, topRows: x.tops } : m; }),
+            stamps: s.stamps.map((x) => restand(x, tile.code, stands, s.tiles, under)),
             townMaps: s.townMaps.map((m) => { const x = move(m); return x ? { ...m, groundRows: x.ground, topRows: x.tops } : m; }),
           };
         }),
+
+      addStamp: (stamp) => {
+        const s = get();
+        const id = makeUniqueId(stamp.name, s.stamps.map((x) => x.id));
+        set({ stamps: [...s.stamps, { ...stamp, id }] });
+        return id;
+      },
+      updateStamp: (id, patch) => set((s) => ({ stamps: s.stamps.map((x) => (x.id === id ? { ...x, ...patch } : x)) })),
+      removeStamp: (id) => set((s) => ({ stamps: s.stamps.filter((x) => x.id !== id) })),
 
       renameTileSet: (from, to) =>
         set((s) => {
@@ -521,7 +538,7 @@ export const useWorkbenchStore = create<WorkbenchStore>()(
         set((s) => {
           const tile = s.tiles.find((t) => t.id === id);
           const onMap = (rows: string[], tops: string[] = []) => Boolean(tile) && [...rows, ...tops].some((r) => r.includes(tile!.code));
-          if (!tile || s.battleMaps.some((m) => onMap(m.rowsData, m.topRows)) || s.townMaps.some((m) => onMap(m.groundRows, m.topRows))) return s;
+          if (!tile || s.battleMaps.some((m) => onMap(m.rowsData, m.topRows)) || s.townMaps.some((m) => onMap(m.groundRows, m.topRows)) || s.stamps.some((x) => onMap(x.ground, x.tops))) return s;
           return { tiles: s.tiles.filter((t) => t.id !== id) };
         }),
 
@@ -587,6 +604,7 @@ export const useWorkbenchStore = create<WorkbenchStore>()(
         storyLinks: state.storyLinks,
         gameStyle: state.gameStyle,
         settings: state.settings,
+        stamps: state.stamps,
       }),
       equality: (a, b) => (Object.keys(a) as Array<keyof Undoable>).every((k) => a[k] === b[k]),
     },

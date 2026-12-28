@@ -1,0 +1,14 @@
+[
+  {
+    "id": "blue_house",
+    "name": "Blue house",
+    "ground": ["UUUUU", "UUUUU", "SSDSS"],
+    "tops": [".....", ".....", "....."]
+  },
+  {
+    "id": "red_house",
+    "name": "Red house",
+    "ground": ["VVV", "VVV", "SDS"],
+    "tops": ["...", "...", "..."]
+  }
+]

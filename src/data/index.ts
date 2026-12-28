@@ -6,6 +6,7 @@ import charactersRaw from './characters.json';
 import cutsceneRaw from './cutscene.json';
 import aiProfilesRaw from './ai_profiles.json';
 import townMapsRaw from './town_maps.json';
+import stampsRaw from './stamps.json';
 import storyFlagsRaw from './story_flags.json';
 import campaignRaw from './campaign.json';
 import itemsRaw from './items.json';
@@ -30,6 +31,7 @@ import {
   StoryLinkSchema,
   GameStyleSchema,
   GameSettingsSchema,
+  StampSchema,
 } from '../schemas/gameSchemas';
 import { z } from 'zod';
 
@@ -57,6 +59,7 @@ export const GameDataSchema = z.object({
   storyLinks: z.array(StoryLinkSchema),
   gameStyle: GameStyleSchema,
   settings: GameSettingsSchema,
+  stamps: z.array(StampSchema),
 });
 
 export type GameData = z.infer<typeof GameDataSchema>;
@@ -79,4 +82,5 @@ export const loadValidatedGameData = (): GameData =>
     storyLinks: storyLinksRaw,
     gameStyle: gameStyleRaw,
     settings: settingsRaw,
+    stamps: stampsRaw,
   });

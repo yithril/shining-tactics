@@ -5,12 +5,12 @@ import { EMPTY, setOf } from '../../engine/layers';
 import { mainTile } from '../../engine/resize';
 import { cutOut, findGround, matchTones, moveToGround, NO_TWEAK, soundsLikeAThing, standsOnOf, tweakColours, type Tweak } from '../../engine/ground';
 import { useWorkbenchStore } from '../../store/workbenchStore';
-import type { AssetManifestEntry, CharacterDef, TileDef } from '../../schemas/gameSchemas';
+import type { AssetManifestEntry, CharacterDef, TileDef, TownThing } from '../../schemas/gameSchemas';
 import { call, fresh, keepPicture, toPng, type AssetsAnswer } from './artTools';
 import { oneUndo } from './autosave';
 import { Face } from './CastPage';
 import { usePixelLab } from './heroMaker';
-import { MapGrid, useTilePictures } from './MapGrid';
+import { MapGrid, ThingIcon, useTilePictures } from './MapGrid';
 import { keepChanged, makeTiles, ownTile, pixelsAt, TILE_SIZE } from './tileMaker';
 import { Pick, Tip } from './ui';
 
@@ -54,6 +54,26 @@ export function PersonPicker({ people, onPick, first = [] }: { people: readonly 
       {people.length > 6 && <input className="wb-input" type="search" placeholder="Find by name" aria-label="Find by name" value={q} onChange={(e) => setQ(e.target.value)} />}
       <div className="people">
         {found.slice(0, SHOWN).map((c) => <button key={c.id} onClick={() => onPick(c.id)}><Face c={c} size={56} /><span>{c.name}</span></button>)}
+      </div>
+      {!found.length && <span className="muted">Nobody by that name.</span>}
+      {found.length > SHOWN && <span className="muted">{found.length - SHOWN} more. Type a name to find them.</span>}
+    </div>
+  );
+}
+
+/** Finds a villager in any town, to copy. */
+export function VillagerPicker({ onPick }: { onPick: (mapId: string, thing: TownThing) => void }) {
+  const towns = useWorkbenchStore((s) => s.townMaps);
+  const [q, setQ] = useState('');
+  const words = q.trim().toLowerCase();
+  const all = towns.flatMap((town) => town.things.filter((t) => t.kind === 'person' && !t.characterId).map((t) => ({ town, t })));
+  const found = all.filter(({ town, t }) => `${t.name} ${town.name}`.toLowerCase().includes(words));
+  if (!all.length) return <span className="muted">You have not made anyone yet.</span>;
+  return (
+    <div className="stack">
+      {all.length > 6 && <input className="wb-input" type="search" placeholder="Find by name or town" aria-label="Find by name or town" value={q} onChange={(e) => setQ(e.target.value)} />}
+      <div className="people">
+        {found.slice(0, SHOWN).map(({ town, t }) => <button key={`${town.id}_${t.id}`} onClick={() => onPick(town.id, t)}><span className="face" style={{ width: 48, height: 48 }}><ThingIcon thing={t} /></span><span>{t.name}</span><small>{town.name}</small></button>)}
       </div>
       {!found.length && <span className="muted">Nobody by that name.</span>}
       {found.length > SHOWN && <span className="muted">{found.length - SHOWN} more. Type a name to find them.</span>}
