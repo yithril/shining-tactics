@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadValidatedGameData } from '../data';
 import { BattleEngine } from './battleEngine';
-import { findGround, matchTones, moveToGround, soundsLikeAThing, standsOnNote, standsOnOf } from './ground';
+import { NO_TWEAK, tweakColours, findGround, matchTones, moveToGround, soundsLikeAThing, standsOnNote, standsOnOf } from './ground';
 
 const SIZE = 16;
 type Colour = [number, number, number];
@@ -53,5 +53,24 @@ describe('how an enemy acts in one battle', () => {
     const usual = d.characters.find((c) => c.id === rest[0].characterId)?.aiProfile;
     expect(engine.units.find((u) => u.characterId === first.characterId)?.aiProfile).toBe('support_caster');
     expect(engine.units.find((u) => u.characterId === rest[0].characterId)?.aiProfile).toBe(usual);
+  });
+});
+
+describe('changing a tile\'s colours by hand', () => {
+  const grass = fill(() => [60, 130, 50]);
+  const tree = fill((x, y) => (x > 4 && x < 11 && y > 4 && y < 11 ? [90, 60, 40] : [60, 130, 50]));
+  const middle = (8 * SIZE + 8) * 4;
+  it('gets lighter, and leaves the ground around a thing alone', () => {
+    const out = tweakColours(tree, { ...NO_TWEAK, light: 50 }, grass);
+    expect(out[middle]).toBeGreaterThan(tree[middle]);
+    expect([...out.slice(0, 4)]).toEqual([...grass.slice(0, 4)]);
+  });
+  it('hardly changes anything when nothing is asked', () => {
+    const out = tweakColours(tree, NO_TWEAK);
+    expect(tree.every((v, i) => Math.abs(v - out[i]) <= 1)).toBe(true);
+  });
+  it('loses its colour when paler', () => {
+    const out = tweakColours(grass, { ...NO_TWEAK, strength: -100 });
+    expect(Math.abs(out[0] - out[1])).toBeLessThanOrEqual(1);
   });
 });

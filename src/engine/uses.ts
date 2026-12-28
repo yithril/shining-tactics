@@ -12,6 +12,7 @@ export function usesOf(d: Omit<GameData, 'gameStyle'>, kind: UseKind, id: string
   if (kind === 'characters') {
     uses = [
       ...d.battleMaps.filter((m) => m.placements.some((p) => p.characterId === id) || m.win.characterId === id).map((m) => m.name),
+      ...d.townMaps.filter((t) => t.things.some((x) => x.characterId === id)).map((t) => t.name),
       ...d.characters.filter((c) => c.rivalId === id).map((c) => `${c.name}'s rival`),
       ...inLinks((s) => (s.do === 'say' && s.who === id) || ((s.do === 'join' || s.do === 'foe') && s.characterId === id)),
       ...about(),
@@ -21,6 +22,7 @@ export function usesOf(d: Omit<GameData, 'gameStyle'>, kind: UseKind, id: string
   } else if (kind === 'items') {
     uses = [
       ...d.townMaps.flatMap((t) => t.things.filter((x) => x.itemId === id).map((x) => `${t.name}: ${x.name}`)),
+      ...d.townMaps.flatMap((t) => t.things.filter((x) => x.sells?.includes(id)).map((x) => `${t.name}: ${x.name} sells it`)),
       ...d.characters.filter((c) => c.gear?.weaponId === id || c.gear?.shieldId === id).map((c) => `${c.name} starts with it`),
       ...inLinks((s) => s.do === 'item' && s.itemId === id),
       ...d.storyLinks.filter((l) => l.itemId === id).map((l) => `Used in: ${describeLink(d, l)}`),
@@ -70,7 +72,7 @@ export function picturesNeeded(d: GameData): Array<{ who: string; id: string }> 
       ...ownPictures(c).map((id): [string, string | undefined] => [c.name, id]),
       ...(c.promotions ?? []).flatMap((p) => ownPictures(p).map((id): [string, string | undefined] => [`${c.name}, promoted`, id])),
     ]),
-    ...d.townMaps.flatMap((t) => t.things.flatMap((x): Array<[string, string | undefined]> => [[`${t.name}: ${x.name}`, x.assetId], [`${t.name}: ${x.name}`, x.portraitAssetId]])),
+    ...d.townMaps.flatMap((t) => t.things.flatMap((x): Array<[string, string | undefined]> => [x.assetId, x.portraitAssetId, x.frontAssetId, x.backAssetId].map((id) => [`${t.name}: ${x.name}`, id]))),
     [d.campaign.storyteller.name, d.campaign.storyteller.assetId],
     [d.campaign.storyteller.name, d.campaign.storyteller.portraitAssetId],
     ['Master picture', d.gameStyle.masterAssetId],

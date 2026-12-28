@@ -1,4 +1,5 @@
 import { useMemo, useRef, type ReactNode } from 'react';
+import { dressed } from '../../engine/townEngine';
 import { paintPlaceholderTile } from '../../game/tileArt';
 import { useWorkbenchStore } from '../../store/workbenchStore';
 import { AssetThumb } from './ui';
@@ -46,12 +47,16 @@ export interface MapMark {
 }
 
 /** Any map, with things on top. Reports the square under the pointer. */
-export function MapGrid({ rows, marks = [], onDown, onDrag, onUp, pictures }: {
+export function MapGrid({ rows, marks = [], onDown, onDrag, onUp, onCopy, still, pictures }: {
   rows: readonly string[];
   marks?: readonly MapMark[];
   onDown?: (col: number, row: number) => void;
   onDrag?: (col: number, row: number) => void;
   onUp?: () => void;
+  /** Right click: copies the tile under the pointer. */
+  onCopy?: (col: number, row: number) => void;
+  /** Lets a finger scroll the map instead. */
+  still?: boolean;
   /** Swap in other tile pictures, to try new art. */
   pictures?: Map<string, string>;
 }) {
@@ -66,20 +71,22 @@ export function MapGrid({ rows, marks = [], onDown, onDrag, onUp, pictures }: {
     const row = Math.max(0, Math.min(rows.length - 1, Math.floor(((e.clientY - r.top) / r.height) * rows.length)));
     return { col, row };
   };
+  const squares = useMemo(() => rows.flatMap((line, r) => [...line].map((code, c) => <i key={`${c}_${r}`} className="wb-pixel" style={{ backgroundImage: `url("${shown.get(code) ?? ''}")` }} />)), [rows, shown]);
   const place = (col: number, row: number) => ({ left: `${(col / cols) * 100}%`, top: `${(row / rows.length) * 100}%`, width: `${100 / cols}%`, height: `${100 / rows.length}%` });
   return (
     <div
       ref={box}
       className="map-grid"
-      data-live={Boolean(onDown)}
+      data-live={Boolean(onDown) && !still}
       style={{ aspectRatio: `${cols} / ${rows.length}`, gridTemplateColumns: `repeat(${cols}, 1fr)` }}
-      onPointerDown={onDown && ((e) => {
+      onContextMenu={onCopy && ((e) => { e.preventDefault(); const at = squareAt(e); onCopy(at.col, at.row); })}
+      onPointerDown={onDown && !still ? ((e) => {
         if (e.button !== 0) return;
         e.currentTarget.setPointerCapture(e.pointerId);
         const s = squareAt(e);
         last.current = `${s.col},${s.row}`;
         onDown(s.col, s.row);
-      })}
+      }) : undefined}
       onPointerMove={onDrag && ((e) => {
         if (!last.current) return;
         const s = squareAt(e);
@@ -91,7 +98,7 @@ export function MapGrid({ rows, marks = [], onDown, onDrag, onUp, pictures }: {
       onPointerUp={() => { last.current = ''; onUp?.(); }}
       onPointerCancel={() => { last.current = ''; onUp?.(); }}
     >
-      {rows.flatMap((line, r) => [...line].map((code, c) => <i key={`${c}_${r}`} className="wb-pixel" style={{ backgroundImage: `url("${shown.get(code) ?? ''}")` }} />))}
+      {squares}
       {marks.map((m) => (
         <div key={m.key} className="map-mark" data-selected={m.selected} data-faded={m.faded} style={{ ...place(m.col, m.row), outlineColor: m.ring }} data-ring={Boolean(m.ring)}>
           {m.node}
@@ -106,7 +113,9 @@ export function MapGrid({ rows, marks = [], onDown, onDrag, onUp, pictures }: {
 const R = ({ x, y, w, h, c }: { x: number; y: number; w: number; h: number; c: string }) => <rect x={x} y={y} width={w} height={h} fill={c} />;
 
 /** The same simple drawings the game uses for things without a picture. */
-export function ThingIcon({ thing }: { thing: Pick<TownThing, 'kind' | 'look' | 'color' | 'accent' | 'assetId'> }) {
+export function ThingIcon({ thing: own }: { thing: Pick<TownThing, 'kind' | 'look' | 'color' | 'accent' | 'assetId' | 'characterId'> }) {
+  const characters = useWorkbenchStore((s) => s.characters);
+  const thing = dressed(own, characters);
   const asset = useWorkbenchStore((s) => s.approvedAssets.find((a) => a.id === thing.assetId));
   if (asset) return <AssetThumb asset={asset} />;
   let art: ReactNode;
@@ -146,13 +155,12 @@ export function SquarePick({ label, mapId, col, row, none, onChange }: {
 }) {
   const town = useWorkbenchStore((s) => s.townMaps.find((t) => t.id === mapId));
   const battle = useWorkbenchStore((s) => s.battleMaps.find((t) => t.id === mapId));
-  const characters = useWorkbenchStore((s) => s.characters);
   const rows = town?.groundRows ?? battle?.rowsData;
   if (!rows) return null;
   const set = col !== undefined && row !== undefined;
   const marks: MapMark[] = [
     ...(town?.things.map((t) => ({ key: t.id, col: t.col, row: t.row, node: <ThingIcon thing={t} /> })) ?? []),
-    ...(battle?.placements.map((p, i) => ({ key: `u${i}`, col: p.col, row: p.row, node: <ThingIcon thing={{ kind: 'person', color: characters.find((c) => c.id === p.characterId)?.spritePalette.primary }} /> })) ?? []),
+    ...(battle?.placements.map((p, i) => ({ key: `u${i}`, col: p.col, row: p.row, node: <ThingIcon thing={{ kind: 'person', characterId: p.characterId }} /> })) ?? []),
     ...(set ? [{ key: 'chosen', col, row, ring: '#7af0ff', selected: true }] : []),
   ];
   return (

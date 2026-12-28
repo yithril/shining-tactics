@@ -48,6 +48,8 @@ export interface EditableProjectData {
   settings: GameSettings;
 }
 
+type Undoable = Omit<EditableProjectData, 'approvedAssets' | 'audioTracks'>;
+
 /** Lists whose entries can be copied and deleted. */
 export type EntityKind = 'characters' | 'skills' | 'items' | 'tiles' | 'disciplines' | 'aiProfiles' | 'battleMaps' | 'townMaps' | 'storyFlags';
 
@@ -120,10 +122,12 @@ export type WorkbenchStore = EditableProjectData & WorkbenchActions;
 
 const allMapIds = (s: EditableProjectData) => [...s.battleMaps, ...s.townMaps, s.worldMap].map((m) => m.id);
 
+/** Room for a few hundred more tiles once the plain letters run out. */
+const MORE_CODES = Array.from({ length: 0x24f - 0xc0 + 1 }, (_, i) => String.fromCharCode(0xc0 + i)).join('');
 /** Maps store one letter per square, so every tile needs its own. */
 function freeTileCode(name: string, tiles: readonly TileDef[]): string {
   const used = new Set(tiles.map((t) => t.code));
-  const wanted = `${name.toUpperCase().replace(/[^A-Z]/g, '')}ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyz`;
+  const wanted = `${name.toUpperCase().replace(/[^A-Z]/g, '')}ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyz${MORE_CODES}`;
   return [...wanted].find((ch) => !used.has(ch)) ?? '?';
 }
 
@@ -333,6 +337,10 @@ export const useWorkbenchStore = create<WorkbenchStore>()(
       updateCharacter: (id, patch) =>
         set((s) => ({
           characters: s.characters.map((c) => (c.id === id ? { ...c, ...patch } : c)),
+          // Where they stand in a town, their name goes with them.
+          ...(patch.name && s.townMaps.some((t) => t.things.some((x) => x.characterId === id))
+            ? { townMaps: s.townMaps.map((t) => ({ ...t, things: t.things.map((x) => (x.characterId === id ? { ...x, name: patch.name! } : x)) })) }
+            : {}),
         })),
 
       toggleCharacterDiscipline: (charId, discId) =>
@@ -528,7 +536,8 @@ export const useWorkbenchStore = create<WorkbenchStore>()(
     }),
     {
       limit: 40,
-      partialize: (state): EditableProjectData => ({
+      // The lists of pictures and music only say what is on disk, so they are not something to undo.
+      partialize: (state): Undoable => ({
         disciplines: state.disciplines,
         comboTitles: state.comboTitles,
         skills: state.skills,
@@ -541,14 +550,13 @@ export const useWorkbenchStore = create<WorkbenchStore>()(
         cutsceneConfig: state.cutsceneConfig,
         campaign: state.campaign,
         aiProfiles: state.aiProfiles,
-        approvedAssets: state.approvedAssets,
-        audioTracks: state.audioTracks,
         battleMusicMode: state.battleMusicMode,
         storyFlags: state.storyFlags,
         storyLinks: state.storyLinks,
         gameStyle: state.gameStyle,
         settings: state.settings,
       }),
+      equality: (a, b) => (Object.keys(a) as Array<keyof Undoable>).every((k) => a[k] === b[k]),
     },
   ),
 );

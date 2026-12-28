@@ -12,7 +12,7 @@ import {
   type TownState,
 } from '../engine/townEngine';
 import type { AssetManifestEntry, TileDef } from '../schemas/gameSchemas';
-import { useFullDetail } from './artStyleConfig';
+import { followOnMap, useFullDetail } from './artStyleConfig';
 import { loadPictures, type MapFigure } from './figures';
 import { createPerson, createThingSprite } from './thingArt';
 import { TileArt } from './tileArt';
@@ -108,6 +108,7 @@ export class TownScene extends Phaser.Scene {
     this.switchGfx = this.add.graphics().setDepth(2);
     this.playerContainer = this.createPlayerSprite();
     this.turnToFace();
+    followOnMap(this, this.state.cols, this.state.rows, () => this.playerContainer);
     this.syncThings(false);
     this.ready = true;
 
@@ -389,7 +390,7 @@ export class TownScene extends Phaser.Scene {
         .setOrigin(0.5)
         .setDepth(3);
       const half = label.width / 2 + 2;
-      label.setPosition(Phaser.Math.Clamp(p.col * 32 + 16, half, 480 - half), p.row > 0 ? p.row * 32 - 5 : 40);
+      label.setPosition(Phaser.Math.Clamp(p.col * 32 + 16, half, this.state.cols * 32 - half), p.row > 0 ? p.row * 32 - 5 : 40);
       return label;
     });
   }

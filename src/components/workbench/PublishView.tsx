@@ -5,14 +5,11 @@ import { filterCampaignForRelease } from '../../engine/publish';
 import { checkStory } from '../../engine/storyCheck';
 import { brokenPointers, unmadeMaps } from '../../engine/uses';
 import { useWorkbenchStore } from '../../store/workbenchStore';
+import { saveNow } from './autosave';
+import { go } from './routes';
 import { Heading, Pick, Tip } from './ui';
 
-export function PublishView({ unsaved, onSave, onMoment, onStory }: {
-  unsaved: boolean;
-  onSave: () => Promise<boolean>;
-  onMoment: (id: string) => void;
-  onStory: () => void;
-}) {
+export function PublishView() {
   const s = useWorkbenchStore();
   const [building, setBuilding] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; summary: string; output: string } | null>(null);
@@ -30,7 +27,7 @@ export function PublishView({ unsaved, onSave, onMoment, onStory }: {
     setBuilding(true);
     setResult(null);
     try {
-      if (unsaved && !(await onSave())) throw new Error('Saving did not work, so nothing was built.');
+      if (!(await saveNow())) throw new Error('Saving did not work, so nothing was built.');
       const res = await fetch('/api/workbench/build-game', { method: 'POST' });
       const json = (await res.json()) as { ok?: boolean; summary?: string; output?: string; error?: string };
       setResult({ ok: Boolean(res.ok && json.ok), summary: json.summary ?? json.error ?? '', output: json.output ?? '' });
@@ -42,7 +39,8 @@ export function PublishView({ unsaved, onSave, onMoment, onStory }: {
   };
 
   return (
-    <main className="stack" style={{ maxWidth: 760 }}>
+    <main className="narrow">
+      <div className="row"><button className="wb-btn plain" onClick={() => go('story')}>‹ Story</button><h1>Publish</h1></div>
       <section className="wb-panel stack">
         <Heading tip="Follows the story from the start and finds where a player would get stuck.">Story check</Heading>
         <div className="steps">
@@ -50,7 +48,7 @@ export function PublishView({ unsaved, onSave, onMoment, onStory }: {
             <div key={r.stop.id} className={`wb-subcard between ${r.problem ? 'warn' : ''}`}>
               <span>{r.stop.label} <small>{r.act.name.split(':')[0]}</small>{r.problem && <><br />{r.problem}</>}</span>
               {r.problem
-                ? <button className="wb-btn wb-btn-gold" onClick={() => (r.flag ? onMoment(r.flag) : onStory())}>Fix it</button>
+                ? <button className="wb-btn wb-btn-primary" onClick={() => go(r.flag ? `library/moments/${r.flag}` : 'story')}>Fix it</button>
                 : <span className={`wb-badge ${r.reached ? 'wb-badge-ready' : ''}`}>{r.reached ? 'Reached' : 'After that'}</span>}
             </div>
           ))}
@@ -59,7 +57,7 @@ export function PublishView({ unsaved, onSave, onMoment, onStory }: {
         {notes.length > 0 && <details><summary>Still to make ({notes.length})</summary>{notes.map((n) => <div key={n}><small>{n}</small></div>)}</details>}
       </section>
       <section className="wb-panel stack">
-        <Heading tip="Mark an act as finished in Put the story in order.">What goes in</Heading>
+        <Heading tip="Mark an act as finished in the Story, under Act name and status.">What goes in</Heading>
         <Pick
           label="Publish"
           value={s.campaign.releaseScope}
@@ -69,7 +67,7 @@ export function PublishView({ unsaved, onSave, onMoment, onStory }: {
         {s.campaign.acts.map((a) => <div key={a.id} className="between"><span>{a.name}</span><span className={`wb-badge ${shipped.has(a.id) ? 'wb-badge-ready' : 'wb-badge-draft'}`}>{shipped.has(a.id) ? 'Included' : 'Left out'}</span></div>)}
       </section>
       <div className="row">
-        <button className="wb-btn wb-btn-gold" disabled={building} onClick={() => void build()}>{building ? 'Building…' : 'Build the game'}</button>
+        <button className="wb-btn wb-btn-primary" disabled={building} onClick={() => void build()}>{building ? 'Building…' : 'Build the game'}</button>
         <Tip>Saves your changes, checks everything, then makes the game in the "dist" folder. GitHub Pages builds it by itself when you push to main. For Cloudflare Pages use the command npm run build:game and the folder dist. For itch.io run npm run zip:itch and upload the zip it makes.</Tip>
       </div>
       {result && (

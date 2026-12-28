@@ -5,6 +5,9 @@ import type { ItemDef } from '../schemas/gameSchemas';
 interface ShopForgeViewProps {
   economy: EconomyState;
   items: readonly ItemDef[];
+  /** What is for sale here. */
+  stock: readonly ItemDef[];
+  shopName: string;
   feedback: { ok: boolean; text: string } | null;
   onBuy: (item: ItemDef) => void;
   onSell: (instanceId: string) => void;
@@ -14,6 +17,8 @@ interface ShopForgeViewProps {
 export function ShopForgeView({
   economy,
   items,
+  stock,
+  shopName,
   feedback,
   onBuy,
   onSell,
@@ -99,10 +104,11 @@ export function ShopForgeView({
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: 14 }}>
           <section style={{ background: 'var(--panel)', border: '1px solid var(--border)', borderRadius: 10, padding: 14 }}>
             <div style={{ fontSize: 12, fontWeight: 700, color: '#9efaff', marginBottom: 10 }}>
-              Oakhaven Merchant Stock
+              {shopName}
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {items.map((item) => (
+              {!stock.length && <span style={{ fontSize: 12, color: 'var(--muted)' }}>Nothing for sale yet.</span>}
+              {stock.map((item) => (
                 <div
                   key={item.id}
                   style={{

@@ -1,0 +1,340 @@
+import { useEffect, useState } from 'react';
+import { create } from 'zustand';
+import { backRequest, battleRequest, changeRequest, extraRequests, faceRequest, frontRequest, mapRequest, type PictureRequest } from '../../engine/heroArt';
+import { BATTLE_COLS, BATTLE_FRAMES, BATTLE_SIZE, lookOf, mainColours, MAP_SIZE, weaponOf, type AttackMotion, type Look } from '../../engine/looks';
+import { fitHands } from '../../engine/grip';
+import { respectLock, respectPromotionLock } from '../../engine/pictureLock';
+import { evenness, sidesAgree } from '../../engine/pictureChecks';
+import { countFigures, tidySheet } from '../../engine/tidySheet';
+import { drawPoseGuide, guideCols, guideHands, guideMarks, poseWords } from '../../game/poseGuides';
+import { drawMapSheet } from '../../game/standIns';
+import type { CharacterDef, HandMark, Palette, Promotion, TownThing } from '../../schemas/gameSchemas';
+import { useWorkbenchStore } from '../../store/workbenchStore';
+import { pixelsOf } from '../Figure';
+import { balance, findJoints, keepPicture, makePictures, palettePng, readPixels, readySend, setKey, storePicture, toPng } from './artTools';
+
+type Extra = Exclude<AttackMotion, 'swing'>;
+type Parts = Pick<CharacterDef, 'portraitAssetId' | 'frontAssetId' | 'backAssetId' | 'assetId' | 'battleArt' | 'artWords' | 'picturesLocked'>;
+
+const blank = (w: number, h: number, paint: (g: CanvasRenderingContext2D) => void) => {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  paint(c.getContext('2d')!);
+  return c;
+};
+const base64Of = (c: HTMLCanvasElement) => c.toDataURL('image/png').split(',')[1];
+
+/** Cuts a sheet into single pictures. */
+const cutUp = (sheet: HTMLCanvasElement, cols: number, count: number, size: number) =>
+  Array.from({ length: count }, (_, i) => base64Of(blank(size, size, (g) => {
+    g.imageSmoothingEnabled = false;
+    const cell = sheet.width / cols;
+    g.drawImage(sheet, (i % cols) * cell, Math.floor(i / cols) * cell, cell, cell, 0, 0, size, size);
+  })));
+
+/** Lays the pictures of a square sheet out the way the game reads them, turned the other way for heroes. */
+const layOut = (sheet: CanvasImageSource & { width: number }, from: number, count: number, cols: number, flip: boolean) =>
+  blank(cols * BATTLE_SIZE, Math.ceil(count / cols) * BATTLE_SIZE, (g) => {
+    g.imageSmoothingEnabled = false;
+    const cell = sheet.width / from;
+    for (let i = 0; i < count; i++) {
+      g.save();
+      g.translate((i % cols) * BATTLE_SIZE, Math.floor(i / cols) * BATTLE_SIZE);
+      if (flip) { g.translate(BATTLE_SIZE, 0); g.scale(-1, 1); }
+      g.drawImage(sheet, (i % from) * cell, Math.floor(i / from) * cell, cell, cell, 0, 0, BATTLE_SIZE, BATTLE_SIZE);
+      g.restore();
+    }
+  });
+/** Puts each figure back in its own square. */
+const tidied = async (base64: string, cell: number) => {
+  const { w, h, pixels } = await readPixels(`data:image/png;base64,${base64}`);
+  return toPng(tidySheet(pixels, w, h, cell, cell - 3), w, h);
+};
+const opened = async (base64: string) => {
+  const img = new Image();
+  img.src = `data:image/png;base64,${base64}`;
+  await img.decode();
+  return img;
+};
+
+async function joinUp(frames: readonly string[], cols: number, size: number): Promise<string> {
+  const pictures = await Promise.all(frames.map(opened));
+  return base64Of(blank(cols * size, Math.ceil(frames.length / cols) * size, (g) => {
+    g.imageSmoothingEnabled = false;
+    pictures.forEach((p, i) => g.drawImage(p, (i % cols) * size, Math.floor(i / cols) * size, size, size));
+  }));
+}
+
+const ATTACK_NAMES: Record<Extra, string> = { thrust: 'thrusting', shoot: 'shooting', bare: 'fighting bare-handed' };
+const EXTRAS = Object.keys(ATTACK_NAMES) as Extra[];
+
+/** Which pictures to make again. The body changes everything after it. */
+export type Redo = 'all' | 'map' | 'battle' | 'hands';
+
+interface Job { doing: string | null; trouble: string[] }
+/** Kept outside the screen, so making someone carries on while you go back to your map. */
+export const useJobs = create<{ jobs: Record<string, Job & { name: string }> }>(() => ({ jobs: {} }));
+const tellJob = (owner: string, name: string, job: Job) => useJobs.setState((s) => ({ jobs: { ...s.jobs, [owner]: { ...job, name } } }));
+const isBusy = (owner: string) => Boolean(useJobs.getState().jobs[owner]?.doing);
+export const ownerOf = (c: CharacterDef, promotion?: Promotion) => (promotion ? `${c.id}_as_${promotion.disciplineId}` : c.id);
+
+const now = () => useWorkbenchStore.getState();
+const seed = () => Math.floor(Math.random() * 1e9);
+const fileOf = (id: string | undefined) => {
+  const f = now().approvedAssets.find((a) => a.id === id)?.file;
+  if (!f) throw new Error('A picture it needs is missing. Make them again.');
+  return f;
+};
+const sized = async (f: string) => { const p = await readPixels(f); return { base64: toPng(p.pixels, p.w, p.h), w: p.w, h: p.h }; };
+const asPicture = (guide: HTMLCanvasElement) => ({ base64: base64Of(guide), w: guide.width, h: guide.height });
+const poseGuide = (motion: Extra | null) => blank(guideCols(motion) * BATTLE_SIZE, guideCols(motion) * BATTLE_SIZE, (g) => drawPoseGuide(g, motion));
+
+type Patch = Partial<Parts> & { spritePalette?: Palette };
+/** Changes someone's pictures. Reads them fresh, because pictures arrive long after the button was pressed. */
+function putPictures(id: string, disciplineId: string | undefined, patch: Patch) {
+  const c = now().characters.find((x) => x.id === id);
+  if (!c) return;
+  if (!disciplineId) return now().updateCharacter(id, respectLock(c, patch));
+  const { spritePalette: _same, ...rest } = patch;
+  now().updateCharacter(id, { promotions: c.promotions?.map((p) => (p.disciplineId === disciplineId ? { ...p, ...respectPromotionLock(p, rest) } : p)) });
+}
+
+/** Finds the hands in a finished sheet. Whatever cannot be found keeps its old mark, or the one from the guide. */
+async function findHands(hero: boolean, assetId: string, motion: Extra | null, old?: readonly HandMark[]): Promise<{ marks: HandMark[]; count: number }> {
+  const start = guideMarks(hero, motion).map((m, i) => ({ ...m, angle: old?.[i]?.angle ?? m.angle }));
+  const p = await readPixels(fileOf(assetId));
+  const picture = blank(p.w, p.h, (g) => g.putImageData(new ImageData(new Uint8ClampedArray(p.pixels), p.w, p.h), 0, 0));
+  const joints = await findJoints(cutUp(picture, motion ? 4 : BATTLE_COLS, start.length, BATTLE_SIZE));
+  const fitted = fitHands(start, guideHands(hero, motion), joints, hero);
+  return { marks: fitted.map((m, i) => (m === start[i] ? (old?.[i] ?? m) : m)), count: fitted.filter((m, i) => m !== start[i]).length };
+}
+const NO_HANDS = 'Their hands could not be found, so check how they hold things.';
+
+/** Only the way of attacking that suits what they hold. A sword, axe or staff uses the main poses. */
+export function ownAttackOf(c: CharacterDef): Extra | null {
+  const kind = weaponOf(now().items.find((i) => i.id === c.gear?.weaponId)).kind;
+  return ({ none: 'bare', spear: 'thrust', bow: 'shoot' } as const)[kind as 'none' | 'spear' | 'bow'] ?? null;
+}
+export function whatIsMissing(c: CharacterDef, promotion?: Promotion): boolean {
+  const own: Parts = promotion ?? c;
+  if (promotion?.look === 'extra') return !own.assetId || !own.battleArt;
+  const attack = ownAttackOf(c);
+  return !own.frontAssetId || !own.backAssetId || !own.assetId || !own.battleArt || Boolean(attack && !own.battleArt.attacks?.[attack]);
+}
+
+/** New portraits to choose from. */
+export async function makeFaces(c: CharacterDef, promotion: Promotion | undefined, words: string, count: number, say: (w: string) => void): Promise<string[]> {
+  if (!words.trim()) throw new Error('Describe them in the box first.');
+  const style = now().gameStyle;
+  const out: string[] = [];
+  const masterFile = now().approvedAssets.find((a) => a.id === style.masterAssetId)?.file;
+  const master = masterFile ? await sized(masterFile) : undefined;
+  for (let n = 1; n <= count; n++) {
+    say(`Drawing ${n} of ${count}…`);
+    const wait = (sec: number) => say(`Drawing ${n} of ${count}… ${sec} seconds`);
+    // A promotion starts from their first portrait, so it stays the same person.
+    const r = promotion && c.portraitAssetId
+      ? changeRequest((await sized(fileOf(c.portraitAssetId))).base64, `The same person, now: ${words}`)
+      : faceRequest(style, words, { master, palette: palettePng(style.palette) }, seed());
+    out.push(...await makePictures(r.path, promotion && c.portraitAssetId ? { ...r.body, no_background: false, seed: seed() } : r.body, wait));
+  }
+  return out;
+}
+
+/**
+ * Makes every picture of someone from their portrait: body, walking and fighting.
+ * Villagers of a town only walk, so they get no battle pictures.
+ * Only makes what is missing, unless told what to redo and what was wrong with it.
+ */
+export async function makeHero(c: CharacterDef, promotion?: Promotion, redo?: { what: Redo; wrong: string }, putVillager?: (patch: Patch) => void): Promise<void> {
+  const owner = ownerOf(c, promotion);
+  if (isBusy(owner)) return;
+  const name = promotion?.name || c.name;
+  const style = now().gameStyle;
+  const hero = c.faction === 'player';
+  const own: Parts = promotion ?? c;
+  const fix = redo?.wrong ?? '';
+  const words = own.artWords ?? '';
+  const ownAttack = ownAttackOf(c);
+  const put = putVillager ?? ((patch: Patch) => putPictures(c.id, promotion?.disciplineId, patch));
+  const notes: string[] = [];
+  const doing = new Set<string>();
+  const show = (what: string, on: boolean) => { if (on) doing.add(what); else doing.delete(what); tellJob(owner, name, { doing: [...doing].join(' and ') || 'Finishing', trouble: [] }); };
+  tellJob(owner, name, { doing: 'Getting ready', trouble: [] });
+  // Asked to change them, so the lock steps aside until it is done.
+  const wasLocked = Boolean(own.picturesLocked);
+  if (wasLocked) put({ picturesLocked: undefined });
+
+  const guideLook: Look = { palette: lookOf(c, promotion).palette, mood: c.portraitMood, mounted: false };
+  const mapGuide = () => blank(MAP_SIZE * 3, MAP_SIZE * 3, (g) => drawMapSheet(g, guideLook));
+  const finishPoses = async (b: string, motion: Extra | null) => base64Of(layOut(await opened(await tidied(b, BATTLE_SIZE)), guideCols(motion), poseWords(motion).length, motion ? 4 : BATTLE_COLS, hero));
+
+  /** Saves every choice, keeps the best, and hands it back ready to be the example for the next step. */
+  const settle = async (slot: string, pictures: string[], best: number) => {
+    const ids = pictures.map((_, n) => `${setKey(owner, slot)}${Date.now().toString(36)}${n}`);
+    for (const [n, base64] of pictures.entries()) await storePicture({ category: 'characters', id: ids[n], base64, prompt: words, style, snap: true });
+    const { approved } = await keepPicture('characters', ids[best]);
+    if (approved) now().setApprovedAssets(approved);
+    return ids[best];
+  };
+  const kept = (id: string) => readySend(fileOf(id));
+  const body = async (slot: 'front' | 'back', request: PictureRequest) => {
+    show('the body', true);
+    const made = await makePictures(request.path, request.body, () => undefined);
+    const scores = await Promise.all(made.map(async (b) => { const p = await readPixels(`data:image/png;base64,${b}`); return evenness(p.pixels, p.w, p.h); }));
+    const id = await settle(slot, made, scores.indexOf(Math.max(...scores)));
+    show('the body', false);
+    return id;
+  };
+  /** Makes a sheet, checks it, and makes it once more if something is plainly wrong. */
+  const sheet = async (what: string, slot: string, request: () => PictureRequest, cell: number, count: number, finish: (b: string) => Promise<string>, alsoRight: (px: Uint8ClampedArray) => boolean = () => true) => {
+    show(what, true);
+    try {
+      let made = '';
+      for (let tries = 1; tries <= 2; tries++) {
+        const r = request();
+        [made] = await makePictures(r.path, r.body, () => undefined);
+        const p = await readPixels(`data:image/png;base64,${made}`);
+        if (countFigures(p.pixels, p.w, p.h, cell) === count && alsoRight(tidySheet(p.pixels, p.w, p.h, cell, cell - 3))) break;
+        if (tries === 2) notes.push(`Have a look at ${what}, something may be off.`);
+      }
+      return await settle(slot, [await finish(made)], 0);
+    } finally {
+      show(what, false);
+    }
+  };
+
+  /** One thing added to the pictures they already have, such as wings. */
+  const makeExtra = async () => {
+    if (!words.trim()) throw new Error('Say what is added first.');
+    const recoloured = async (id: string | undefined) => {
+      const sheetOf = id && (await pixelsOf(now().approvedAssets, id, { ...lookOf(c, promotion), fresh: [] }));
+      if (!sheetOf) throw new Error(`Make ${c.name}'s own pictures first.`);
+      return sheetOf;
+    };
+    const set = async (what: string, slot: string, requests: PictureRequest[], cols: number, size: number) => {
+      show(what, true);
+      try {
+        const done: string[] = [];
+        for (const r of requests) {
+          const want = (r.body.edit_images as unknown[]).length;
+          const part = await makePictures(r.path, r.body, () => undefined);
+          if (part.length < want) throw new Error(`PixelLab sent ${part.length} pictures instead of ${want}. Try again.`);
+          done.push(...part.slice(0, want));
+        }
+        return await settle(slot, [await joinUp(done, cols, size)], 0);
+      } finally {
+        show(what, false);
+      }
+    };
+    const added = fix ? `${words}. ${fix}` : words;
+    const again = redo?.what;
+    if (again !== 'battle' && (again || !own.assetId)) put({ assetId: await set('walking', 'map', extraRequests(cutUp(await recoloured(c.assetId), 3, 9, MAP_SIZE), MAP_SIZE, added), 3, MAP_SIZE) });
+    if (again !== 'map' && (again || !own.battleArt)) {
+      const assetId = await set('fighting', 'battle', extraRequests(cutUp(await recoloured(c.battleArt?.assetId), BATTLE_COLS, BATTLE_FRAMES, BATTLE_SIZE), BATTLE_SIZE, added), BATTLE_COLS, BATTLE_SIZE);
+      // The body has not changed, so the hands have not moved.
+      put({ battleArt: { ...own.battleArt, assetId, marks: own.battleArt?.marks ?? c.battleArt!.marks } });
+    }
+  };
+
+  /** Puts weapons and shields where the hands really are, in the pictures they have. */
+  const refit = async () => {
+    const base = own.battleArt;
+    if (!base) return;
+    show('how they hold things', true);
+    const main = await findHands(hero, base.assetId, null, base.marks);
+    const attacks = { ...base.attacks };
+    let { count } = main;
+    for (const m of EXTRAS) {
+      const a = attacks[m];
+      if (!a) continue;
+      const f = await findHands(hero, a.assetId, m, a.marks);
+      count += f.count;
+      attacks[m] = { ...a, marks: f.marks };
+    }
+    put({ battleArt: { ...base, marks: main.marks, ...(base.attacks ? { attacks } : {}) } });
+    if (!count) notes.push(NO_HANDS);
+  };
+
+  const makeEverything = async () => {
+    const what = redo?.what;
+    const had: Parts = what === 'all' ? {} : { ...own, ...(what === 'map' ? { assetId: undefined } : {}), ...(what === 'battle' ? { battleArt: undefined } : {}) };
+    let { frontAssetId, backAssetId } = had;
+    if (!frontAssetId) {
+      frontAssetId = await body('front', frontRequest(style, await kept(own.portraitAssetId ?? ''), seed(), fix));
+      const colours = promotion ? undefined : mainColours((await readPixels(fileOf(frontAssetId))).pixels, c.spritePalette);
+      put({ frontAssetId, ...(colours ? { spritePalette: colours } : {}) });
+    }
+    const front = await kept(frontAssetId);
+    if (!backAssetId) put({ backAssetId: (backAssetId = await body('back', backRequest(style, front, seed(), fix))) });
+    const back = await kept(backAssetId);
+    const poses = (motion: Extra | null) => sheet(motion ? ATTACK_NAMES[motion] : 'fighting and casting', motion ?? 'battle',
+      () => battleRequest(style, hero, { front, back, guide: asPicture(poseGuide(motion)) }, poseWords(motion), motion ? '' : c.castWords, seed(), fix),
+      BATTLE_SIZE, poseWords(motion).length, async (b) => finishPoses(b, motion));
+    let art = had.battleArt;
+    let attack: { assetId: string; marks: HandMark[] } | undefined;
+    const saveArt = () => {
+      if (!art) return;
+      if (attack && ownAttack) art = { ...art, attacks: { ...art.attacks, [ownAttack]: attack } };
+      put({ battleArt: art });
+    };
+    /** Saved with the guide's marks first, so a finished picture is never lost while the hands are found. */
+    const withHands = async (motion: Extra | null, take: (a: { assetId: string; marks: HandMark[] }) => void) => {
+      const assetId = await poses(motion);
+      take({ assetId, marks: guideMarks(hero, motion) });
+      saveArt();
+      show('how they hold things', true);
+      const f = await findHands(hero, assetId, motion).catch(() => null);
+      show('how they hold things', false);
+      if (!f?.count) { if (!notes.includes(NO_HANDS)) notes.push(NO_HANDS); return; }
+      take({ assetId, marks: f.marks });
+      saveArt();
+    };
+    const jobs: Array<Promise<unknown>> = [];
+    if (!had.assetId) jobs.push(sheet('walking', 'map', () => mapRequest(style, front, back, asPicture(mapGuide()), seed(), fix), MAP_SIZE, 9, (b) => tidied(b, MAP_SIZE), (px) => sidesAgree(px, MAP_SIZE)).then((assetId) => put({ assetId })));
+    if (!art && !putVillager) jobs.push(withHands(null, (a) => { art = { ...art, ...a }; }));
+    if (ownAttack && !putVillager && !had.battleArt?.attacks?.[ownAttack]) jobs.push(withHands(ownAttack, (a) => { attack = a; }));
+    const results = await Promise.allSettled(jobs);
+    for (const r of results) if (r.status === 'rejected') notes.push(r.reason instanceof Error ? r.reason.message : 'Some pictures could not be made.');
+  };
+
+  try {
+    if (redo?.what === 'hands') await refit();
+    else if (promotion?.look === 'extra') await makeExtra();
+    else await makeEverything();
+  } catch (err) {
+    notes.push(err instanceof Error ? err.message : 'Something went wrong.');
+  } finally {
+    // Someone finished locks by themselves, so nothing replaces their pictures by accident.
+    if (wasLocked || !notes.length) put({ picturesLocked: true });
+    tellJob(owner, name, { doing: null, trouble: notes });
+  }
+}
+
+/** Whether pictures can be made right now, and what is left to spend. */
+export function usePixelLab(refresh: unknown = null) {
+  const locked = useWorkbenchStore((s) => s.gameStyle.locked);
+  const [money, setMoney] = useState<{ plan: string; left: string } | null | undefined>(undefined);
+  useEffect(() => {
+    let live = true;
+    void balance().then((m) => live && setMoney(m));
+    return () => { live = false; };
+  }, [refresh]);
+  return { money, ready: locked && Boolean(money), why: !locked ? 'Lock your art style first, in the Library under Game settings.' : money === null ? 'PixelLab is not connected. Put your key in .env.local and start the Workbench again.' : null };
+}
+
+/** A villager as someone who can be drawn. */
+export const villagerAsCast = (t: TownThing): CharacterDef => ({
+  id: t.id, name: t.name, faction: 'player', isLeader: false, isBoss: false, level: 1, disciplines: [], movementClass: 'foot', weaponRange: [1, 1],
+  stats: { hp: 1, mp: 0, att: 0, def: 0, agi: 0, mov: 1 }, portraitMood: 'hero',
+  spritePalette: { primary: t.color ?? '#5a6378', secondary: '#4a352a', cape: t.color ?? '#5a6378', accent: t.accent ?? '#f0c44d' },
+  artWords: t.artWords, portraitAssetId: t.portraitAssetId, assetId: t.assetId, frontAssetId: t.frontAssetId, backAssetId: t.backAssetId,
+});
+/** Draws a villager: their body and how they walk. */
+export const makeVillager = (mapId: string, t: TownThing, redo?: { what: Redo; wrong: string }) =>
+  makeHero(villagerAsCast(t), undefined, redo, ({ assetId, frontAssetId, backAssetId }) => {
+    const patch = Object.fromEntries(Object.entries({ assetId, frontAssetId, backAssetId }).filter(([, v]) => v));
+    const town = now().townMaps.find((m) => m.id === mapId);
+    if (town && Object.keys(patch).length) now().updateTownMap(mapId, { things: town.things.map((x) => (x.id === t.id ? { ...x, ...patch } : x)) });
+  });

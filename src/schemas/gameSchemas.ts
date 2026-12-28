@@ -371,6 +371,16 @@ export const TownThingSchema = z.object({
   gold: z.number().int().nonnegative().optional(),
   itemId: z.string().optional(),
   startsHidden: z.boolean().optional(),
+  /** Shopkeepers: the items they sell. Their shop opens once they have spoken. */
+  sells: z.array(z.string()).optional(),
+  /** People: a hero or monster from the cast, standing here instead of a villager of this town. */
+  characterId: z.string().optional(),
+  /** Gone from here once they are in the Force. */
+  leavesOnJoin: z.boolean().optional(),
+  /** Villagers: the words and body their pictures were drawn from. */
+  artWords: z.string().optional(),
+  frontAssetId: z.string().optional(),
+  backAssetId: z.string().optional(),
 });
 
 /** One thing that happens in a scene. */

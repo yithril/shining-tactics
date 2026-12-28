@@ -6,7 +6,7 @@ import { drawMenuIcon, spellIcon, type MenuIconKind } from './menuIcons';
 import type { GameEventBus } from '../engine/events';
 import { tileKey, type GridCoord } from '../engine/pathfinding';
 import { getSkillAffectedTiles, getSkillAimTiles, getWeaponTargetTiles } from '../engine/targeting';
-import { useFullDetail } from './artStyleConfig';
+import { followOnMap, useFullDetail, viewCentre } from './artStyleConfig';
 import { spinAndBurst } from './defeatFx';
 import { TileArt } from './tileArt';
 import { loadPictures, type MapFigure } from './figures';
@@ -119,6 +119,12 @@ export class BattleScene extends Phaser.Scene {
     this.cursorContainer = this.add.container(0, 0, [cursorGfx]).setDepth(15);
 
     this.menuContainer = this.add.container(0, 0).setDepth(20).setVisible(false);
+    // The view goes where the action is: the square, or whoever is choosing from the menu.
+    followOnMap(this, engine.map.cols, engine.map.rows, () => {
+      if (this.phase !== 'menu') return { x: this.cursorContainer.x + 16, y: this.cursorContainer.y + 16 };
+      const active = engine.getActiveUnit();
+      return { x: active.col * 32 + 16, y: active.row * 32 + 16 };
+    }, 0.18);
 
     this.redrawTiles();
     this.syncUnitSprites();
@@ -587,9 +593,10 @@ export class BattleScene extends Phaser.Scene {
   /** Shows whose turn it is in the upper right, or the upper left when the square or menu is up there. */
   private showTurnCard() {
     const { col, row } = this.hoverCoord;
+    const { map } = this.cfg.engine;
     this.cfg.bus.emit('turn:card', {
       unitId: this.cfg.engine.getActiveUnit().id,
-      side: col >= 8 && row <= 2 ? 'left' : 'right',
+      side: col * 32 + 16 > viewCentre(col * 32 + 16, map.cols * 32, 480) && row * 32 + 16 < viewCentre(row * 32 + 16, map.rows * 32, 270) - 48 ? 'left' : 'right',
     });
   }
 
@@ -934,8 +941,8 @@ export class BattleScene extends Phaser.Scene {
     this.menuContainer.setVisible(true);
     this.menuIcons = [];
 
-    const cx = Math.max(52, Math.min(428, active.col * 32 + 16));
-    const cy = Math.max(50, Math.min(204, active.row * 32 + 16));
+    const cx = Math.max(52, Math.min(Math.max(480, this.cfg.engine.map.cols * 32) - 52, active.col * 32 + 16));
+    const cy = Math.max(50, Math.min(Math.max(270, this.cfg.engine.map.rows > 9 ? this.cfg.engine.map.rows * 32 : 0) - 66, active.row * 32 + 16));
     this.menuContainer.setPosition(cx, cy);
 
     type Square = { label: string; kind: MenuIconKind; action: () => void; tooDear?: boolean } | null;
@@ -993,7 +1000,7 @@ export class BattleScene extends Phaser.Scene {
           .setOrigin(0.5);
         // Long names stay on the screen at the edges of the map.
         const half = txt.width / 2 + 2;
-        txt.x = Math.max(half - cx, Math.min(480 - half - cx, 0));
+        txt.x = Math.max(half - cx, Math.min(Math.max(480, this.cfg.engine.map.cols * 32) - half - cx, 0));
         this.menuContainer.add(txt);
       }
     });

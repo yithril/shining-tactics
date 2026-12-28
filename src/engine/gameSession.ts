@@ -24,6 +24,7 @@ import {
 import {
   applyStoryToTown,
   createTownState,
+  dressed,
   findAsideSquare,
   type LivePortal,
   type LiveThing,
@@ -86,7 +87,7 @@ export class GameSession {
   private waiting: (() => void) | null = null;
 
   constructor(data: GameData, opts: GameSessionOptions = {}) {
-    this.data = data;
+    this.data = { ...data, townMaps: data.townMaps.map((m) => ({ ...m, things: m.things.map((t) => dressed(t, data.characters)) })) };
     this.testing = opts.testing ?? false;
     this.onChange = opts.onChange ?? (() => undefined);
     const campaign = this.testing ? data.campaign : filterCampaignForRelease(data.campaign, data.campaign.releaseScope);
@@ -203,7 +204,7 @@ export class GameSession {
       this.hall = createTownState(town, this.data.tiles, this.story, at, 'up');
       this.view = 'hq';
     } else if (town) {
-      this.town = createTownState(town, this.data.tiles, this.story, at);
+      this.town = this.withoutTheForce(createTownState(town, this.data.tiles, this.story, at));
       this.story = { ...this.story, lastTownId: town.id };
       this.view = 'town';
     } else {
@@ -253,7 +254,17 @@ export class GameSession {
     if (this.goTo(mapId, at)) this.settle();
   }
 
-  openShop() {
+  /** The shopkeeper being visited, if they have their own stock. */
+  keeper: { name: string; sells: readonly string[] } | null = null;
+
+  /** What the open shop sells. A shop without its own list sells everything but story items. */
+  get stock(): ItemDef[] {
+    const items = this.data.items.filter((i) => i.kind !== 'story');
+    return this.keeper ? items.filter((i) => this.keeper!.sells.includes(i.id)) : items;
+  }
+
+  openShop(keeper: GameSession['keeper'] = null) {
+    this.keeper = keeper;
     this.view = 'shop';
     this.changed();
   }
@@ -433,6 +444,7 @@ export class GameSession {
     } else if (step.do === 'join') {
       this.roster = joinByScene(this.roster, step.characterId);
       this.welcome(step.characterId);
+      this.refreshTown();
       audioManager.playSfx('recruit_fanfare');
     } else if (step.do === 'moment') this.happen(step.flag);
     else if (step.do === 'move') this.moveThing(step);
@@ -479,7 +491,13 @@ export class GameSession {
 
   private refreshTown() {
     const map = this.town && this.townOf(this.town.mapId);
-    if (this.town && map) this.town = applyStoryToTown(this.town, map, this.story);
+    if (this.town && map) this.town = this.withoutTheForce(applyStoryToTown(this.town, map, this.story));
+  }
+
+  /** Heroes who joined are travelling with the player, not standing in town. */
+  private withoutTheForce(town: TownState): TownState {
+    const gone = (t: LiveThing) => Boolean(t.leavesOnJoin && t.characterId && this.roster.activeIds.includes(t.characterId));
+    return town.things.some(gone) ? { ...town, things: town.things.map((t) => (gone(t) ? { ...t, hidden: true } : t)) } : town;
   }
 
   private moveThing(step: Extract<SceneStep, { do: 'move' }>) {
@@ -503,10 +521,13 @@ export class GameSession {
   // ---------- What the player does in towns ----------
 
   /** Runs the link for something that happened on this map. Returns false when nothing is linked. */
-  private react(ev: Omit<StoryEvent, 'mapId'>): boolean {
+  private react(ev: Omit<StoryEvent, 'mapId'>, then?: () => void): boolean {
     const link = this.find({ ...ev, mapId: this.mapId });
     if (!link) return false;
-    this.play(link, () => this.settle());
+    this.play(link, () => {
+      this.settle();
+      then?.();
+    });
     return true;
   }
 
@@ -536,6 +557,10 @@ export class GameSession {
 
   interact(thing: LiveThing | null, square: Square) {
     this.note = null;
+    this.keeper = thing?.kind === 'person' && thing.sells ? { name: thing.name, sells: thing.sells } : null;
+    const shop = this.keeper;
+    // A shopkeeper opens their shop once they have spoken, unless the talk led somewhere else.
+    const after = shop && (() => { if (this.view === 'town' && !this.moved && !this.playing) this.openShop(shop); });
     const carrying = this.economy.inventory.map((i) => i.itemId);
     if (this.react({ when: 'use', target: thing?.id, ...square, carrying })) return;
     if (!thing || !this.town) return;
@@ -544,7 +569,12 @@ export class GameSession {
       this.openChest(thing);
       return;
     }
-    if (this.react({ when: thing.kind === 'person' ? 'talk' : 'look', target: thing.id })) return;
+    if (this.react({ when: thing.kind === 'person' ? 'talk' : 'look', target: thing.id }, after ?? undefined)) return;
+    if (after) {
+      this.moved = false;
+      after();
+      return;
+    }
     if (thing.text) this.speak(thing.id, thing.name, thing.text, () => undefined);
     else if (this.testing && thing.kind === 'person') {
       this.note = `${thing.name} has nothing to say yet.`;

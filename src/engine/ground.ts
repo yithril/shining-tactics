@@ -69,3 +69,29 @@ export function matchTones(px: Pixels, ground: Pixels): Pixels {
 const THINGS = /\b(tree|trees|pine|oak|palm|bush|bushes|shrub|stump|log|logs|rock|rocks|boulder|boulders|statue|fence|barrel|barrels|crate|crates|well|tent|cart|wagon|sign|signpost|lamp|pillar|column|tower|cactus|mushroom|mushrooms|gravestone|tombstone|campfire|fountain|house|hut)\b/i;
 /** A first guess at whether words mean one thing standing on the ground, or the ground itself. */
 export const soundsLikeAThing = (words: string) => THINGS.test(words);
+
+/** Small changes to a picture's colours, each from -100 to 100. */
+export interface Tweak { light: number; strength: number; hue: number }
+export const NO_TWEAK: Tweak = { light: 0, strength: 0, hue: 0 };
+
+/** Makes a picture lighter, stronger or another shade. Squares of ground showing through a thing are left as they are. */
+export function tweakColours(px: Pixels, t: Tweak, under?: Pixels): Pixels {
+  const out = px.slice();
+  const turn = (t.hue / 100) * (Math.PI / 3);
+  const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+  const full = 1 + t.strength / 100;
+  for (let i = 0; i < px.length; i += 4) {
+    if (under && px[i] === under[i] && px[i + 1] === under[i + 1] && px[i + 2] === under[i + 2]) continue;
+    const [r, g, b] = [px[i], px[i + 1], px[i + 2]];
+    // Brightness, plus two directions of colour that can be turned and stretched.
+    const y = 0.299 * r + 0.587 * g + 0.114 * b;
+    const u = 0.596 * r - 0.274 * g - 0.322 * b;
+    const v = 0.211 * r - 0.523 * g + 0.312 * b;
+    const [u2, v2] = [(u * cos - v * sin) * full, (u * sin + v * cos) * full];
+    const y2 = t.light >= 0 ? y + (255 - y) * (t.light / 250) : y * (1 + t.light / 160);
+    out[i] = Math.round(y2 + 0.956 * u2 + 0.621 * v2);
+    out[i + 1] = Math.round(y2 - 0.272 * u2 - 0.647 * v2);
+    out[i + 2] = Math.round(y2 - 1.106 * u2 + 1.703 * v2);
+  }
+  return out;
+}

@@ -4,6 +4,7 @@ import { lookOf } from '../../engine/looks';
 import { getMemberPromotion } from '../../engine/roster';
 import { FacePicture, MapPicture } from '../Figure';
 import { audioManager } from '../../engine/audio';
+import { dressed } from '../../engine/townEngine';
 import { resolveAssetUrl } from '../../engine/publish';
 import type { AssetManifestEntry } from '../../schemas/gameSchemas';
 
@@ -49,7 +50,7 @@ export function TalkPicture({ data, assets, who, roster }: { data: Pick<GameSess
   const c = data.characters.find((x) => x.id === who);
   const look = c ? lookOf(c, roster && getMemberPromotion(roster, who)) : undefined;
   if (look?.portraitAssetId) return <FacePicture look={look} assets={assets} />;
-  const thing = data.townMaps.flatMap((t) => t.things).find((t) => t.id === who);
+  const thing = data.townMaps.flatMap((t) => t.things).map((t) => dressed(t, data.characters)).find((t) => t.id === who);
   const file = assets.find((a) => a.id === thing?.portraitAssetId)?.file;
   if (file) return <img className="wb-pixel" src={resolveAssetUrl(file)} alt="" />;
   const map = look ?? (thing?.assetId ? { palette: BLANK, mood: 'hero' as const, mounted: false, assetId: thing.assetId } : undefined);

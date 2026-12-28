@@ -200,6 +200,8 @@ export function GamePlayer({ data, approvedAssets, audioTracks, musicMode = 'bos
             <ShopForgeView
               economy={session.economy}
               items={data.items.filter((i) => i.kind !== 'story')}
+              stock={session.stock}
+              shopName={session.keeper ? `${session.keeper.name}'s shop` : 'For sale'}
               feedback={feedback}
               onBuy={(item) => shop(buyTownItem(session.economy, item), 'coin')}
               onSell={(id) => shop(sellInventoryItem(session.economy, id, data.items), 'coin')}

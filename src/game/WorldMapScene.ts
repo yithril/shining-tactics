@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { useFullDetail } from './artStyleConfig';
+import { followOnMap, useFullDetail } from './artStyleConfig';
 import { audioManager } from '../engine/audio';
 import type { Look } from '../engine/looks';
 import type { AssetManifestEntry } from '../schemas/gameSchemas';
@@ -61,6 +61,7 @@ export class WorldMapScene extends Phaser.Scene {
     this.drawPortals();
 
     this.playerContainer = this.createMarker();
+    followOnMap(this, this.state.map.cols, this.state.map.rows, () => this.playerContainer);
 
     this.cursors = this.input.keyboard?.createCursorKeys() ?? null;
     this.wasd = this.input.keyboard

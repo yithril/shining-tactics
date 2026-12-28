@@ -349,6 +349,39 @@ describe('every kind of link', () => {
     expect(said(g)).toBe('lose');
   });
 
+  it('a shopkeeper opens a shop with only their own items', () => {
+    const base = withLinks({ when: 'talk', mapId: 'mermaid_cove', target: 'mermaid', steps: [{ do: 'say', who: 'mermaid', text: 'Shells and swords!' }] });
+    const own = { ...base, townMaps: base.townMaps.map((t) => ({ ...t, things: t.things.map((x) => (x.id === 'mermaid' ? { ...x, sells: ['iron_sword'] } : x)) })) };
+    const g = new GameSession(own, { testing: true });
+    g.startAt('mermaid_cove');
+    const keeper = g.town!.things.find((t) => t.id === 'mermaid')!;
+    g.interact(keeper, { col: keeper.col, row: keeper.row });
+    expect(g.view).toBe('town');
+    skipScene(g);
+    expect(g.view).toBe('shop');
+    expect(g.stock.map((i) => i.id)).toEqual(['iron_sword']);
+    g.closeShop();
+    expect(g.view).toBe('town');
+    // The old kind of shop still sells everything.
+    g.openShop();
+    expect(g.stock.length).toBe(data.items.filter((i) => i.kind !== 'story').length);
+    expect(usesOf(own, 'items', 'iron_sword').some((u) => u.endsWith('sells it'))).toBe(true);
+  });
+
+  it('a hero can stand in a town, look like themselves, and leave when they join', () => {
+    const hero = data.characters.find((c) => c.id === 'marcus')!;
+    const base = withLinks({ when: 'talk', mapId: 'mermaid_cove', target: 'mermaid', steps: [{ do: 'join', characterId: hero.id }] });
+    const own = { ...base, townMaps: base.townMaps.map((t) => ({ ...t, things: t.things.map((x) => (x.id === 'mermaid' ? { ...x, characterId: hero.id, leavesOnJoin: true } : x)) })) };
+    const g = new GameSession(own, { testing: true });
+    g.startAt('mermaid_cove');
+    const there = () => g.town!.things.find((t) => t.id === 'mermaid')!;
+    expect([there().name, there().color, there().hidden]).toEqual([hero.name, hero.spritePalette.primary, false]);
+    g.interact(there(), { col: there().col, row: there().row });
+    skipScene(g);
+    expect(there().hidden).toBe(true);
+    expect(usesOf(own, 'characters', hero.id)).toContain(own.townMaps.find((t) => t.id === 'mermaid_cove')!.name);
+  });
+
   it('steps can show, hide and move things, give items, bring heroes and open the shop', () => {
     const own = withLinks({
       when: 'look', mapId: 'mermaid_cove', target: 'stone',

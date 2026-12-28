@@ -1,0 +1,372 @@
+import { useState } from 'react';
+import { resolveClassTitle } from '../../engine/disciplines';
+import { lookOf, weaponOf } from '../../engine/looks';
+import { respectLock, respectPromotionLock } from '../../engine/pictureLock';
+import { usesOf } from '../../engine/uses';
+import type { CharacterDef, Palette, Promotion } from '../../schemas/gameSchemas';
+import { useWorkbenchStore } from '../../store/workbenchStore';
+import { BattlePicture, FacePicture, MapPicture } from '../Figure';
+import { BattleStage, foeFor, usePreview } from './BattleStage';
+import { makeFaces, makeHero, ownerOf, useJobs, usePixelLab, whatIsMissing, type Redo } from './heroMaker';
+import { PictureMaker } from './PictureMaker';
+import { ThingIcon } from './MapGrid';
+import { openThing } from './Place';
+import { go } from './routes';
+import { DeleteButton, Heading, NumberField, Pick, PicturePick, TextField, Tip, toOptions } from './ui';
+
+export const STAT_NAMES = { hp: 'Health', mp: 'Magic', att: 'Attack', def: 'Defense', agi: 'Speed', mov: 'Move' } as const;
+export const MOVEMENT = [
+  { value: 'foot', label: 'On foot' }, { value: 'mounted', label: 'Mounted' },
+  { value: 'flyer', label: 'Flying' }, { value: 'aquatic', label: 'Swimming' },
+];
+
+const change = (id: string, patch: Partial<CharacterDef>) => {
+  const now = useWorkbenchStore.getState();
+  const c = now.characters.find((x) => x.id === id);
+  if (c) now.updateCharacter(id, respectLock(c, patch));
+};
+
+/** A face, or how they look on the map until they have one. */
+export function Face({ c, size = 48 }: { c: CharacterDef; size?: number }) {
+  const assets = useWorkbenchStore((s) => s.approvedAssets);
+  return <span className="face" style={{ width: size, height: size }}>{c.portraitAssetId ? <FacePicture look={lookOf(c)} assets={assets} /> : <MapPicture look={lookOf(c)} assets={assets} size={size} still />}</span>;
+}
+
+const LISTED = 40;
+/** Heroes and monsters each have their own list. Villagers live in their towns. */
+export function CastPage({ id }: { id?: string }) {
+  const s = useWorkbenchStore();
+  const c = s.characters.find((x) => x.id === id) ?? s.characters[0];
+  const [tab, setTab] = useState<'player' | 'enemy' | 'town'>(c.faction);
+  const [q, setQ] = useState('');
+  const fits = (name: string) => name.toLowerCase().includes(q.trim().toLowerCase());
+  const drawn = (x: CharacterDef) => Boolean(x.portraitAssetId || x.assetId);
+  const mine = s.characters.filter((x) => x.faction === tab && fits(x.name));
+  const row = (x: CharacterDef) => <button key={x.id} className="cast-row" aria-current={x.id === c.id} onClick={() => go(`cast/${x.id}`)}><Face c={x} size={40} /><span>{x.name}</span></button>;
+  const list = (people: CharacterDef[]) => <>{people.slice(0, LISTED).map(row)}{people.length > LISTED && <span className="muted">{people.length - LISTED} more. Type a name to find them.</span>}</>;
+  const bare = mine.filter((x) => !drawn(x));
+  const show = (t: typeof tab) => {
+    setTab(t);
+    setQ('');
+    const one = t === 'town' ? null : s.characters.find((x) => x.faction === t && drawn(x)) ?? s.characters.find((x) => x.faction === t);
+    if (one && one.faction !== c.faction) go(`cast/${one.id}`);
+  };
+  const towns = s.townMaps.map((t) => ({ t, people: t.things.filter((x) => x.kind === 'person' && !x.characterId && fits(x.name)) })).filter((x) => x.people.length);
+  return (
+    <main className="cast">
+      <nav aria-label="Cast">
+        <div className="switch" role="group" aria-label="Who to show">{([['player', 'Heroes'], ['enemy', 'Monsters'], ['town', 'Villagers']] as const).map(([k, label]) => <button key={k} aria-pressed={tab === k} onClick={() => show(k)}>{label}</button>)}</div>
+        <input className="wb-input" type="search" placeholder="Find by name" aria-label="Find by name" value={q} onChange={(e) => setQ(e.target.value)} />
+        {tab !== 'town' && <button className="wb-btn wb-btn-primary" onClick={() => { setQ(''); go(`cast/${s.addCharacter(tab === 'player' ? 'New hero' : 'New monster', tab)}`); }}>{tab === 'player' ? '+ New hero' : '+ New monster'}</button>}
+        <div className="cast-list">
+          {tab === 'town' ? (
+            <>
+              <p className="muted">Villagers belong to the town they stand in. Click one to go there.</p>
+              {towns.map(({ t, people }) => <details key={t.id} open={Boolean(q) || towns.length === 1 || undefined}><summary>{t.name} ({people.length})</summary>{people.slice(0, LISTED).map((x) => <button key={x.id} className="cast-row" onClick={() => openThing(t.id, x.id)}><span className="face" style={{ width: 40, height: 40 }}><ThingIcon thing={x} /></span><span>{x.name}</span></button>)}{people.length > LISTED && <span className="muted">{people.length - LISTED} more. Type a name to find them.</span>}</details>)}
+              {!towns.length && <p className="muted">Nobody by that name.</p>}
+            </>
+          ) : (
+            <>
+              {list(mine.filter(drawn))}
+              {bare.length > 0 && <details open={Boolean(q) || !drawn(c) || undefined}><summary>Not drawn yet ({bare.length})</summary>{list(bare)}</details>}
+              {!mine.length && <p className="muted">Nobody by that name.</p>}
+            </>
+          )}
+        </div>
+      </nav>
+      {tab === 'town' ? <section className="page" /> : <CharacterPage key={c.id} id={c.id} onGone={() => go('cast')} />}
+    </main>
+  );
+}
+
+/** Everything about one hero or monster. Opens in the cast, or on top of a map. */
+export function CharacterPage({ id, onGone }: { id: string; onGone: () => void }) {
+  const c = useWorkbenchStore((s) => s.characters.find((x) => x.id === id));
+  const doing = useJobs((s) => s.jobs[id]?.doing);
+  if (!c) return null;
+  const made = c.assetId && c.battleArt;
+  return (
+    <section className="stack page" aria-label={c.name}>
+      {made && !doing ? <Finished c={c} /> : <Making c={c} />}
+      <Choices c={c} />
+      <Details c={c} onGone={onGone} />
+    </section>
+  );
+}
+
+/** Someone new: say who they are, choose a face, press one button. */
+function Making({ c }: { c: CharacterDef }) {
+  const assets = useWorkbenchStore((s) => s.approvedAssets);
+  const job = useJobs((s) => s.jobs[c.id]);
+  const lab = usePixelLab(job?.doing === null);
+  const [again, setAgain] = useState(false);
+  const [words, setWords] = useState<string | null>(null);
+  const said = words ?? c.artWords ?? '';
+  const face = c.portraitAssetId && !again;
+  const foe = c.faction === 'enemy';
+  return (
+    <>
+      <TextField title label="Name" value={c.name} onCommit={(name) => change(c.id, { name })} />
+      <div className="making">
+        {face && (
+          <div className="stack">
+            <span className="face big"><FacePicture look={lookOf(c)} assets={assets} alt={`Portrait of ${c.name}`} /></span>
+            <button className="wb-btn" disabled={Boolean(job?.doing) || c.picturesLocked} onClick={() => setAgain(true)}>Use another portrait</button>
+          </div>
+        )}
+        <div className="stack">
+          {!face && (
+            <PictureMaker
+              title="Who are they?" tip="Choose a face you like. Their body, walking and fighting are all drawn from it."
+              owner={c.id} slot="face" category="portraits" prompt={said} plain
+              actions={[{ label: 'Draw 3 to choose from', main: true, off: !lab.ready || !said.trim(), run: (say) => makeFaces(c, undefined, said, 3, say) }]}
+              ownLabel="Use my own picture" kept={null}
+              onKeep={(portraitAssetId) => { change(c.id, { portraitAssetId }); setAgain(false); }}
+            >
+              <TextField label="" aria="Who are they?" multiline value={c.artWords ?? ''} placeholder={foe ? 'A hunched goblin archer in a ragged green hood' : 'A brave young armadillo knight'} onDraft={setWords} onCommit={(artWords) => { setWords(null); change(c.id, { artWords }); }} />
+            </PictureMaker>
+          )}
+          {again && <div><button className="wb-btn plain" onClick={() => setAgain(false)}>Keep the portrait I have</button></div>}
+          {face && (
+            <>
+              <TextField label="How do they cast? You can leave this empty." value={c.castWords ?? ''} placeholder="Raises an open hand, then pushes it forward" onCommit={(castWords) => change(c.id, { castWords })} />
+              <button className="wb-btn wb-btn-primary huge" disabled={!lab.ready || Boolean(job?.doing)} onClick={() => void makeHero(c)}>{job?.doing ? `Drawing ${job.doing}…` : c.frontAssetId ? 'Make the rest' : foe ? 'Make the whole monster' : 'Make the whole hero'}</button>
+              {job?.doing
+                ? <span role="status">This takes a few minutes. You can go back and keep building.</span>
+                : <Money lab={lab} cost="Uses about 65 pictures' worth of PixelLab credits." />}
+            </>
+          )}
+          {lab.why && <span className="warn-text">{lab.why}</span>}
+          <Trouble id={c.id} />
+        </div>
+      </div>
+    </>
+  );
+}
+
+const Money = ({ lab, cost }: { lab: ReturnType<typeof usePixelLab>; cost: string }) => (lab.money ? <small>{cost} You have {lab.money.left} left.</small> : null);
+
+function Trouble({ id }: { id: string }) {
+  const job = useJobs((s) => s.jobs[id]);
+  if (!job?.trouble.length || job.doing) return null;
+  return <div className="notice" role="alert">{job.trouble.map((t) => <span key={t}>{t}</span>)}</div>;
+}
+
+/** Someone finished: see them fight, and say so if something looks wrong. */
+function Finished({ c }: { c: CharacterDef }) {
+  const s = useWorkbenchStore();
+  const [action, setAction] = useState<string | null>(null);
+  const [run, setRun] = useState(0);
+  const [wrong, setWrong] = useState(false);
+  const spells = [...new Set(c.disciplines.flatMap((d) => s.disciplines.find((x) => x.id === d)?.unlocks ?? []).sort((a, b) => a.level - b.level).map((u) => u.skillId))]
+    .map((id) => s.skills.find((k) => k.id === id))
+    .filter((k) => k && k.timing === 'action' && !k.effects.includes('egress'));
+  const kind = Boolean(spells.find((k) => k!.id === action)?.effects.some((e) => e === 'heal' || e === 'apply_haste'));
+  const { payload, timing } = usePreview(c, foeFor(s.characters, c, kind), action ?? 'attack');
+  const play = (id: string) => { setAction(id); setRun((n) => n + 1); };
+  const weapon = weaponOf(s.items.find((i) => i.id === c.gear?.weaponId), s.items.find((i) => i.id === c.gear?.shieldId));
+  const foe = c.faction === 'enemy';
+  return (
+    <>
+      <div className="who">
+        <Face c={c} size={120} />
+        <div><TextField title label="Name" value={c.name} onCommit={(name) => change(c.id, { name })} /><span className="muted">Level {c.level} {resolveClassTitle(c.disciplines, s.comboTitles)}</span></div>
+        <MapPicture look={lookOf(c)} assets={s.approvedAssets} size={96} />
+      </div>
+      <div className="stage-box">
+        {action ? <BattleStage payload={payload} timing={timing} run={run} onDone={() => setAction(null)} /> : <div className={`still-stage ${foe ? 'foe' : ''}`}><BattlePicture look={lookOf(c)} assets={s.approvedAssets} weapon={weapon} hero={!foe} size={256} /></div>}
+      </div>
+      <div className="row">
+        <button className="wb-btn" onClick={() => play('attack')}>Attack</button>
+        {spells.map((k) => <button key={k!.id} className="wb-btn" onClick={() => play(k!.id)}>{k!.name}</button>)}
+        <span className="push" />
+        <button className="wb-btn plain" aria-expanded={wrong} onClick={() => setWrong(!wrong)}>Something looks wrong</button>
+      </div>
+      {wrong && <RedoBox c={c} onDone={() => setWrong(false)} />}
+      <Trouble id={c.id} />
+    </>
+  );
+}
+
+function RedoBox({ c, promotion, onDone }: { c: CharacterDef; promotion?: Promotion; onDone: () => void }) {
+  const [words, setWords] = useState('');
+  const [what, setWhat] = useState<Redo>('battle');
+  const lab = usePixelLab();
+  const costs: Record<Redo, string> = { battle: 'About 25', map: 'About 20', hands: 'About 2', all: 'About 65' };
+  return (
+    <div className="notice calm">
+      <TextField label="What's wrong?" value={words} placeholder="The tail is missing when they attack" onDraft={setWords} onCommit={setWords} />
+      <Pick label="Where do you see it?" value={what} onChange={(v) => setWhat(v as Redo)} groups={[{ value: 'battle', label: 'When they fight or cast' }, { value: 'map', label: 'When they walk on the map' }, { value: 'hands', label: 'In how they hold their weapon' }, { value: 'all', label: 'Everywhere' }]} />
+      <div className="row"><button className="wb-btn wb-btn-primary" disabled={!lab.ready || (what !== 'hands' && !words.trim())} onClick={() => { void makeHero(c, promotion, { what, wrong: words }); onDone(); }}>Redo it</button>{lab.money && <small>{costs[what]} pictures' worth. You have {lab.money.left} left.</small>}</div>
+      {lab.why && <span className="warn-text">{lab.why}</span>}
+    </div>
+  );
+}
+
+/** The few things most often changed. */
+function Choices({ c }: { c: CharacterDef }) {
+  const s = useWorkbenchStore();
+  const foe = c.faction === 'enemy';
+  const combos = s.disciplines.flatMap((a, i) => [[a.id], ...s.disciplines.slice(i + 1).map((b) => [a.id, b.id])]);
+  const key = (ids: readonly string[]) => [...ids].sort().join('+');
+  if (!combos.some((x) => key(x) === key(c.disciplines))) combos.unshift(c.disciplines);
+  const named = (ids: readonly string[]) => {
+    const names = ids.map((d) => s.disciplines.find((x) => x.id === d)?.name ?? '?').join(' and ');
+    const title = resolveClassTitle(ids, s.comboTitles);
+    return ids.length > 1 && title !== names ? `${title} (${names})` : names;
+  };
+  return (
+    <div className="fields three">
+      <Pick label="Class" value={key(c.disciplines)} groups={combos.map((x) => ({ value: key(x), label: named(x) }))} onChange={(v) => { const picked = combos.find((x) => key(x) === v); if (picked) change(c.id, { disciplines: picked }); }} />
+      <Pick label="Holds" value={c.gear?.weaponId ?? ''} groups={[{ options: [{ value: '', label: 'Nothing' }, ...toOptions(s.items.filter((i) => i.kind === 'weapon'))] }]} onChange={(v) => change(c.id, { gear: { ...c.gear, weaponId: v || undefined } })} />
+      {foe
+        ? <Pick label="How it acts" value={c.aiProfile ?? 'aggressive'} groups={toOptions(s.aiProfiles)} onChange={(aiProfile) => change(c.id, { aiProfile })} />
+        : <Pick label="Shield" value={c.gear?.shieldId ?? ''} groups={[{ options: [{ value: '', label: 'Nothing' }, ...toOptions(s.items.filter((i) => i.kind === 'shield'))] }]} onChange={(v) => change(c.id, { gear: { ...c.gear, shieldId: v || undefined } })} />}
+    </div>
+  );
+}
+
+function Details({ c, onGone }: { c: CharacterDef; onGone: () => void }) {
+  const s = useWorkbenchStore();
+  const foe = c.faction === 'enemy';
+  const set = (patch: Partial<CharacterDef>) => change(c.id, patch);
+  return (
+    <>
+      <details>
+        <summary>Numbers</summary>
+        <div className="stack">
+          <div className="fields three">
+            <NumberField label="Level" min={1} max={99} value={c.level} onCommit={(level) => set({ level })} />
+            {(Object.keys(STAT_NAMES) as Array<keyof typeof STAT_NAMES>).map((k) => (
+              <NumberField key={k} label={STAT_NAMES[k]} min={k === 'hp' || k === 'mov' ? 1 : 0} max={999} value={c.stats[k]} onCommit={(v) => set({ stats: { ...c.stats, [k]: v } })} />
+            ))}
+            {foe && <NumberField label="Gold when beaten" value={c.gold ?? c.level * 10} onCommit={(gold) => set({ gold })} />}
+            <NumberField label="Hits from (squares)" min={1} max={9} value={c.weaponRange[0]} onCommit={(v) => set({ weaponRange: [v, Math.max(v, c.weaponRange[1])] })} />
+            <NumberField label="Hits up to (squares)" min={1} max={9} value={c.weaponRange[1]} onCommit={(v) => set({ weaponRange: [Math.min(v, c.weaponRange[0]), v] })} />
+            <Pick label="Moves" value={c.movementClass} groups={MOVEMENT} onChange={(v) => set({ movementClass: v as CharacterDef['movementClass'] })} />
+          </div>
+          {foe && <label className="check"><input type="checkbox" checked={c.isBoss} onChange={(e) => set({ isBoss: e.target.checked })} /> Boss (plays the boss music)</label>}
+        </div>
+      </details>
+      {!foe && <details><summary>Promotions</summary><Promotions c={c} /></details>}
+      {!foe && <details><summary>Joining the Force</summary><Joining c={c} /></details>}
+      <details>
+        <summary>Pictures, copy and delete</summary>
+        <div className="stack">
+          <TextField label="How they cast, for every spell. Used the next time they are drawn." value={c.castWords ?? ''} placeholder="Raises an open hand, then pushes it forward" onCommit={(castWords) => set({ castWords })} />
+          <label className="check"><input type="checkbox" checked={Boolean(c.picturesLocked)} onChange={(e) => set({ picturesLocked: e.target.checked || undefined })} /> Lock their pictures, so nothing replaces them by accident</label>
+          <fieldset disabled={c.picturesLocked} className="row">
+            <PicturePick label="Portrait" kinds={['portraits']} value={c.portraitAssetId} onChange={(portraitAssetId) => set({ portraitAssetId })} />
+            <PicturePick label="On the map" kinds={['characters']} value={c.assetId} onChange={(assetId) => set({ assetId })} />
+          </fieldset>
+          <fieldset disabled={c.picturesLocked}><Colours value={c.spritePalette} onChange={(spritePalette) => set({ spritePalette })} tip="Read from their body when it is drawn. Promotions swap these for new ones." /></fieldset>
+          <div className="row">
+            <button className="wb-btn" onClick={() => { const id = s.copyEntity('characters', c.id); s.updateCharacter(id, { picturesLocked: undefined }); go(`cast/${id}`); }}>Make a copy</button>
+            <DeleteButton what={foe ? 'monster' : 'hero'} uses={[...(c.isLeader && !foe ? ['the leader of the Force'] : []), ...usesOf(s, 'characters', c.id)]} onDelete={() => { s.removeEntity('characters', c.id); onGone(); }} />
+          </div>
+        </div>
+      </details>
+    </>
+  );
+}
+
+function Joining({ c }: { c: CharacterDef }) {
+  const s = useWorkbenchStore();
+  const set = (patch: Partial<CharacterDef>) => change(c.id, patch);
+  if (c.isLeader) return <span>The leader is always in the Force.</span>;
+  return (
+    <div className="stack">
+      <Pick label="How they join" value={c.joins ?? 'ask'} groups={[{ value: 'start', label: 'In the Force from the start' }, { value: 'ask', label: 'The player asks them at HQ' }, { value: 'scene', label: 'A scene says so' }]} onChange={(v) => set({ joins: v as CharacterDef['joins'] })} />
+      {c.joins === 'scene' && <small>Add "Joins Force" to any scene.</small>}
+      {c.joins !== 'start' && c.joins !== 'scene' && (
+        <div className="fields">
+          <NumberField label="Friendship needed (0 to 5)" max={5} value={c.minBond ?? 0} onCommit={(minBond) => set({ minBond })} />
+          <NumberField label="Friendship at first (0 to 5)" max={5} value={c.startBond ?? 0} onCommit={(startBond) => set({ startBond })} />
+        </div>
+      )}
+      <Pick label="Will not join together with" value={c.rivalId ?? ''} groups={[{ options: [{ value: '', label: 'Nobody' }, ...toOptions(s.characters.filter((x) => x.faction === 'player' && x.id !== c.id))] }]} onChange={(v) => set({ rivalId: v || undefined })} />
+      <TextField label="What they say at HQ" multiline value={c.quote ?? ''} onCommit={(quote) => set({ quote })} />
+    </div>
+  );
+}
+
+const COLOUR_NAMES = { primary: 'Clothes', cape: 'Cape', accent: 'Trim', secondary: 'Leather' } as const;
+function Colours({ value, onChange, tip }: { value: Palette; onChange: (p: Palette) => void; tip: string }) {
+  return (
+    <div className="colours">
+      {(Object.keys(COLOUR_NAMES) as Array<keyof Palette>).map((k) => (
+        <label key={k} className="wb-label">{COLOUR_NAMES[k]}<input type="color" value={value[k]} onChange={(e) => onChange({ ...value, [k]: e.target.value })} /></label>
+      ))}
+      <Tip>{tip}</Tip>
+    </div>
+  );
+}
+
+/** Something clearly different to start from. */
+const NEW_COLOURS: Array<Partial<Palette>> = [{ primary: '#e8e2cf', accent: '#ffc93c' }, { primary: '#51307f', accent: '#c05bff' }, { primary: '#2f7a45', accent: '#d9c08a' }];
+
+/** The three things the player may choose from. */
+function Promotions({ c }: { c: CharacterDef }) {
+  const s = useWorkbenchStore();
+  const list = c.promotions ?? [];
+  const free = s.disciplines.filter((d) => !c.disciplines.includes(d.id) && !list.some((p) => p.disciplineId === d.id));
+  const put = (promotions: Promotion[]) => change(c.id, { promotions });
+  return (
+    <div className="stack">
+      <Heading tip={`At level ${s.settings.promoteLevel} the player picks one of these, once. It adds a class and changes how they look. Change the level in the Library, under Game settings.`}>{list.length} of 3</Heading>
+      {list.map((p) => (
+        <PromotionCard key={p.disciplineId} c={c} p={p} free={free.map((d) => d.id)}
+          onChange={(patch) => put(list.map((x) => (x.disciplineId === p.disciplineId ? { ...x, ...respectPromotionLock(x, patch) } : x)))}
+          onRemove={() => put(list.filter((x) => x.disciplineId !== p.disciplineId))} />
+      ))}
+      <div className="row">
+        <button className="wb-btn" disabled={list.length >= 3 || !free.length} onClick={() => put([...list, { disciplineId: free[0].id, name: '', look: 'colors', palette: { ...c.spritePalette, ...NEW_COLOURS[list.length] } }])}>+ Add a choice</button>
+        {list.length < 3 && !free.length && <Tip>Make another class first, in the Library.</Tip>}
+      </div>
+    </div>
+  );
+}
+
+function PromotionCard({ c, p, free, onChange, onRemove }: { c: CharacterDef; p: Promotion; free: string[]; onChange: (patch: Partial<Promotion>) => void; onRemove: () => void }) {
+  const s = useWorkbenchStore();
+  const owner = ownerOf(c, p);
+  const job = useJobs((x) => x.jobs[owner]);
+  const lab = usePixelLab(job?.doing === null);
+  const [wrong, setWrong] = useState(false);
+  const [words, setWords] = useState<string | null>(null);
+  const said = words ?? p.artWords ?? '';
+  const look = lookOf(c, p);
+  const weapon = weaponOf(s.items.find((i) => i.id === c.gear?.weaponId), s.items.find((i) => i.id === c.gear?.shieldId));
+  const missing = whatIsMissing(c, p);
+  const box = <TextField label={p.look === 'extra' ? 'What is added?' : 'Who are they now?'} value={p.artWords ?? ''} placeholder={p.look === 'extra' ? 'Golden wings' : 'The same knight in silver armor'} onDraft={setWords} onCommit={(artWords) => { setWords(null); onChange({ artWords }); }} />;
+  return (
+    <section className="card stack" aria-label={p.name || 'Promotion'}>
+      <div className="row"><MapPicture look={look} assets={s.approvedAssets} size={80} /><BattlePicture look={look} assets={s.approvedAssets} weapon={weapon} hero size={144} /></div>
+      <div className="fields three">
+        <TextField label="Becomes" value={p.name} placeholder={resolveClassTitle([...c.disciplines, p.disciplineId], s.comboTitles)} onCommit={(name) => onChange({ name: name.trim() })} />
+        <Pick label="Adds" value={p.disciplineId} groups={toOptions(s.disciplines.filter((d) => d.id === p.disciplineId || (!p.picturesLocked && !job?.doing && free.includes(d.id))))} onChange={(disciplineId) => onChange({ disciplineId })} />
+        <Pick label="Look" value={p.look} groups={p.picturesLocked ? [{ value: p.look, label: 'Locked' }] : [{ value: 'colors', label: 'New colors' }, { value: 'extra', label: 'New colors and one extra' }, { value: 'new', label: 'A whole new look' }]} onChange={(v) => onChange({ look: v as Promotion['look'] })} />
+      </div>
+      <fieldset disabled={p.picturesLocked}><Colours value={p.palette} onChange={(palette) => onChange({ palette })} tip="Swaps the hero's own colors for these, with no new pictures." /></fieldset>
+      {p.look === 'new' && !p.portraitAssetId && (
+        <PictureMaker title="Their new face" tip="Starts from their first portrait, so it stays the same person." owner={owner} slot="face" category="portraits" prompt={said} plain kept={null} ownLabel="Use my own picture"
+          actions={[{ label: 'Draw 3 to choose from', main: true, off: !lab.ready || !said.trim(), run: (say) => makeFaces(c, p, said, 3, say) }]}
+          onKeep={(portraitAssetId) => onChange({ portraitAssetId })}>{box}</PictureMaker>
+      )}
+      {p.look === 'extra' && !p.picturesLocked && box}
+      {p.look !== 'colors' && (p.look === 'extra' || p.portraitAssetId) && (
+        <div className="row">
+          {missing || job?.doing
+            ? <button className="wb-btn wb-btn-primary" disabled={!lab.ready || Boolean(job?.doing) || (p.look === 'extra' && !said.trim())} onClick={() => void makeHero(c, p)}>{job?.doing ? `Drawing ${job.doing}…` : 'Make their new look'}</button>
+            : <button className="wb-btn plain" onClick={() => setWrong(!wrong)}>Something looks wrong</button>}
+        </div>
+      )}
+      {wrong && <RedoBox c={c} promotion={p} onDone={() => setWrong(false)} />}
+      <Trouble id={owner} />
+      <div className="row">
+        {p.picturesLocked && <button className="wb-btn plain" onClick={() => onChange({ picturesLocked: undefined })}>Unlock to change</button>}
+        <button className="wb-btn wb-btn-danger" disabled={p.picturesLocked || Boolean(job?.doing)} onClick={onRemove}>Remove</button>
+      </div>
+    </section>
+  );
+}

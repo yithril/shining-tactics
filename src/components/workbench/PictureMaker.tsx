@@ -13,7 +13,7 @@ export interface MakeAction {
 }
 
 /** Makes one picture or sheet, shows the choices, and keeps the one that is picked. */
-export function PictureMaker({ title, tip, owner, slot, category = 'characters', prompt, needs, actions, ownLabel = 'Upload my own', locked, fits, kept, onKeep, children }: {
+export function PictureMaker({ title, tip, owner, slot, category = 'characters', prompt, needs, actions, ownLabel = 'Upload my own', locked, fits, kept, onKeep, plain, children }: {
   title: string;
   tip: string;
   owner: string;
@@ -30,6 +30,8 @@ export function PictureMaker({ title, tip, owner, slot, category = 'characters',
   fits?: (w: number, h: number) => string | null;
   kept: ReactNode;
   onKeep: (assetId: string) => void | Promise<void>;
+  /** Without a box around it. */
+  plain?: boolean;
   children?: ReactNode;
 }) {
   const style = useWorkbenchStore((s) => s.gameStyle);
@@ -92,14 +94,14 @@ export function PictureMaker({ title, tip, owner, slot, category = 'characters',
   const drop = () => attempt('Throwing away…', async () => take((await call<AssetsAnswer>('/api/workbench/assets/discard', { category, id: chosen.id })).json));
 
   return (
-    <section className="maker" data-wait={Boolean(needs) && !locked} aria-label={title}>
+    <section className={plain ? 'maker plain' : 'maker'} data-wait={Boolean(needs) && !locked} aria-label={title}>
       <Heading tip={tip}>{title}</Heading>
       {kept}
       {locked ? null : needs ? <small>{needs}</small> : (
         <>
           {children}
           <div className="row">
-            {actions.map((a) => <button key={a.label} className={`wb-btn ${a.main ? 'wb-btn-gold' : ''}`} disabled={Boolean(busy) || a.off} onClick={() => void run(a)}>{a.label}</button>)}
+            {actions.map((a) => <button key={a.label} className={`wb-btn ${a.main ? 'wb-btn-primary' : ''}`} disabled={Boolean(busy) || a.off} onClick={() => void run(a)}>{a.label}</button>)}
             <button className="wb-btn" disabled={Boolean(busy)} onClick={() => upload.current?.click()}>{ownLabel}</button>
             <input ref={upload} type="file" accept="image/png,image/webp,image/gif" hidden aria-label={`${title}: my own picture`} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void useOwn(f); }} />
             {busy && <small role="status">{busy}</small>}
@@ -109,8 +111,8 @@ export function PictureMaker({ title, tip, owner, slot, category = 'characters',
             <>
               <div className="choices">{waiting.map((a, i) => <button key={a.id} className="wb-btn" aria-pressed={a.id === chosen.id} aria-label={`Choice ${i + 1}`} onClick={() => setPicked(a.id)}><img onError={loadAgain} className="wb-pixel" src={fresh(a)} alt="" /></button>)}</div>
               <div className="row">
-                <button className="wb-btn wb-btn-success" disabled={Boolean(busy)} onClick={() => void keep()}>Keep this one</button>
-                <button className="wb-btn wb-btn-danger" disabled={Boolean(busy)} onClick={() => void drop()}>Throw away</button>
+                <button className="wb-btn wb-btn-primary" disabled={Boolean(busy)} onClick={() => void keep()}>Keep this one</button>
+                <button className="wb-btn plain" disabled={Boolean(busy)} onClick={() => void drop()}>Throw away</button>
               </div>
             </>
           )}

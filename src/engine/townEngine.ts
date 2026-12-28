@@ -1,4 +1,4 @@
-import type { MapPortal, TileDef, TownMapDef, TownThing } from '../schemas/gameSchemas';
+import type { CharacterDef, MapPortal, TileDef, TownMapDef, TownThing } from '../schemas/gameSchemas';
 import { isOpen, type StoryState } from './storyEngine';
 
 export type Facing = 'up' | 'down' | 'left' | 'right';
@@ -29,6 +29,12 @@ export interface TownState {
 export interface Square {
   col: number;
   row: number;
+}
+
+/** Someone from the cast looks the same on every map, so their pictures come from the cast. */
+export function dressed<T extends Partial<TownThing>>(thing: T, characters: readonly CharacterDef[]): T {
+  const c = thing.characterId ? characters.find((x) => x.id === thing.characterId) : undefined;
+  return c ? { ...thing, name: c.name, assetId: c.assetId, portraitAssetId: c.portraitAssetId, color: c.spritePalette.primary, accent: c.spritePalette.accent } : thing;
 }
 
 const inside = (s: TownState, c: number, r: number) => c >= 0 && r >= 0 && c < s.cols && r < s.rows;
