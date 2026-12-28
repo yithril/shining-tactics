@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { guessEdge } from '../../engine/edges';
 import { EMPTY, setOf } from '../../engine/layers';
 import { mainTile } from '../../engine/resize';
 import { cutOut, findGround, matchTones, moveToGround, NO_TWEAK, soundsLikeAThing, standsOnOf, tweakColours, type Tweak } from '../../engine/ground';
@@ -303,7 +304,7 @@ export function NewTile({ ground, set, onDone }: { ground: TileDef; set: string;
     const cost = WALKS.find((w) => w.id === walking)!.cost;
     let id = '';
     if (approved) now.setApprovedAssets(approved);
-    oneUndo(() => { id = now.addTileDef(name); }, () => now.updateTileDef(id, { assetId: chosen.id, set, stands: thing || undefined, moveCosts: { foot: cost, mounted: cost, flyer: 1, aquatic: cost } }));
+    oneUndo(() => { id = now.addTileDef(name); }, () => now.updateTileDef(id, { assetId: chosen.id, set, stands: thing || undefined, edge: thing ? undefined : guessEdge(name), moveCosts: { foot: cost, mounted: cost, flyer: 1, aquatic: cost } }));
     onDone(useWorkbenchStore.getState().tiles.find((t) => t.id === id)!.code);
   });
   const g = ground.code;

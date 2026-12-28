@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { MOTION_FRAMES, motionFrame } from '../engine/artStyle';
+import { edgeMask, edgeRanks, edgesAt, paintEdge } from '../engine/edges';
 import type { TileDef } from '../schemas/gameSchemas';
 
 const MOTION_KEY = 'shining_tactics_moving_tiles';
@@ -108,10 +109,12 @@ export class TileArt {
   private on = movingTilesOn();
   private readonly scene: Phaser.Scene;
   private readonly tiles: readonly TileDef[];
+  private readonly ranks: ReadonlyMap<string, number>;
 
   constructor(scene: Phaser.Scene, tiles: readonly TileDef[]) {
     this.scene = scene;
     this.tiles = tiles;
+    this.ranks = edgeRanks(tiles);
     const onToggle = (e: Event) => {
       this.on = Boolean((e as CustomEvent).detail);
       this.frame = 0;
@@ -173,6 +176,33 @@ export class TileArt {
     this.prepare(def);
     const img = this.scene.add.image(col * 32 + 16, row * 32 + 16, stillKey(def.id)).setDisplaySize(32, 32).setDepth(0);
     this.images.push({ img, id: def.id });
+  }
+
+  /** Soft edges where another ground grows over this square. Call between the ground and what stands on it. */
+  drawEdges(ground: readonly string[], col: number, row: number) {
+    for (const { code, bits } of edgesAt(ground, this.ranks, col, row)) {
+      const over = this.tiles.find((t) => t.code === code)!;
+      const key = `edge_${over.id}_${bits}`;
+      if (!this.scene.textures.exists(key)) {
+        this.prepare(over);
+        const art = (this.scene.textures.get(stillKey(over.id)) as Phaser.Textures.CanvasTexture).getSourceImage() as HTMLCanvasElement;
+        const size = art.width;
+        const tex = this.scene.textures.createCanvas(key, size, size)!;
+        tex.context.drawImage(art, 0, 0, size, size);
+        const picture = tex.context.getImageData(0, 0, size, size);
+        picture.data.set(paintEdge(edgeMask(bits, size), picture.data));
+        tex.context.putImageData(picture, 0, 0);
+        tex.refresh();
+      }
+      const img = this.scene.add.image(col * 32 + 16, row * 32 + 16, key).setDisplaySize(32, 32).setDepth(0);
+      this.images.push({ img, id: key });
+    }
+  }
+
+  /** Each square's ground as one letter, the way maps are written. */
+  codes(ids: ReadonlyArray<ReadonlyArray<string | undefined>>): string[] {
+    const byId = new Map(this.tiles.map((t) => [t.id, t.code]));
+    return ids.map((line) => line.map((id) => byId.get(id ?? '') ?? ' ').join(''));
   }
 
   /** Call once after a round of draw() so new tiles join the current frame. */

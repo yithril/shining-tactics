@@ -1013,13 +1013,20 @@ export class BattleScene extends Phaser.Scene {
     for (const t of this.tileTexts) t.destroy();
     this.tileTexts = [];
 
+    const groundOf = (c: number, r: number) => {
+      const rt = engine.getTileAt(c, r);
+      return rt && engine.tileRegistry.get(rt.currentTileId)?.stands ? (rt.underTileId ?? rt.currentTileId) : rt?.currentTileId;
+    };
+    const ground = this.tileArt.codes(Array.from({ length: engine.map.rows }, (_, r) => Array.from({ length: engine.map.cols }, (_, c) => groundOf(c, r))));
     for (let r = 0; r < engine.map.rows; r++) {
       for (let c = 0; c < engine.map.cols; c++) {
         const rt = engine.getTileAt(c, r);
         const def = rt ? engine.tileRegistry.get(rt.currentTileId) : undefined;
         if (!def) continue;
         if (def.stands && rt?.underTileId) this.tileArt.draw(rt.underTileId, c, r);
-        this.tileArt.draw(def.id, c, r);
+        else this.tileArt.draw(def.id, c, r);
+        this.tileArt.drawEdges(ground, c, r);
+        if (def.stands && rt?.underTileId) this.tileArt.draw(def.id, c, r);
         if (rt && rt.remainingTurns !== null && rt.currentTileId !== rt.baseTileId) {
           const lbl = this.add
             .text(c * 32 + 4, r * 32 + 20, `${rt.remainingTurns}T`, {

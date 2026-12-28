@@ -80,6 +80,7 @@ export function Tiles({ id, alone }: FormProps) {
         </div>
         <Pick label="Tile set" value={setOf(t)} groups={sets.map((n) => ({ value: n, label: n }))} onChange={(v) => set({ set: v })} />
         <label className="check"><input type="checkbox" checked={Boolean(t.stands)} onChange={(e) => s.setTileStands(t.id, e.target.checked)} /> Stands on the ground, like a tree</label>
+        {!t.stands && <Pick label="Its edges" value={String(t.edge ?? '')} groups={[{ value: '', label: 'Straight, like a floor or wall' }, { value: '3', label: 'Grows over others, like grass' }, { value: '2', label: 'In between, like a road' }, { value: '1', label: 'Lowest, like water' }]} onChange={(v) => set({ edge: v ? Number(v) : undefined })} />}
         <Pick
           label="Movement"
           value={t.motion ?? 'none'}

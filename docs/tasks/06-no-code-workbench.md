@@ -133,7 +133,7 @@ Until a picture is made, the game uses simple stand-in drawings in the same pose
 - [x] Each battle shows how it starts: talking, a square, arriving, looking, a door, or the story
 - [x] Each battle shows what winning does: how to win, the map and square they go to, what people say afterwards
 - [ ] Not tried for real yet: new tiles, monsters and villagers drawn by PixelLab from the map
-- [ ] Edges that draw themselves for water, roads and cliffs
+- [x] Edges draw themselves where grass, paths and water meet; each tile says how its edges behave
 - [ ] Stamps: save a house and place it whole
 - [ ] Copy a villager, or start from a ready-made one
 - [ ] Battle difficulty check at a chosen hero level

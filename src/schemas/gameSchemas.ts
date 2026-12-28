@@ -130,6 +130,8 @@ export const TileDefSchema = z.object({
   }),
   assetId: z.string().optional(),
   motion: TileMotionSchema.optional(),
+  /** Soft edges: 3 (grass) grows over 2 (a path), which grows over 1 (water). Left out, its edges stay straight. */
+  edge: z.number().int().min(1).max(3).optional(),
   /** Stands on top of the ground, like a tree, instead of being the ground. */
   stands: z.boolean().optional(),
   /** The tile set it is kept in, by name. */

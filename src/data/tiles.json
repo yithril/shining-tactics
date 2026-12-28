@@ -19,7 +19,8 @@
     },
     "assetId": "grass_with_some_wildflowers__m8p12",
     "motion": "sway",
-    "set": "Outdoors"
+    "set": "Outdoors",
+    "edge": 3
   },
   {
     "id": "road",
@@ -39,7 +40,8 @@
       "accent": "#c29d6e",
       "highlight": "#dfc092"
     },
-    "set": "Outdoors"
+    "set": "Outdoors",
+    "edge": 2
   },
   {
     "id": "bridge",
@@ -86,7 +88,8 @@
     },
     "assetId": "tile_859",
     "motion": "water",
-    "set": "Outdoors"
+    "set": "Outdoors",
+    "edge": 1
   },
   {
     "id": "frozen_ice",
@@ -112,7 +115,8 @@
       "highlight": "#e6faff"
     },
     "motion": "sparkle",
-    "set": "Outdoors"
+    "set": "Outdoors",
+    "edge": 1
   },
   {
     "id": "mountain",
@@ -157,7 +161,8 @@
       "accent": "#251c2e",
       "highlight": "#4f4659"
     },
-    "set": "Outdoors"
+    "set": "Outdoors",
+    "edge": 1
   },
   {
     "id": "cobble",
@@ -177,7 +182,8 @@
       "accent": "#c7b08e",
       "highlight": "#8f7758"
     },
-    "set": "Village"
+    "set": "Village",
+    "edge": 2
   },
   {
     "id": "sand",
@@ -197,7 +203,8 @@
       "accent": "#c7a96e",
       "highlight": "#efdcae"
     },
-    "set": "Outdoors"
+    "set": "Outdoors",
+    "edge": 2
   },
   {
     "id": "wood_floor",
@@ -447,6 +454,7 @@
       "highlight": "#76b08a"
     },
     "assetId": "grass_with_some_wildflowers__m8p12",
-    "set": "Outdoors"
+    "set": "Outdoors",
+    "edge": 3
   }
 ]

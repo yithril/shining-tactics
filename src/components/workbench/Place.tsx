@@ -314,7 +314,7 @@ function Place({ id }: { id: string }) {
         </div>
         <div className="map-window">
           <div style={{ width: `${zoom * 100}%`, minWidth: map.cols * 22 }}>
-            <MapGrid rows={rows} tops={world ? undefined : tops} marks={marks} pictures={pictures} still={panning} onDown={onDown} onDrag={onDrag} onUp={letGo} onCopy={quiet ? (c, r) => { const code = topAt(map, c, r) ?? rows[r][c]; if (tiles.some((t) => t.code === code)) set({ brush: code, tool: tool === 'erase' ? 'pencil' : tool }); } : undefined} />
+            <MapGrid rows={rows} flat={world} tops={world ? undefined : tops} marks={marks} pictures={pictures} still={panning} onDown={onDown} onDrag={onDrag} onUp={letGo} onCopy={quiet ? (c, r) => { const code = topAt(map, c, r) ?? rows[r][c]; if (tiles.some((t) => t.code === code)) set({ brush: code, tool: tool === 'erase' ? 'pencil' : tool }); } : undefined} />
           </div>
         </div>
         {quiet && !world && <GroundNotice rows={[...rows, ...tops]} />}

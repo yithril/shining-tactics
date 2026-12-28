@@ -479,8 +479,10 @@ export class HqHallScene extends Phaser.Scene {
 
   private drawInterior() {
     const tileArt = new TileArt(this, this.cfg.tiles);
+    const ground = tileArt.codes(this.hall.tileIds);
     this.hall.tileIds.forEach((ids, r) => ids.forEach((id, c) => {
       tileArt.draw(id, c, r);
+      tileArt.drawEdges(ground, c, r);
       const top = this.hall.topIds[r][c];
       if (top) tileArt.draw(top, c, r);
     }));

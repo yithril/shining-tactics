@@ -5,6 +5,7 @@ import { dressed } from '../../engine/townEngine';
 import { paintPlaceholderTile } from '../../game/tileArt';
 import { useWorkbenchStore } from '../../store/workbenchStore';
 import { MapPicture } from '../Figure';
+import { useEdges } from './edgePictures';
 import { AssetThumb } from './ui';
 import type { TileDef, TownThing } from '../../schemas/gameSchemas';
 
@@ -50,7 +51,7 @@ export interface MapMark {
 }
 
 /** Any map, with things on top. Reports the square under the pointer. */
-export function MapGrid({ rows, tops, marks = [], onDown, onDrag, onUp, onCopy, still, pictures }: {
+export function MapGrid({ rows, tops, marks = [], onDown, onDrag, onUp, onCopy, still, pictures, flat }: {
   rows: readonly string[];
   /** What stands on the ground. */
   tops?: readonly string[];
@@ -62,11 +63,14 @@ export function MapGrid({ rows, tops, marks = [], onDown, onDrag, onUp, onCopy, 
   onCopy?: (col: number, row: number) => void;
   /** Lets a finger scroll the map instead. */
   still?: boolean;
+  /** The world map is drawn without soft edges. */
+  flat?: boolean;
   /** Swap in other tile pictures, to try new art. */
   pictures?: Map<string, string>;
 }) {
   const own = useTilePictures();
   const shown = pictures ?? own;
+  const edges = useEdges(rows, shown, !flat);
   const box = useRef<HTMLDivElement | null>(null);
   const last = useRef('');
   const cols = rows[0]?.length ?? 15;
@@ -76,7 +80,7 @@ export function MapGrid({ rows, tops, marks = [], onDown, onDrag, onUp, onCopy, 
     const row = Math.max(0, Math.min(rows.length - 1, Math.floor(((e.clientY - r.top) / r.height) * rows.length)));
     return { col, row };
   };
-  const squares = useMemo(() => rows.flatMap((line, r) => [...line].map((code, c) => <i key={`${c}_${r}`} className="wb-pixel" style={{ backgroundImage: `${tops && (tops[r]?.[c] ?? EMPTY) !== EMPTY ? `url("${shown.get(tops[r][c]) ?? ''}"), ` : ''}url("${shown.get(code) ?? ''}")` }} />)), [rows, tops, shown]);
+  const squares = useMemo(() => rows.flatMap((line, r) => [...line].map((code, c) => <i key={`${c}_${r}`} className="wb-pixel" style={{ backgroundImage: `${tops && (tops[r]?.[c] ?? EMPTY) !== EMPTY ? `url("${shown.get(tops[r][c]) ?? ''}"), ` : ''}${edges[r][c].map((e) => `url("${e}"), `).join('')}url("${shown.get(code) ?? ''}")` }} />)), [rows, tops, shown, edges]);
   const place = (col: number, row: number) => ({ left: `${(col / cols) * 100}%`, top: `${(row / rows.length) * 100}%`, width: `${100 / cols}%`, height: `${100 / rows.length}%` });
   return (
     <div
