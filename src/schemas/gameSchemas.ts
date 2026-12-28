@@ -130,6 +130,10 @@ export const TileDefSchema = z.object({
   }),
   assetId: z.string().optional(),
   motion: TileMotionSchema.optional(),
+  /** Stands on top of the ground, like a tree, instead of being the ground. */
+  stands: z.boolean().optional(),
+  /** The tile set it is kept in, by name. */
+  set: z.string().optional(),
 });
 
 export const PaletteSchema = z.object({
@@ -229,6 +233,10 @@ export const BattleMapSchema = z.object({
   rows: z.number().int().positive(),
   tileSize: z.literal(32),
   rowsData: z.array(z.string().min(1)),
+  /** What stands on the ground, one letter per square. A dot is nothing. */
+  topRows: z.array(z.string()).optional(),
+  /** The tile set the Workbench opens on. */
+  tileSet: z.string().optional(),
   /** Enemies. The same enemy may be placed several times. */
   placements: z.array(BattlePlacementSchema),
   /** Where the Force the player picked at HQ begins, leader first. */
@@ -460,6 +468,10 @@ export const TownMapDefSchema = z.object({
   cols: z.number().int().positive(),
   rows: z.number().int().positive(),
   groundRows: z.array(z.string().min(1)),
+  /** What stands on the ground, one letter per square. A dot is nothing. */
+  topRows: z.array(z.string()).optional(),
+  /** The tile set the Workbench opens on. */
+  tileSet: z.string().optional(),
   /** People, chests, crates, switches, signs and furniture. */
   things: z.array(TownThingSchema),
   /** Where the player stands when nothing else says so. */

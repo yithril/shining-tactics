@@ -1,4 +1,5 @@
 import { useMemo, useRef, type ReactNode } from 'react';
+import { EMPTY, topsOf } from '../../engine/layers';
 import { lookOf } from '../../engine/looks';
 import { dressed } from '../../engine/townEngine';
 import { paintPlaceholderTile } from '../../game/tileArt';
@@ -12,7 +13,7 @@ const drawn = new Map<string, string>();
 /** The tile's approved picture, or the same stand-in drawing the game uses. */
 export function tilePicture(tile: TileDef, file?: string): string {
   if (file) return file;
-  const key = `${tile.id}|${Object.values(tile.palette).join()}`;
+  const key = `${tile.id}|${tile.stands}|${Object.values(tile.palette).join()}`;
   let url = drawn.get(key);
   if (!url) {
     const canvas = document.createElement('canvas');
@@ -49,8 +50,10 @@ export interface MapMark {
 }
 
 /** Any map, with things on top. Reports the square under the pointer. */
-export function MapGrid({ rows, marks = [], onDown, onDrag, onUp, onCopy, still, pictures }: {
+export function MapGrid({ rows, tops, marks = [], onDown, onDrag, onUp, onCopy, still, pictures }: {
   rows: readonly string[];
+  /** What stands on the ground. */
+  tops?: readonly string[];
   marks?: readonly MapMark[];
   onDown?: (col: number, row: number) => void;
   onDrag?: (col: number, row: number) => void;
@@ -73,7 +76,7 @@ export function MapGrid({ rows, marks = [], onDown, onDrag, onUp, onCopy, still,
     const row = Math.max(0, Math.min(rows.length - 1, Math.floor(((e.clientY - r.top) / r.height) * rows.length)));
     return { col, row };
   };
-  const squares = useMemo(() => rows.flatMap((line, r) => [...line].map((code, c) => <i key={`${c}_${r}`} className="wb-pixel" style={{ backgroundImage: `url("${shown.get(code) ?? ''}")` }} />)), [rows, shown]);
+  const squares = useMemo(() => rows.flatMap((line, r) => [...line].map((code, c) => <i key={`${c}_${r}`} className="wb-pixel" style={{ backgroundImage: `${tops && (tops[r]?.[c] ?? EMPTY) !== EMPTY ? `url("${shown.get(tops[r][c]) ?? ''}"), ` : ''}url("${shown.get(code) ?? ''}")` }} />)), [rows, tops, shown]);
   const place = (col: number, row: number) => ({ left: `${(col / cols) * 100}%`, top: `${(row / rows.length) * 100}%`, width: `${100 / cols}%`, height: `${100 / rows.length}%` });
   return (
     <div
@@ -161,7 +164,8 @@ export function SquarePick({ label, mapId, col, row, none, onChange }: {
   const town = useWorkbenchStore((s) => s.townMaps.find((t) => t.id === mapId));
   const battle = useWorkbenchStore((s) => s.battleMaps.find((t) => t.id === mapId));
   const rows = town?.groundRows ?? battle?.rowsData;
-  if (!rows) return null;
+  const map = town ?? battle;
+  if (!rows || !map) return null;
   const set = col !== undefined && row !== undefined;
   const marks: MapMark[] = [
     ...(town?.things.map((t) => ({ key: t.id, col: t.col, row: t.row, node: <ThingIcon thing={t} /> })) ?? []),
@@ -173,7 +177,7 @@ export function SquarePick({ label, mapId, col, row, none, onChange }: {
       {label}
       <details className="square-pick" open={(!set && !none) || undefined}>
         <summary className="wb-btn">{set ? `Column ${col + 1}, row ${row + 1}` : (none ?? 'Choose a square')}</summary>
-        <MapGrid rows={rows} marks={marks} onDown={(c, r) => onChange({ col: c, row: r })} />
+        <MapGrid rows={rows} tops={topsOf(map)} marks={marks} onDown={(c, r) => onChange({ col: c, row: r })} />
         {none && set && <button className="wb-btn" onClick={() => onChange(undefined)}>{none}</button>}
       </details>
     </div>

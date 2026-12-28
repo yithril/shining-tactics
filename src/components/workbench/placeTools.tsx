@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { EMPTY, setOf } from '../../engine/layers';
 import { mainTile } from '../../engine/resize';
-import { findGround, matchTones, moveToGround, NO_TWEAK, soundsLikeAThing, standsOnOf, tweakColours, type Tweak } from '../../engine/ground';
+import { cutOut, findGround, matchTones, moveToGround, NO_TWEAK, soundsLikeAThing, standsOnOf, tweakColours, type Tweak } from '../../engine/ground';
 import { useWorkbenchStore } from '../../store/workbenchStore';
 import type { AssetManifestEntry, CharacterDef, TileDef } from '../../schemas/gameSchemas';
 import { call, fresh, keepPicture, toPng, type AssetsAnswer } from './artTools';
@@ -9,7 +10,7 @@ import { Face } from './CastPage';
 import { usePixelLab } from './heroMaker';
 import { MapGrid, useTilePictures } from './MapGrid';
 import { keepChanged, makeTiles, ownTile, pixelsAt, TILE_SIZE } from './tileMaker';
-import { Tip } from './ui';
+import { Pick, Tip } from './ui';
 
 /** Opens on top of the map, and goes back to exactly the same spot. */
 export function Over({ title, back, onClose, children }: { title: string; back: string; onClose: () => void; children: ReactNode }) {
@@ -61,40 +62,69 @@ export function PersonPicker({ people, onPick, first = [] }: { people: readonly 
 export function useMainGround(rows: readonly string[]): TileDef | undefined {
   const tiles = useWorkbenchStore((s) => s.tiles);
   // A ground with a picture is better to match with than a simple drawing.
-  const most = (drawn: boolean) => mainTile(rows, (c) => { const t = tiles.find((x) => x.code === c); return Boolean(t && t.moveCosts.foot !== null && (t.assetId || !drawn)); });
+  const most = (drawn: boolean) => mainTile(rows, (c) => { const t = tiles.find((x) => x.code === c); return Boolean(t && !t.stands && t.moveCosts.foot !== null && (t.assetId || !drawn)); });
   const code = most(true) ?? most(false) ?? 'G';
   return tiles.find((t) => t.code === code);
 }
 
-/** All the tiles, in shelves. The ones already on this map come first. */
-export function TileShelves({ rows, tiles, brush, onBrush }: { rows: readonly string[]; tiles: readonly TileDef[]; brush: string; onBrush: (code: string) => void }) {
+const NEW_SET = '+new';
+/** The tiles on this map, then one set at a time. Searching looks through every set. */
+export function TileShelves({ rows, tiles, brush, ground, onBrush, sets }: {
+  rows: readonly string[];
+  tiles: readonly TileDef[];
+  brush: string;
+  ground?: TileDef;
+  onBrush: (code: string) => void;
+  sets?: { names: string[]; now: string; onPick: (name: string) => void; onRename: (to: string) => void };
+}) {
   const pictures = useTilePictures();
   const [q, setQ] = useState('');
+  const [naming, setNaming] = useState<'new' | 'old' | null>(null);
+  const words = q.trim().toLowerCase();
   const here = new Set(rows.join(''));
-  const found = tiles.filter((t) => t.name.toLowerCase().includes(q.trim().toLowerCase()));
-  const shelves = [
-    { name: 'On this map', list: found.filter((t) => here.has(t.code)) },
-    { name: 'More to walk on', list: found.filter((t) => !here.has(t.code) && t.moveCosts.foot !== null) },
-    { name: 'More that block the way', list: found.filter((t) => !here.has(t.code) && t.moveCosts.foot === null) },
-  ];
+  const order = (list: readonly TileDef[]) => [...list].sort((a, b) => Number(Boolean(a.stands)) - Number(Boolean(b.stands)));
+  const under = ground && pictures.get(ground.code);
+  const grid = (list: readonly TileDef[]) => (
+    <div className="tiles">
+      {order(list).map((t) => <button key={t.id} title={t.name} aria-label={t.name} aria-pressed={t.code === brush} onClick={() => onBrush(t.code)}><img className="wb-pixel" src={pictures.get(t.code)} style={t.stands && under ? { background: `url("${under}") 0 0 / 100% 100%` } : undefined} alt="" /></button>)}
+    </div>
+  );
+  const search = tiles.length > 12 && <input className="wb-input" type="search" placeholder="Find a tile" aria-label="Find a tile" value={q} onChange={(e) => setQ(e.target.value)} />;
+  if (words) {
+    const found = tiles.filter((t) => t.name.toLowerCase().includes(words) || (t.set ?? '').toLowerCase().includes(words));
+    return <div className="shelves">{search}{found.length ? grid(found) : <span className="muted">No tile by that name.</span>}</div>;
+  }
+  const used = tiles.filter((t) => here.has(t.code));
+  const shelf = sets ? tiles.filter((t) => setOf(t) === sets.now) : tiles.filter((t) => !here.has(t.code));
+  const name = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const typed = String(new FormData(e.currentTarget).get('name')).trim();
+    if (typed && naming === 'new') sets!.onPick(typed);
+    if (typed && naming === 'old' && typed !== sets!.now) sets!.onRename(typed);
+    setNaming(null);
+  };
   return (
     <div className="shelves">
-      {tiles.length > 24 && <input className="wb-input" type="search" placeholder="Find a tile" aria-label="Find a tile" value={q} onChange={(e) => setQ(e.target.value)} />}
-      {shelves.filter((s) => s.list.length).map((s) => (
-        <section key={s.name} aria-label={s.name}>
-          <h3>{s.name}</h3>
-          <div className="tiles">
-            {s.list.map((t) => <button key={t.id} title={t.name} aria-label={t.name} aria-pressed={t.code === brush} onClick={() => onBrush(t.code)}><img className="wb-pixel" src={pictures.get(t.code)} alt="" /></button>)}
-          </div>
-        </section>
+      {search}
+      {used.length > 0 && <section aria-label="On this map"><h3>On this map</h3>{grid(used)}</section>}
+      {sets && (naming ? (
+        <form className="stack" onSubmit={name}>
+          <label className="wb-label">Name of the tile set<input className="wb-input" name="name" autoFocus defaultValue={naming === 'old' ? sets.now : ''} placeholder="Snow village" /></label>
+          <div className="row"><button className="wb-btn wb-btn-primary">{naming === 'new' ? 'Add it' : 'Rename'}</button><button type="button" className="wb-btn plain" onClick={() => setNaming(null)}>Cancel</button></div>
+        </form>
+      ) : (
+        <div className="set-pick">
+          <Pick label="Tile set" value={sets.now} groups={[{ options: sets.names.map((n) => ({ value: n, label: n })) }, { options: [{ value: NEW_SET, label: '+ New tile set…' }] }]} onChange={(v) => (v === NEW_SET ? setNaming('new') : sets.onPick(v))} />
+          <button className="wb-btn plain" onClick={() => setNaming('old')}>Rename</button>
+        </div>
       ))}
-      {!found.length && <span className="muted">No tile by that name.</span>}
+      {shelf.length ? <section aria-label={sets?.now ?? 'More tiles'}>{!sets && <h3>More tiles</h3>}{grid(shelf)}</section> : sets && !naming && <span className="muted">Nothing in this set yet. New tiles you make here go in it.</span>}
     </div>
   );
 }
 
 /** Keeps a changed picture for some tiles, as one undo. */
-async function saveTiles(changed: Array<{ tile: TileDef; asset: AssetManifestEntry; pixels: Uint8ClampedArray }>) {
+async function saveTiles(changed: Array<{ tile: TileDef; asset: AssetManifestEntry; pixels: Uint8ClampedArray }>, stand = false) {
   const done: Array<{ tile: string; asset: string }> = [];
   let approved: AssetManifestEntry[] = [];
   for (const [n, c] of changed.entries()) {
@@ -105,7 +135,8 @@ async function saveTiles(changed: Array<{ tile: TileDef; asset: AssetManifestEnt
   if (!done.length) return;
   const s = useWorkbenchStore.getState();
   s.setApprovedAssets(approved);
-  oneUndo(() => s.updateTileDef(done[0].tile, { assetId: done[0].asset }), ...done.slice(1).map((d) => () => s.updateTileDef(d.tile, { assetId: d.asset })));
+  const steps = done.flatMap((d) => [() => s.updateTileDef(d.tile, { assetId: d.asset }), ...(stand ? [() => s.setTileStands(d.tile, true)] : [])]);
+  oneUndo(steps[0], ...steps.slice(1));
 }
 
 /** Every ground picture we have, to see what a tree or rock was drawn on. */
@@ -194,45 +225,42 @@ export function TileColours({ tile, ground, onPreview }: { tile: TileDef; ground
   );
 }
 
-/** Notices trees and rocks that were drawn on another ground, and moves them onto this one. */
-export function GroundNotice({ rows, ground }: { rows: readonly string[]; ground?: TileDef }) {
+/** Notices trees and rocks with ground drawn into their picture, and cuts them out so they stand on anything. */
+export function GroundNotice({ rows }: { rows: readonly string[] }) {
   const tiles = useWorkbenchStore((s) => s.tiles);
   const assets = useWorkbenchStore((s) => s.approvedAssets);
   const [odd, setOdd] = useState<Array<{ tile: TileDef; asset: AssetManifestEntry; pixels: Uint8ClampedArray }>>([]);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState(false);
   const here = [...new Set(rows.join(''))].sort().join('');
-  const groundAsset = assets.find((a) => a.id === ground?.assetId);
   useEffect(() => {
     let live = true;
     setOdd([]);
-    if (!groundAsset) return;
     void (async () => {
       const grounds = await groundsOf(assets);
-      const to = await pixelsAt(groundAsset.file, TILE_SIZE);
       const out: typeof odd = [];
-      for (const tile of tiles.filter((t) => here.includes(t.code) && t.assetId && t.id !== ground?.id)) {
+      for (const tile of tiles.filter((t) => here.includes(t.code) && t.assetId)) {
         const asset = assets.find((a) => a.id === tile.assetId);
-        if (!asset || asset.id === groundAsset.id) continue;
+        if (!asset || !standsOnOf(asset)) continue;
         const own = await pixelsAt(asset.file, TILE_SIZE);
-        const from = findGround(own, grounds.filter((g) => g.id !== asset.id), TILE_SIZE, TILE_SIZE);
-        if (from && from.id !== groundAsset.id && !from.pixels.every((v, i) => v === to[i])) out.push({ tile, asset, pixels: moveToGround(own, from.pixels, to) });
+        const from = findGround(own, grounds, TILE_SIZE, TILE_SIZE);
+        if (from) out.push({ tile, asset, pixels: cutOut(own, from.pixels) });
       }
       if (live) setOdd(out);
     })().catch(() => undefined);
     return () => { live = false; };
-  }, [assets, tiles, here, groundAsset, ground?.id]);
-  if (!odd.length || !ground) return null;
-  const names = odd.map((o) => o.tile.name).join(' and ');
+  }, [assets, tiles, here]);
+  if (!odd.length) return null;
+  const many = odd.length > 1;
   const fix = async () => {
     setBusy(true);
     setProblem(false);
-    try { await saveTiles(odd); } catch { setProblem(true); } finally { setBusy(false); }
+    try { await saveTiles(odd, true); } catch { setProblem(true); } finally { setBusy(false); }
   };
   return (
     <div className="notice">
-      <span>{names} {odd.length > 1 ? 'were' : 'was'} drawn on a different ground than {ground.name}, so you can see square edges.</span>
-      <div><button className="wb-btn wb-btn-primary" disabled={busy} onClick={() => void fix()}>{busy ? 'Matching…' : `Match ${odd.length > 1 ? 'them' : 'it'} to ${ground.name}`}</button></div>
+      <span>{odd.map((o) => o.tile.name).join(' and ')} {many ? 'have' : 'has'} ground drawn into the picture, so you can see square edges.</span>
+      <div><button className="wb-btn wb-btn-primary" disabled={busy} onClick={() => void fix()}>{busy ? 'Cutting out…' : `Cut ${many ? 'them' : 'it'} out`}</button></div>
       {problem && <span role="alert">That did not work. Is the Workbench still running?</span>}
     </div>
   );
@@ -242,7 +270,7 @@ const WALKS = [{ id: 'easy', label: 'Easy to walk on', cost: 1 }, { id: 'slow', 
 const NEW = '\u0001';
 
 /** Makes a tile that suits this map, and hands it back ready to paint with. */
-export function NewTile({ ground, onDone }: { ground: TileDef; onDone: (code: string) => void }) {
+export function NewTile({ ground, set, onDone }: { ground: TileDef; set: string; onDone: (code: string) => void }) {
   const s = useWorkbenchStore();
   const pictures = useTilePictures();
   const [what, setWhat] = useState('');
@@ -275,18 +303,21 @@ export function NewTile({ ground, onDone }: { ground: TileDef; onDone: (code: st
     const cost = WALKS.find((w) => w.id === walking)!.cost;
     let id = '';
     if (approved) now.setApprovedAssets(approved);
-    oneUndo(() => { id = now.addTileDef(name); }, () => now.updateTileDef(id, { assetId: chosen.id, moveCosts: { foot: cost, mounted: cost, flyer: 1, aquatic: cost } }));
+    oneUndo(() => { id = now.addTileDef(name); }, () => now.updateTileDef(id, { assetId: chosen.id, set, stands: thing || undefined, moveCosts: { foot: cost, mounted: cost, flyer: 1, aquatic: cost } }));
     onDone(useWorkbenchStore.getState().tiles.find((t) => t.id === id)!.code);
   });
   const g = ground.code;
-  const sample = thing ? [g + g + g + NEW + g, g + NEW + g + g + g, g + g + g + g + NEW] : [g + g + NEW + NEW + NEW, g + g + NEW + NEW + NEW, g + g + g + NEW + NEW];
+  const plain = Array.from({ length: 3 }, () => g.repeat(5));
+  const O = EMPTY;
+  const above = [O + O + O + NEW + O, O + NEW + O + O + O, O + O + O + O + NEW];
+  const sample = thing ? plain : [g + g + NEW + NEW + NEW, g + g + NEW + NEW + NEW, g + g + g + NEW + NEW];
   return (
     <div className="narrow stack">
       <h1>New tile</h1>
       <label className="wb-label">What is it?<input className="wb-input" autoFocus value={what} placeholder="Mossy cobblestone path" onChange={(e) => setWhat(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && lab.ready && what.trim() && !busy) void make(); }} /></label>
       <div className="row" role="group" aria-label="What kind of tile">
         <button className="wb-btn" aria-pressed={!thing} onClick={() => setKind(false)}>Fills the square, like grass or a road</button>
-        <button className="wb-btn" aria-pressed={thing} onClick={() => setKind(true)}>Stands on {ground.name}, like a tree</button>
+        <button className="wb-btn" aria-pressed={thing} onClick={() => setKind(true)}>Stands on the ground, like a tree</button>
       </div>
       <div className="row">
         <button className="wb-btn wb-btn-primary" disabled={!lab.ready || !what.trim() || Boolean(busy)} onClick={() => void make()}>{busy ?? (made.length ? 'Make 3 others' : 'Make 3 to choose from')}</button>
@@ -299,7 +330,7 @@ export function NewTile({ ground, onDone }: { ground: TileDef; onDone: (code: st
         <>
           {made.length > 1 && <div className="tiles big">{made.map((a, i) => <button key={a.id} aria-label={`Choice ${i + 1}`} aria-pressed={a.id === chosen.id} onClick={() => setPicked(a.id)}><img className="wb-pixel" src={fresh(a)} alt="" /></button>)}</div>}
           <h2>How it looks on this map</h2>
-          <div className="sample"><MapGrid rows={sample} pictures={new Map([...pictures, [NEW, fresh(chosen)]])} /></div>
+          <div className="sample"><MapGrid rows={sample} tops={thing ? above : undefined} pictures={new Map([...pictures, [NEW, fresh(chosen)]])} /></div>
           <div className="row" role="group" aria-label="Walking">
             {WALKS.map((w) => <button key={w.id} className="wb-btn" aria-pressed={w.id === walking} onClick={() => setWalk(w.id)}>{w.label}</button>)}
           </div>

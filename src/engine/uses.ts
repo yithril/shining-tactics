@@ -43,8 +43,8 @@ export function usesOf(d: Omit<GameData, 'gameStyle'>, kind: UseKind, id: string
   } else if (kind === 'tiles') {
     const code = d.tiles.find((t) => t.id === id)?.code ?? '';
     uses = [
-      ...d.battleMaps.filter((m) => m.rowsData.some((r) => r.includes(code))).map((m) => m.name),
-      ...d.townMaps.filter((m) => m.groundRows.some((r) => r.includes(code))).map((m) => m.name),
+      ...d.battleMaps.filter((m) => [...m.rowsData, ...(m.topRows ?? [])].some((r) => r.includes(code))).map((m) => m.name),
+      ...d.townMaps.filter((m) => [...m.groundRows, ...(m.topRows ?? [])].some((r) => r.includes(code))).map((m) => m.name),
       ...d.tiles.filter((t) => t.id !== id && Object.values(t.transforms).some((x) => x.into === id)).map((t) => `${t.name} turns into it`),
     ];
   } else {

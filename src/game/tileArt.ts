@@ -30,7 +30,7 @@ export function paintPlaceholderTile(g: CanvasRenderingContext2D, def: TileDef) 
     g.fillStyle = c;
     g.fillRect(x, y, w, h);
   };
-  box(base, 0, 0, 32, 32);
+  if (!def.stands) box(base, 0, 0, 32, 32);
   switch (def.id) {
     case 'grass':
       box(accent, 5, 6, 3, 2); box(accent, 20, 18, 3, 2); box(highlight, 12, 24, 2, 2);
@@ -83,12 +83,14 @@ export function paintPlaceholderTile(g: CanvasRenderingContext2D, def: TileDef) 
       box('#5e3d24', 13, 19, 6, 9); box(accent, 4, 11, 24, 11); box(highlight, 8, 3, 16, 11);
       break;
     case 'fountain':
-      box('#b39a76', 0, 0, 32, 32); box(base, 2, 4, 28, 24); box(accent, 5, 7, 22, 18); box(highlight, 11, 11, 10, 8);
+      if (!def.stands) box('#b39a76', 0, 0, 32, 32);
+      box(base, 2, 4, 28, 24); box(accent, 5, 7, 22, 18); box(highlight, 11, 11, 10, 8);
       break;
     case 'pillar':
       box(accent, 9, 2, 14, 28); box(highlight, 11, 2, 3, 28); box(accent, 6, 26, 20, 5); box(accent, 6, 1, 20, 4);
       break;
     default:
+      if (def.stands) box(base, 5, 6, 22, 22);
       box(accent, 6, 8, 5, 3); box(accent, 20, 20, 5, 3); box(highlight, 14, 14, 2, 2);
   }
 }

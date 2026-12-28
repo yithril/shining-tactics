@@ -1,5 +1,6 @@
 import type { BattleMap, CharacterDef, ItemDef, TileDef } from '../schemas/gameSchemas';
 import { gearBonus, type EconomyState, type GearSlot } from './economy';
+import { codeAt } from './layers';
 import { lookOf, weaponOf, type Look, type Weapon } from './looks';
 import { getMemberDisciplines, getMemberProgress, getMemberPromotion, type RecruitCandidate, type RosterState } from './roster';
 
@@ -84,7 +85,7 @@ export function battleProblems(map: BattleMap, characters: readonly CharacterDef
   if (map.win.kind === 'target' && !enemies.some((p) => p.characterId === map.win.characterId)) {
     out.push('Choose which enemy must fall, and place them on the map.');
   }
-  const tileAt = (p: { col: number; row: number }) => tiles.find((t) => t.code === map.rowsData[p.row]?.[p.col]);
+  const tileAt = (p: { col: number; row: number }) => tiles.find((t) => t.code === codeAt(map, p.col, p.row));
   for (const p of map.placements) {
     const c = characters.find((x) => x.id === p.characterId);
     const tile = tileAt(p);

@@ -1,3 +1,4 @@
+import { EMPTY, rowsOf, topsOf } from './layers';
 import type { BattleMap, StoryLink, TownMapDef, WorldMap } from '../schemas/gameSchemas';
 
 /** Squares added (or taken away, below zero) on each side of a map. */
@@ -6,7 +7,6 @@ export interface Maps { battleMaps: BattleMap[]; townMaps: TownMapDef[]; worldMa
 type Square = { col: number; row: number };
 
 export const MAP_LIMITS = { least: 6, most: 48 };
-export const rowsOf = (m: BattleMap | TownMapDef | WorldMap) => ('groundRows' in m ? m.groundRows : m.rowsData);
 
 /** The tile a map uses most, out of those that pass. */
 export function mainTile(rows: readonly string[], ok: (code: string) => boolean = () => true): string | undefined {
@@ -49,20 +49,22 @@ export function resizeMap(d: Maps, mapId: string, by: Edges, fill: string): Part
   if (inTheWay) return { problem: `${inTheWay} is in the way. Move it first.` };
 
   const old = rowsOf(map);
-  const ground = Array.from({ length: rows }, (_, r) => Array.from({ length: cols }, (_, c) => old[r - by.top]?.[c - by.left] ?? fill).join(''));
+  const grown = (from: readonly string[], blank: string) => Array.from({ length: rows }, (_, r) => Array.from({ length: cols }, (_, c) => from[r - by.top]?.[c - by.left] ?? blank).join(''));
+  const ground = grown(old, fill);
+  const topRows = grown(topsOf(map), EMPTY);
   // Zero, zero means "the usual start", so it stays what it is.
   const arrive = <T extends { targetMapId: string; targetCol: number; targetRow: number }>(p: T): T =>
     p.targetMapId === mapId && (p.targetCol || p.targetRow) ? { ...p, targetCol: Math.max(0, p.targetCol + by.left), targetRow: Math.max(0, p.targetRow + by.top) } : p;
   const size = { cols, rows };
   return {
     battleMaps: battle
-      ? d.battleMaps.map((m) => (m.id === mapId ? { ...m, ...size, rowsData: ground, placements: m.placements.map(shift), startSquares: m.startSquares.map(shift), exitSquare: m.exitSquare && shift(m.exitSquare) } : m))
+      ? d.battleMaps.map((m) => (m.id === mapId ? { ...m, ...size, rowsData: ground, topRows, placements: m.placements.map(shift), startSquares: m.startSquares.map(shift), exitSquare: m.exitSquare && shift(m.exitSquare) } : m))
       : d.battleMaps,
     townMaps: d.townMaps.map((m) => {
       const mine = m.id === mapId;
       return {
         ...m,
-        ...(mine ? { ...size, groundRows: ground, things: m.things.map(shift), start: shift(m.start) } : {}),
+        ...(mine ? { ...size, groundRows: ground, topRows, things: m.things.map(shift), start: shift(m.start) } : {}),
         portals: m.portals.map((p) => arrive(mine ? shift(p) : p)),
       };
     }),

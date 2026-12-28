@@ -6,16 +6,28 @@
   "rows": 9,
   "tileSize": 32,
   "rowsData": [
-    "TTGGGGWWWGGGGGT",
-    "TGGJGGWWGGEGGGT",
+    "GGGGGGWWWGGGGGG",
+    "GGGJGGWWGGGGGGG",
     "GGGJGGWWGGGGGGG",
     "RRRRRRBBRRRRRRR",
     "GGGGJGWWGGGGGGG",
-    "GGGEGGWWGGGGGGT",
-    "TGGGGWWWWGGGGGT",
-    "TTGGGWWWWWWGGTT",
-    "TTTGWWWWGGGGGTT"
+    "GGGGGGWWGGGGGGG",
+    "GGGGGWWWWGGGGGG",
+    "GGGGGWWWWWWGGGG",
+    "GGGGWWWWGGGGGGG"
   ],
+  "topRows": [
+    "TT............T",
+    "T.........E...T",
+    "...............",
+    "...............",
+    "...............",
+    "...E..........T",
+    "T.............T",
+    "TT...........TT",
+    "TTT..........TT"
+  ],
+  "tileSet": "Outdoors",
   "placements": [
     {
       "characterId": "boss_varn",

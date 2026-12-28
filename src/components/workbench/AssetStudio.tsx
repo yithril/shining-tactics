@@ -1,3 +1,4 @@
+import { topsOf } from '../../engine/layers';
 import { useEffect, useRef, useState } from 'react';
 import { ART_KINDS, buildArtRequest, checkArt, findClashes, snapToPalette, styleWords, type ArtCheck, type ArtKind } from '../../engine/artStyle';
 import { pictureUses } from '../../engine/uses';
@@ -6,7 +7,7 @@ import { useWorkbenchStore } from '../../store/workbenchStore';
 import type { AssetManifestEntry, GameStyle } from '../../schemas/gameSchemas';
 import { call, fresh, isSet, palettePng, readPixels, toPng, whyFailed, type AssetsAnswer } from './artTools';
 import { standsOnNote, standsOnOf } from '../../engine/ground';
-import { onGround, waitForTile } from './tileMaker';
+import { pixelsAt, waitForTile } from './tileMaker';
 import { MapGrid, ThingIcon, useTilePictures, type MapMark } from './MapGrid';
 import { artName, AssetThumb, EntityList, Heading, Pick, PicturePick, Tabs, TextField, Tip } from './ui';
 
@@ -108,7 +109,8 @@ export function MakeScreen({ configured }: { configured: boolean | null }) {
     const clean = snap ? snapToPalette(pixels, style.palette) : pixels;
     const under = ground && tilePictures.get(ground.code);
     const scale = !under && def.w / w === def.h / h && Number.isInteger(def.w / w) ? def.w / w : 1;
-    const picture = under ? await onGround(toPng(clean, w, h), under, def.w, def.h) : toPng(clean, w, h, scale);
+    // Things stay cut out, so they can stand on any ground.
+    const picture = under ? toPng(await pixelsAt(`data:image/png;base64,${toPng(clean, w, h)}`, def.w), def.w, def.h) : toPng(clean, w, h, scale);
     const id = `${slugifyGameId(subject).slice(0, 28) || kind}_${Date.now().toString(36).slice(-4)}${n}`;
     const { json } = await call<AssetsAnswer>('/api/workbench/assets/stage', {
       category: kind, id, width: under ? def.w : w * scale, height: under ? def.h : h * scale, prompt: ground ? prompt + standsOnNote(ground.id) : prompt, base64: picture, styleVersion: style.version,
@@ -161,7 +163,7 @@ export function MakeScreen({ configured }: { configured: boolean | null }) {
   const decide = async (a: AssetManifestEntry, keep: boolean) => {
     const { json } = await call<AssetsAnswer>(`/api/workbench/assets/${keep ? 'promote' : 'discard'}`, { category: a.category, id: a.id, targetId: a.id });
     take(json);
-    if (keep && json?.ok && a.category === 'tiles' && target) s.updateTileDef(target.id, { assetId: a.id });
+    if (keep && json?.ok && a.category === 'tiles' && target) { s.updateTileDef(target.id, { assetId: a.id }); if (standsOnOf(a) && !target.stands) s.setTileStands(target.id, true); }
     setUseFor(null);
   };
 
@@ -180,7 +182,7 @@ export function MakeScreen({ configured }: { configured: boolean | null }) {
             <Pick
               label="What kind of tile?"
               value={standsOn}
-              groups={[{ options: [{ value: '', label: 'Ground that fills the square (grass, sand, road)' }] }, { name: 'One thing, such as a tree or rock', options: s.tiles.filter((t) => t.moveCosts.foot !== null || t.assetId).map((t) => ({ value: t.id, label: `One thing on ${t.name}` })) }]}
+              groups={[{ options: [{ value: '', label: 'Ground that fills the square (grass, sand, road)' }] }, { name: 'One thing, such as a tree or rock', options: s.tiles.filter((t) => !t.stands && t.moveCosts.foot !== null).map((t) => ({ value: t.id, label: `One thing, shown on ${t.name}` })) }]}
               onChange={setStandsOn}
             />
           )}
@@ -243,7 +245,7 @@ function Checks({ asset, palette }: { asset: AssetManifestEntry; palette: readon
     return () => { live = false; };
   }, [asset, palette]);
   // Only what needs a look; a picture that passes says nothing. Ground under a thing may be uploaded art with its own colours.
-  return <>{checks.filter((c) => !c.ok && !(standsOnOf(asset) && c.label === 'Only your colours')).map((c) => <span key={c.label} className="warn-text">Check this: "{c.label}" is not true for this picture.</span>)}</>;
+  return <>{checks.filter((c) => !c.ok && !(standsOnOf(asset) && ['Only your colours', 'Fills the whole picture'].includes(c.label))).map((c) => <span key={c.label} className="warn-text">Check this: "{c.label}" is not true for this picture.</span>)}</>;
 }
 
 /** The tile by itself, then how it looks on a map. */
@@ -252,7 +254,7 @@ function TilePreview({ asset }: { asset?: AssetManifestEntry }) {
   const pictures = useTilePictures();
   if (!asset) return <small>Your tile shows up here.</small>;
   const under = pictures.get(tiles.find((t) => t.id === standsOnOf(asset))?.code ?? '');
-  const layers = (n: number) => ({ backgroundImage: `url("${!under || n === 4 ? fresh(asset) : under}")` });
+  const layers = (n: number) => ({ backgroundImage: [...(!under || n === 4 ? [fresh(asset)] : []), ...(under ? [under] : [])].map((u) => `url("${u}")`).join(', ') });
   return (
     <div className="tile-preview">
       <figure><img className="wb-pixel" src={fresh(asset)} alt="The tile by itself" /><figcaption>The tile</figcaption></figure>
@@ -273,7 +275,7 @@ function SideBySide({ kind, asset }: { kind: ArtKind; asset?: AssetManifestEntry
     { key: 'hero', col: col - 1, row, node: <ThingIcon thing={{ kind: 'person', color: hero?.spritePalette.primary, accent: hero?.spritePalette.accent, assetId: hero?.assetId }} /> },
     { key: 'new', col: col + 1, row, ring: '#f5cc58', node: file ? <img className="wb-pixel" src={file} alt="New art" /> : null },
   ];
-  return <MapGrid rows={town.groundRows} marks={marks} />;
+  return <MapGrid rows={town.groundRows} tops={topsOf(town)} marks={marks} />;
 }
 
 // ---------- 3 Your art ----------

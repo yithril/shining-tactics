@@ -1,3 +1,4 @@
+import { topAt } from './layers';
 import type {
   AIProfileDef,
   AIProfileId,
@@ -192,13 +193,16 @@ export class BattleEngine {
       const rowStr = map.rowsData[r] ?? '';
       for (let c = 0; c < map.cols; c++) {
         const code = rowStr[c] ?? 'G';
-        const def = byCode.get(code) ?? tiles[0];
+        const ground = byCode.get(code) ?? tiles[0];
+        const top = byCode.get(topAt(map, c, r) ?? '');
+        const def = top ?? ground;
         this.runtimeTiles.push({
           col: c,
           row: r,
           baseTileId: def.id,
           currentTileId: def.id,
           remainingTurns: null,
+          ...(top ? { underTileId: ground.id } : {}),
         });
       }
     }

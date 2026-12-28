@@ -24,22 +24,6 @@ export async function waitForTile(id: string, onWait: (seconds: number) => void)
   throw new Error('PixelLab is taking too long. Try again later.');
 }
 
-/** Puts a picture with a clear background on top of a ground picture. */
-export async function onGround(base64: string, ground: string, w: number, h: number): Promise<string> {
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  const g = c.getContext('2d')!;
-  g.imageSmoothingEnabled = false;
-  for (const src of [ground, `data:image/png;base64,${base64}`]) {
-    const img = new Image();
-    img.src = src;
-    await img.decode();
-    g.drawImage(img, 0, 0, w, h);
-  }
-  return c.toDataURL('image/png').split(',')[1];
-}
-
 /** A picture file at any size, as pixels. */
 export async function pixelsAt(src: string, size: number): Promise<Uint8ClampedArray> {
   const { w, h, pixels } = await readPixels(src);
@@ -65,10 +49,10 @@ async function stageTile(base64: string, what: string, prompt: string, styleVers
   return made;
 }
 
-/** Fits a new picture to the map: on top of its ground, or in its greens. */
+/** Fits a new picture to the map: things keep a clear background, ground takes on the map's greens. */
 async function fitToMap(raw: string, thing: boolean, around: string, style: GameStyle, snap: boolean): Promise<string> {
   const { w, h, pixels } = await readPixels(raw);
-  if (thing) return onGround(toPng(snap ? snapToPalette(pixels, style.palette) : pixels, w, h), around, TILE_SIZE, TILE_SIZE);
+  if (thing) return toPng(await pixelsAt(`data:image/png;base64,${toPng(snap ? snapToPalette(pixels, style.palette) : pixels, w, h)}`, TILE_SIZE), TILE_SIZE, TILE_SIZE);
   const near = matchTones(pixels, await pixelsAt(around, TILE_SIZE));
   const done = `data:image/png;base64,${toPng(snap ? snapToPalette(near, style.palette) : near, w, h)}`;
   return toPng(await pixelsAt(done, TILE_SIZE), TILE_SIZE, TILE_SIZE);

@@ -1,3 +1,5 @@
+import { standsOnOf } from '../engine/ground';
+import { EMPTY, layDown, rowsOf, setOf, standUp, topsOf } from '../engine/layers';
 import { create } from 'zustand';
 import { temporal } from 'zundo';
 import { loadValidatedGameData } from '../data';
@@ -103,6 +105,9 @@ export interface WorkbenchActions {
 
   addTileDef: (name: string) => string;
   updateTileDef: (id: string, patch: Partial<TileDef>) => void;
+  /** Moves a tile between the ground and what stands on it, on every map. */
+  setTileStands: (id: string, stands: boolean) => void;
+  renameTileSet: (from: string, to: string) => void;
   deleteTileDef: (id: string) => void;
   setCutsceneDefault: (kind: keyof CutsceneConfig, timing: CutsceneTiming) => void;
 
@@ -273,8 +278,9 @@ export const useWorkbenchStore = create<WorkbenchStore>()(
           groundRows: Array.from({ length: 9 }, (_, r) =>
             kind === 'hq'
               ? r === 0 ? 'SSSSSSSSSSSSSSS' : r === 8 ? 'SSSSSSSCSSSSSSS' : 'SHHHHHHCHHHHHHS'
-              : r === 0 ? 'TTTTTTTTTTTTTTT' : r === 8 ? 'TTTTTTTCTTTTTTT' : 'TGGGGGGCGGGGGGT',
+              : r === 0 ? 'GGGGGGGGGGGGGGG' : 'GGGGGGGCGGGGGGG',
           ),
+          ...(kind === 'town' ? { topRows: Array.from({ length: 9 }, (_, r) => (r === 0 ? 'TTTTTTTTTTTTTTT' : r === 8 ? 'TTTTTTT.TTTTTTT' : 'T.............T')) } : {}),
           things: [],
           start: { col: 7, row: 6 },
           portals: [
@@ -300,10 +306,13 @@ export const useWorkbenchStore = create<WorkbenchStore>()(
       paintTile: (mapId, col, row, code) =>
         set((s) => {
           if (s.worldMap.id === mapId) return { worldMap: { ...s.worldMap, rowsData: setRowChar(s.worldMap.rowsData, col, row, code) } };
+          // Trees and the like go on top and leave the ground alone.
+          const top = code === EMPTY || Boolean(s.tiles.find((t) => t.code === code)?.stands);
+          const onTop = (m: BattleMap | TownMapDef) => ({ topRows: setRowChar(topsOf(m), col, row, code) });
           if (s.battleMaps.some((m) => m.id === mapId)) {
-            return { battleMaps: s.battleMaps.map((m) => (m.id === mapId ? { ...m, rowsData: setRowChar(m.rowsData, col, row, code) } : m)) };
+            return { battleMaps: s.battleMaps.map((m) => (m.id === mapId ? { ...m, ...(top ? onTop(m) : { rowsData: setRowChar(m.rowsData, col, row, code) }) } : m)) };
           }
-          return { townMaps: s.townMaps.map((m) => (m.id === mapId ? { ...m, groundRows: setRowChar(m.groundRows, col, row, code) } : m)) };
+          return { townMaps: s.townMaps.map((m) => (m.id === mapId ? { ...m, ...(top ? onTop(m) : { groundRows: setRowChar(m.groundRows, col, row, code) }) } : m)) };
         }),
 
       addCharacter: (name, faction) => {
@@ -485,11 +494,36 @@ export const useWorkbenchStore = create<WorkbenchStore>()(
           tiles: s.tiles.map((t) => (t.id === id ? { ...t, ...patch } : t)),
         })),
 
+      setTileStands: (id, stands) =>
+        set((s) => {
+          const tile = s.tiles.find((t) => t.id === id);
+          if (!tile) return s;
+          // A picture that was drawn on some ground says which, so that is what stays behind.
+          const drawnOn = standsOnOf(s.approvedAssets.find((a) => a.id === tile.assetId));
+          const under = s.tiles.find((t) => t.id === drawnOn && !t.stands && t.id !== id)?.code;
+          const move = (m: BattleMap | TownMapDef) => {
+            const now = { ground: rowsOf(m), tops: topsOf(m) };
+            if (![...now.ground, ...now.tops].some((r) => r.includes(tile.code))) return null;
+            return stands ? standUp(now, tile.code, s.tiles, under) : layDown(now, tile.code);
+          };
+          return {
+            tiles: s.tiles.map((t) => (t.id === id ? { ...t, stands: stands || undefined } : t)),
+            battleMaps: s.battleMaps.map((m) => { const x = move(m); return x ? { ...m, rowsData: x.ground, topRows: x.tops } : m; }),
+            townMaps: s.townMaps.map((m) => { const x = move(m); return x ? { ...m, groundRows: x.ground, topRows: x.tops } : m; }),
+          };
+        }),
+
+      renameTileSet: (from, to) =>
+        set((s) => {
+          const swap = <T extends { tileSet?: string }>(m: T): T => (m.tileSet === from ? { ...m, tileSet: to } : m);
+          return { tiles: s.tiles.map((t) => (setOf(t) === from ? { ...t, set: to } : t)), battleMaps: s.battleMaps.map(swap), townMaps: s.townMaps.map(swap) };
+        }),
+
       deleteTileDef: (id) =>
         set((s) => {
           const tile = s.tiles.find((t) => t.id === id);
-          const onMap = (rows: string[]) => Boolean(tile) && rows.some((r) => r.includes(tile!.code));
-          if (!tile || s.battleMaps.some((m) => onMap(m.rowsData)) || s.townMaps.some((m) => onMap(m.groundRows))) return s;
+          const onMap = (rows: string[], tops: string[] = []) => Boolean(tile) && [...rows, ...tops].some((r) => r.includes(tile!.code));
+          if (!tile || s.battleMaps.some((m) => onMap(m.rowsData, m.topRows)) || s.townMaps.some((m) => onMap(m.groundRows, m.topRows))) return s;
           return { tiles: s.tiles.filter((t) => t.id !== id) };
         }),
 

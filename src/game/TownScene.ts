@@ -102,7 +102,11 @@ export class TownScene extends Phaser.Scene {
     this.lastHeldDir = null;
 
     const tileArt = new TileArt(this, this.cfg.tiles);
-    this.state.tileIds.forEach((ids, r) => ids.forEach((id, c) => tileArt.draw(id, c, r)));
+    this.state.tileIds.forEach((ids, r) => ids.forEach((id, c) => {
+      tileArt.draw(id, c, r);
+      const top = this.state.topIds[r][c];
+      if (top) tileArt.draw(top, c, r);
+    }));
     tileArt.sync();
 
     this.switchGfx = this.add.graphics().setDepth(2);

@@ -241,7 +241,7 @@ describe('Pure Engine Functions', () => {
   it('supports tile-by-tile movement through allies, stop validation, and undo to turnOrigin', () => {
     const engine = new BattleEngine(
       // Open ground, so rocks and trees added to the real map cannot get in the way.
-      { ...data.battleMaps[0], rowsData: data.battleMaps[0].rowsData.map((r) => 'G'.repeat(r.length)) },
+      { ...data.battleMaps[0], rowsData: data.battleMaps[0].rowsData.map((r) => 'G'.repeat(r.length)), topRows: undefined },
       data.tiles,
       data.characters,
       data.disciplines,

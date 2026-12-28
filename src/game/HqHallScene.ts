@@ -479,7 +479,11 @@ export class HqHallScene extends Phaser.Scene {
 
   private drawInterior() {
     const tileArt = new TileArt(this, this.cfg.tiles);
-    this.hall.tileIds.forEach((ids, r) => ids.forEach((id, c) => tileArt.draw(id, c, r)));
+    this.hall.tileIds.forEach((ids, r) => ids.forEach((id, c) => {
+      tileArt.draw(id, c, r);
+      const top = this.hall.topIds[r][c];
+      if (top) tileArt.draw(top, c, r);
+    }));
     tileArt.sync();
     for (const thing of this.hall.things) {
       if (thing.hidden || thing.kind === 'switch') continue;

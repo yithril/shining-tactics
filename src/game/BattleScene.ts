@@ -1018,6 +1018,7 @@ export class BattleScene extends Phaser.Scene {
         const rt = engine.getTileAt(c, r);
         const def = rt ? engine.tileRegistry.get(rt.currentTileId) : undefined;
         if (!def) continue;
+        if (def.stands && rt?.underTileId) this.tileArt.draw(rt.underTileId, c, r);
         this.tileArt.draw(def.id, c, r);
         if (rt && rt.remainingTurns !== null && rt.currentTileId !== rt.baseTileId) {
           const lbl = this.add

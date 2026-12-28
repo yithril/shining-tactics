@@ -1,3 +1,4 @@
+import { topAt } from './layers';
 import type { CharacterDef, MapPortal, TileDef, TownMapDef, TownThing } from '../schemas/gameSchemas';
 import { isOpen, type StoryState } from './storyEngine';
 
@@ -17,7 +18,10 @@ export interface TownState {
   cols: number;
   rows: number;
   /** Tile id of each square, row by row. */
+  /** The ground. */
   tileIds: string[][];
+  /** What stands on it. */
+  topIds: (string | undefined)[][];
   walkable: boolean[][];
   playerCol: number;
   playerRow: number;
@@ -108,12 +112,14 @@ export function createTownState(
   const grid = Array.from({ length: map.rows }, (_, r) =>
     Array.from({ length: map.cols }, (_, c) => byCode.get(map.groundRows[r]?.[c] ?? '') ?? tiles[0]),
   );
+  const tops = grid.map((row, r) => row.map((_, c) => byCode.get(topAt(map, c, r) ?? '')));
   const base: TownState = {
     mapId: map.id,
     cols: map.cols,
     rows: map.rows,
     tileIds: grid.map((row) => row.map((t) => t.id)),
-    walkable: grid.map((row) => row.map((t) => t.moveCosts.foot !== null)),
+    topIds: tops.map((row) => row.map((t) => t?.id)),
+    walkable: grid.map((row, r) => row.map((t, c) => (tops[r][c] ?? t).moveCosts.foot !== null)),
     playerCol: 0,
     playerRow: 0,
     facing,

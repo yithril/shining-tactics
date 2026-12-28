@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { setOf, tileSets } from '../../engine/layers';
 import { usesOf } from '../../engine/uses';
 import { useWorkbenchStore } from '../../store/workbenchStore';
 import type { ElementType, HazardType, ItemDef, MovementClass, Skill, TileDef, WeaponKind } from '../../schemas/gameSchemas';
@@ -46,6 +47,7 @@ export function Tiles({ id, alone }: FormProps) {
   const pictures = useTilePictures();
   const [t, select] = useSelected(s.tiles, id);
   const set = (p: Partial<TileDef>) => s.updateTileDef(t.id, p);
+  const sets = tileSets(s.tiles, [...s.battleMaps, ...s.townMaps]);
   const setTransform = (element: string, next: TileDef['transforms'][string] | null) => {
     const transforms = { ...t.transforms };
     if (next) transforms[element] = next;
@@ -57,7 +59,7 @@ export function Tiles({ id, alone }: FormProps) {
     <div className={alone ? undefined : 'list-side'}>
       {!alone && <EntityList
         what="a tile"
-        groups={[group('Can be walked on', (x) => x.moveCosts.foot !== null), group('In the way', (x) => x.moveCosts.foot === null)]}
+        groups={sets.map((n) => group(n, (x) => setOf(x) === n))}
         selectedId={t.id}
         onSelect={select}
         adds={[{ label: '+ New', run: () => select(s.addTileDef('New tile')) }]}
@@ -76,6 +78,8 @@ export function Tiles({ id, alone }: FormProps) {
             </div>
           </div>
         </div>
+        <Pick label="Tile set" value={setOf(t)} groups={sets.map((n) => ({ value: n, label: n }))} onChange={(v) => set({ set: v })} />
+        <label className="check"><input type="checkbox" checked={Boolean(t.stands)} onChange={(e) => s.setTileStands(t.id, e.target.checked)} /> Stands on the ground, like a tree</label>
         <Pick
           label="Movement"
           value={t.motion ?? 'none'}

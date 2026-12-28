@@ -6,16 +6,28 @@
     "cols": 15,
     "rows": 9,
     "groundRows": [
-      "TUUUUUGUUUGVVVT",
-      "TUUUUUGUUUGVVVT",
-      "TSSDSSGSDSGSDST",
+      "GUUUUUGUUUGVVVG",
+      "GUUUUUGUUUGVVVG",
+      "GSSDSSGSDSGSDSG",
       "GCCCCCCCCCCCCCG",
-      "GCCCCCFCCCCCCCC",
+      "GCCCCCCCCCCCCCC",
       "GCCCCCCCCCCCCGG",
-      "TGGGGCCCCGGGGGT",
-      "TGGGGCCCCGGGGGT",
-      "TTTTTGCCCGTTTTT"
+      "GGGGGCCCCGGGGGG",
+      "GGGGGCCCCGGGGGG",
+      "GGGGGGCCCGGGGGG"
     ],
+    "topRows": [
+      "T.............T",
+      "T.............T",
+      "T.............T",
+      "...............",
+      "......F........",
+      "...............",
+      "T.............T",
+      "T.............T",
+      "TTTTT.....TTTTT"
+    ],
+    "tileSet": "Village",
     "things": [
       {
         "id": "priest_aldous",
@@ -131,13 +143,25 @@
       "SSSSSSSSSSSSSSS",
       "SLLLLLLLLLLLLLS",
       "SLLLLLLLLLLLLLS",
-      "SSSOSSCCCSSOSSS",
+      "SSSLSSCCCSSLSSS",
       "SHHHHHCCCHHHHHS",
       "SHHHHHCCCHHHHHS",
       "SHHHHHCCCHHHHHS",
       "SHHHHHCCCHHHHHS",
       "SSSSSSSCSSSSSSS"
     ],
+    "topRows": [
+      "...............",
+      "...............",
+      "...............",
+      "...O.......O...",
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "..............."
+    ],
+    "tileSet": "Indoors",
     "things": [
       {
         "id": "bookshelf_1",
@@ -207,13 +231,25 @@
       "MMMMMMMMMMMMMMM",
       "MMMMMMMMMMMMMMM",
       "MMMMMMMMMDMMMMM",
-      "GGGGGGAAAAAGGGT",
-      "WWWGGGAGGGGGGTT",
-      "WWWWGAAAGGGGGGT",
+      "GGGGGGAAAAAGGGG",
+      "WWWGGGAGGGGGGGG",
+      "WWWWGAAAGGGGGGG",
       "WWWWWGGAGGGGGGG",
       "WWWWWWGAGGGGGGG",
-      "WWWWWWWAGGGGGTT"
+      "WWWWWWWAGGGGGGG"
     ],
+    "topRows": [
+      "...............",
+      "...............",
+      "...............",
+      "..............T",
+      ".............TT",
+      "..............T",
+      "...............",
+      "...............",
+      ".............TT"
+    ],
+    "tileSet": "Outdoors",
     "things": [
       {
         "id": "mermaid",

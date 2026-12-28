@@ -11,6 +11,8 @@ export interface RuntimeTile {
   baseTileId: string;
   currentTileId: string;
   remainingTurns: number | null;
+  /** The ground beneath, when something stands on this square. Only for drawing. */
+  underTileId?: string;
 }
 
 export interface RevertedTileEvent {

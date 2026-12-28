@@ -34,6 +34,11 @@ export function moveToGround(tile: Pixels, from: Pixels, to: Pixels): Pixels {
   return out;
 }
 
+/** Takes the ground away from around a thing, so it can stand on any other. */
+export function cutOut(tile: Pixels, from: Pixels): Pixels {
+  return moveToGround(tile, from, new Uint8ClampedArray(tile.length));
+}
+
 const hueOf = (r: number, g: number, b: number): number | null => {
   const top = Math.max(r, g, b);
   const spread = top - Math.min(r, g, b);
