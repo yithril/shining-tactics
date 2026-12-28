@@ -124,8 +124,16 @@ Until a picture is made, the game uses simple stand-in drawings in the same pose
 - [x] Pencil, Box and Fill; right click copies a tile
 - [x] Towns and battles can be made bigger or smaller, and play scrolls on big ones
 - [x] Tiles, monsters and items are made from the map, then you land back on the same square
-- [x] Tile colors can be changed on the map, or matched to the ground in one click
+- [x] Tile colors can be changed on the map
+- [x] Two layers: trees and rocks stand on any ground, and Erase takes only them away
+- [x] Tile sets, one shown at a time; each map remembers its own, and search looks through all
 - [x] Villagers belong to their town; heroes and monsters have their own searchable lists
 - [x] Shopkeepers have their own stock
 - [x] Heroes can stand in a town without being in a battle
 - [ ] Not tried for real yet: new tiles, monsters and villagers drawn by PixelLab from the map
+- [ ] Edges that draw themselves for water, roads and cliffs
+- [ ] Stamps: save a house and place it whole
+- [ ] Copy a villager, or start from a ready-made one
+- [ ] Battle difficulty check at a chosen hero level
+- [ ] Classes and items as easy to make as in RPG Maker
+- [ ] Cut the green out from behind the portraits
