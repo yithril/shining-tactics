@@ -1,0 +1,427 @@
+[
+  {
+    "id": "grass",
+    "name": "Grass",
+    "code": "G",
+    "defBonusPct": 15,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#347d43",
+      "accent": "#469e54",
+      "highlight": "#66bd6a"
+    },
+    "assetId": "grass_with_some_wildflowers__m8p12",
+    "motion": "sway"
+  },
+  {
+    "id": "road",
+    "name": "Road",
+    "code": "R",
+    "defBonusPct": 5,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#a37e52",
+      "accent": "#c29d6e",
+      "highlight": "#dfc092"
+    }
+  },
+  {
+    "id": "bridge",
+    "name": "Bridge",
+    "code": "B",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#876240",
+      "accent": "#ab8156",
+      "highlight": "#cfd8e8"
+    }
+  },
+  {
+    "id": "water",
+    "name": "Water",
+    "code": "W",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": 1,
+      "aquatic": 1
+    },
+    "transforms": {
+      "ice": {
+        "into": "frozen_ice",
+        "durationTurns": 3
+      }
+    },
+    "revertHazard": "swept",
+    "palette": {
+      "base": "#1b5ca8",
+      "accent": "#2d7dd2",
+      "highlight": "#8dd0ff"
+    },
+    "assetId": "tile_859",
+    "motion": "water"
+  },
+  {
+    "id": "frozen_ice",
+    "name": "Frozen Ice",
+    "code": "I",
+    "defBonusPct": -5,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {
+      "fire": {
+        "into": "water",
+        "durationTurns": null
+      }
+    },
+    "revertHazard": "none",
+    "palette": {
+      "base": "#50b3d9",
+      "accent": "#85dbf2",
+      "highlight": "#e6faff"
+    },
+    "motion": "sparkle"
+  },
+  {
+    "id": "mountain",
+    "name": "Mountain",
+    "code": "M",
+    "defBonusPct": 30,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#484f61",
+      "accent": "#6d778f",
+      "highlight": "#edf4ff"
+    }
+  },
+  {
+    "id": "pit",
+    "name": "Pit",
+    "code": "P",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {
+      "earth": {
+        "into": "bridge",
+        "durationTurns": 3
+      }
+    },
+    "revertHazard": "instant_death",
+    "palette": {
+      "base": "#140f1a",
+      "accent": "#251c2e",
+      "highlight": "#4f4659"
+    }
+  },
+  {
+    "id": "cobble",
+    "name": "Cobblestone",
+    "code": "C",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#b39a76",
+      "accent": "#c7b08e",
+      "highlight": "#8f7758"
+    }
+  },
+  {
+    "id": "sand",
+    "name": "Sand",
+    "code": "A",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#d9c08a",
+      "accent": "#c7a96e",
+      "highlight": "#efdcae"
+    }
+  },
+  {
+    "id": "wood_floor",
+    "name": "Wood Floor",
+    "code": "L",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#6b472d",
+      "accent": "#7d5535",
+      "highlight": "#8f6540"
+    }
+  },
+  {
+    "id": "hall_floor",
+    "name": "Hall Floor",
+    "code": "H",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#8a92a6",
+      "accent": "#7a8296",
+      "highlight": "#9aa3b8"
+    }
+  },
+  {
+    "id": "doorway",
+    "name": "Doorway",
+    "code": "D",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#2b1d14",
+      "accent": "#47301e",
+      "highlight": "#c7b08e"
+    }
+  },
+  {
+    "id": "stone_wall",
+    "name": "Stone Wall",
+    "code": "S",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#6e645c",
+      "accent": "#574e47",
+      "highlight": "#857a70"
+    }
+  },
+  {
+    "id": "blue_roof",
+    "name": "Blue Roof",
+    "code": "U",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#38589e",
+      "accent": "#2d4578",
+      "highlight": "#5a7cc4"
+    }
+  },
+  {
+    "id": "red_roof",
+    "name": "Red Roof",
+    "code": "V",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#8f3926",
+      "accent": "#6e2a1c",
+      "highlight": "#b5523a"
+    }
+  },
+  {
+    "id": "tree",
+    "name": "Tree",
+    "code": "T",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#347d43",
+      "accent": "#1f5c32",
+      "highlight": "#2f8548"
+    },
+    "motion": "none",
+    "assetId": "a_tall_coniferous_tree_ii1c1"
+  },
+  {
+    "id": "fountain",
+    "name": "Fountain",
+    "code": "F",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#7e8899",
+      "accent": "#287dd1",
+      "highlight": "#9ce2ff"
+    },
+    "motion": "water"
+  },
+  {
+    "id": "pillar",
+    "name": "Pillar",
+    "code": "O",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#8a92a6",
+      "accent": "#a8b4cc",
+      "highlight": "#dfe6f5"
+    }
+  },
+  {
+    "id": "new_tile",
+    "name": "New tile",
+    "code": "N",
+    "defBonusPct": 10,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#4a7a5c",
+      "accent": "#365e46",
+      "highlight": "#76b08a"
+    },
+    "motion": "sway"
+  },
+  {
+    "id": "new_tile_2",
+    "name": "Boulder",
+    "code": "E",
+    "defBonusPct": 10,
+    "moveCosts": {
+      "foot": null,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#4a7a5c",
+      "accent": "#365e46",
+      "highlight": "#76b08a"
+    },
+    "assetId": "a_round_boulder_jm3g4"
+  },
+  {
+    "id": "new_tile_3",
+    "name": "Wildflowers",
+    "code": "J",
+    "defBonusPct": 10,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#4a7a5c",
+      "accent": "#365e46",
+      "highlight": "#76b08a"
+    },
+    "assetId": "grass_with_some_wildflowers__m8p12"
+  }
+]

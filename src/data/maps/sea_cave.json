@@ -1,0 +1,66 @@
+{
+  "id": "sea_cave",
+  "name": "Sea Cave",
+  "chapter": "Act 2",
+  "cols": 15,
+  "rows": 9,
+  "tileSize": 32,
+  "rowsData": [
+    "MMMMMMMMMMMMMMM",
+    "MAAAAAWWWAAAAAM",
+    "MAAAAAAWWAAAAAM",
+    "AAAAAAABBAAAAAM",
+    "AAAAAAABBAAAAAM",
+    "MAAAAAAWWAAAAAM",
+    "MAAAAAWWWAAAAAM",
+    "MAAAAWWWWWAAAAM",
+    "MMMMMMMMMMMMMMM"
+  ],
+  "placements": [
+    {
+      "characterId": "goblin_raider",
+      "col": 10,
+      "row": 3
+    },
+    {
+      "characterId": "goblin_raider",
+      "col": 11,
+      "row": 5
+    },
+    {
+      "characterId": "goblin_shaman",
+      "col": 12,
+      "row": 4
+    }
+  ],
+  "startSquares": [
+    {
+      "col": 3,
+      "row": 3
+    },
+    {
+      "col": 2,
+      "row": 4
+    },
+    {
+      "col": 3,
+      "row": 5
+    },
+    {
+      "col": 2,
+      "row": 2
+    },
+    {
+      "col": 1,
+      "row": 3
+    },
+    {
+      "col": 1,
+      "row": 5
+    }
+  ],
+  "win": {
+    "kind": "all"
+  },
+  "winFlag": "sea_cave_won"
+}

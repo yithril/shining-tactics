@@ -1,0 +1,20 @@
+[
+  {
+    "id": "blazing_vanguard_charge",
+    "name": "Blazing Vanguard Charge",
+    "file": "/assets/approved/audio/blazing_vanguard_charge.mp3",
+    "role": "cutscene",
+    "loopStartMs": 0,
+    "loopEndMs": 0,
+    "weight": 1
+  },
+  {
+    "id": "guardian_march",
+    "name": "Guardian March",
+    "file": "/assets/approved/audio/guardian_march.mp3",
+    "role": "battle_default",
+    "loopStartMs": 0,
+    "loopEndMs": 0,
+    "weight": 1
+  }
+]

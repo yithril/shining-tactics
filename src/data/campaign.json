@@ -1,0 +1,67 @@
+{
+  "id": "shining_tactics_main",
+  "title": "Shining Tactics",
+  "releaseScope": "act1_demo",
+  "storyteller": {
+    "name": "Storyteller"
+  },
+  "acts": [
+    {
+      "id": "act_1",
+      "name": "Act 1: The Frozen Crossing",
+      "releaseStatus": "ready",
+      "nodes": [
+        {
+          "id": "opening",
+          "kind": "cutscene",
+          "label": "Opening",
+          "refId": "opening"
+        },
+        {
+          "id": "town_oakhaven",
+          "kind": "town",
+          "label": "Oakhaven Town",
+          "refId": "oakhaven_town"
+        },
+        {
+          "id": "battle_ch1",
+          "kind": "battle",
+          "label": "Ch.1 Frozen Bridge",
+          "refId": "ch1_frozen_bridge"
+        },
+        {
+          "id": "act_1_end",
+          "kind": "ending",
+          "label": "End of Act 1",
+          "refId": "act_1_end"
+        }
+      ]
+    },
+    {
+      "id": "act_2",
+      "name": "Act 2: The Iron Spire",
+      "releaseStatus": "draft",
+      "nodes": [
+        {
+          "id": "cove",
+          "kind": "town",
+          "label": "Mermaid Cove",
+          "refId": "mermaid_cove"
+        },
+        {
+          "id": "cave_battle",
+          "kind": "battle",
+          "label": "Sea Cave",
+          "refId": "sea_cave",
+          "unlockFlag": "stone_moved"
+        },
+        {
+          "id": "battle_ch2",
+          "kind": "battle",
+          "label": "Ch.2 Gatehouse",
+          "refId": "ch2_gatehouse"
+        }
+      ]
+    }
+  ]
+}

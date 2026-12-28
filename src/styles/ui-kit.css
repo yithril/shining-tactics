@@ -1,0 +1,630 @@
+/* ==========================================================================
+   Shining Tactics — Official UI Stylesheet (ui-kit.css)
+   Centralized design tokens & reusable Workbench + Shining Force UI classes.
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* Core Surfaces & Borders */
+  --bg: #0c1220;
+  --panel: #141c2f;
+  --surface: #1b2540;
+  --border: #2a3756;
+  --border-strong: #3e5280;
+
+  /* Shining Force Heritage Accents */
+  --cobalt: #1d3c8a;
+  --cobalt-deep: #102152;
+  --cobalt-edge: #dce8ff;
+  --accent: #4e8dff;
+  --gold: #f5cc58;
+  --cyan: #7af0ff;
+  --crimson: #e04658;
+  --success: #46d978;
+  --warning: #ff9e5e;
+
+  /* Typography */
+  --text: #edf2ff;
+  --muted: #93a6cc;
+  --font-ui: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Radii & Spacing */
+  --r-sm: 5px;
+  --r-md: 8px;
+  --r-lg: 11px;
+  --r-pill: 999px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-ui);
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+
+/* Shell & Header */
+.wb-shell {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 14px 18px 28px;
+}
+
+.wb-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.wb-breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.wb-breadcrumb-link {
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.wb-breadcrumb-link[data-current='true'] {
+  color: var(--text);
+  cursor: default;
+}
+
+/* Cards & Panels */
+.wb-panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 14px;
+}
+
+.wb-card {
+  text-align: left;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--accent);
+  border-radius: var(--r-lg);
+  padding: 20px 18px;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 120ms ease, background 120ms ease, transform 120ms ease;
+}
+
+.wb-card:hover {
+  background: var(--surface);
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.wb-subcard {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 10px 12px;
+}
+
+/* Buttons */
+.wb-btn {
+  padding: 6px 12px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  transition: background 110ms ease, border-color 110ms ease;
+}
+
+.wb-btn:hover:not(:disabled) {
+  background: var(--surface);
+  border-color: var(--border-strong);
+}
+
+.wb-btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #071226;
+}
+
+.wb-btn-primary:hover:not(:disabled) {
+  background: #6ea2ff;
+  border-color: #6ea2ff;
+}
+
+.wb-btn-gold {
+  background: #2f250e;
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.wb-btn-gold:hover:not(:disabled) {
+  background: #423314;
+}
+
+.wb-btn-success {
+  background: #143622;
+  border-color: var(--success);
+  color: #a6ffc2;
+}
+
+.wb-btn-danger {
+  background: #331720;
+  border-color: #6e2b3f;
+  color: #ffb0b8;
+}
+
+/* Badges & Strict Entity ID Chips */
+.wb-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--cyan);
+  white-space: nowrap;
+}
+
+.wb-badge-ready {
+  border-color: var(--success);
+  background: #112e1d;
+  color: #a6ffc2;
+}
+
+.wb-badge-draft {
+  border-color: var(--gold);
+  background: #2d2310;
+  color: var(--gold);
+}
+
+.wb-badge-error {
+  border-color: var(--crimson);
+  background: #381822;
+  color: #ffb0b8;
+}
+
+.wb-chip-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border-strong);
+  background: #0d1629;
+  color: var(--cyan);
+}
+
+/* Inputs */
+.wb-input,
+.wb-select {
+  padding: 7px 10px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 12px;
+}
+
+.wb-input:focus,
+.wb-select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.wb-label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* Classic Shining Force Beveled Cobalt Dialogue Box */
+.wb-retro-box {
+  background: linear-gradient(180deg, var(--cobalt) 0%, var(--cobalt-deep) 100%);
+  border: 2px solid var(--cobalt-edge);
+  box-shadow:
+    inset 0 0 0 2px #09122b,
+    0 4px 0 rgba(5, 9, 26, 0.72);
+  border-radius: 6px;
+  padding: 12px 14px;
+  color: #ffffff;
+  font-family: var(--font-mono);
+}
+
+/* Crisp Pixel Art Display Helper */
+.wb-pixel {
+  image-rendering: pixelated;
+}
+
+/* ---------- Playing the game ---------- */
+.play,
+.play-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.play-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.play-battle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 270px;
+  gap: 12px;
+  align-items: start;
+}
+
+.play-battle[hidden] {
+  display: none;
+}
+
+.play-frame {
+  position: relative;
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #0b1020;
+  container-type: inline-size;
+}
+
+.play-canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.scene-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 2.5cqw;
+  cursor: pointer;
+}
+
+.scene-overlay[data-kind='title'] {
+  align-items: center;
+  background: #05070f;
+}
+
+.scene-overlay h2 {
+  margin: 0;
+  font-size: 6cqw;
+  text-align: center;
+  color: var(--gold);
+}
+
+.talk-box {
+  display: flex;
+  gap: 2cqw;
+  align-items: center;
+  width: 100%;
+  min-height: 19cqw;
+  padding: 1.6cqw 2.4cqw;
+  font-size: 3cqw;
+}
+
+.talk-box img,
+.talk-box canvas {
+  width: 15cqw !important;
+  height: 15cqw !important;
+  object-fit: contain;
+}
+
+.talk-box b {
+  display: block;
+  color: var(--gold);
+  font-size: 0.85em;
+}
+
+.talk-box p {
+  margin: 0;
+  line-height: 1.35;
+  white-space: pre-line;
+}
+
+.talk-choices {
+  display: flex;
+  gap: 1em;
+  margin-top: 0.4em;
+}
+
+.talk-choices button {
+  background: none;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  color: inherit;
+  font: inherit;
+  padding: 0 0.6em;
+}
+
+.talk-choices button[data-on='true'] {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.story-stage {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 12% 18%, #fff 0 1px, transparent 2px),
+    radial-gradient(circle at 28% 42%, #dce8ff 0 1px, transparent 2px),
+    radial-gradient(circle at 41% 12%, #fff 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 63% 30%, #ffe875 0 1px, transparent 2px),
+    radial-gradient(circle at 78% 14%, #fff 0 1px, transparent 2px),
+    radial-gradient(circle at 90% 38%, #dce8ff 0 1.5px, transparent 2.5px),
+    linear-gradient(#0b1338, #2a2a6b);
+}
+
+.story-stage img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* A wide picture fills the frame; a person on their own stands in the night sky. */
+.story-stage img[data-wide='true'] {
+  object-fit: cover;
+  object-position: center 40%;
+}
+
+/* The published demo: the game picture as big as the window allows, and nothing else. */
+.demo {
+  min-height: 100vh;
+  display: grid;
+  place-content: center;
+  box-sizing: border-box;
+  padding: 8px;
+}
+
+.demo .play-frame {
+  width: min(calc(100vw - 16px), calc((100vh - 64px) * 16 / 9), 1440px);
+  max-width: none;
+}
+
+.demo .title-menu {
+  justify-content: space-between;
+  padding: 2.5cqw 0 4cqw;
+}
+
+.demo-help {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 18px;
+  padding-top: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.demo-help button {
+  padding: 3px 10px;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.title-menu {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2cqw;
+}
+
+.title-menu h1 {
+  margin: 0 0 2cqw;
+  font-size: 7cqw;
+  color: var(--gold);
+  text-shadow: 0 0.4cqw 0 #05091a;
+}
+
+.title-menu button {
+  min-width: 26cqw;
+  font-size: 2.4cqw;
+}
+
+.turn-card {
+  position: absolute;
+  top: 0.9cqw;
+  right: 0.9cqw;
+  width: 26cqw;
+  display: flex;
+  align-items: center;
+  gap: 1cqw;
+  padding: 0.8cqw;
+  font-size: 1.6cqw;
+  line-height: 1.3;
+  /* Clicks go through to the squares underneath. */
+  pointer-events: none;
+}
+
+.turn-card[data-side='left'] {
+  right: auto;
+  left: 0.9cqw;
+}
+
+.turn-card[data-foe='true'] {
+  background: linear-gradient(180deg, #6b2434 0%, #3d1c27 100%);
+}
+
+.turn-face {
+  flex: none;
+  width: 8cqw;
+  height: 8cqw;
+  overflow: hidden;
+}
+
+.turn-face > * {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover;
+  object-position: top;
+}
+
+.turn-facts {
+  flex: 1;
+  min-width: 0;
+}
+
+.turn-facts > b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.turn-line {
+  display: grid;
+  grid-template-columns: 2.4cqw 1fr;
+  align-items: center;
+}
+
+.turn-line > span {
+  text-align: right;
+}
+
+.turn-line > i {
+  grid-column: 1 / -1;
+  height: 0.5cqw;
+  background: #060c1a;
+}
+
+.turn-line > i > i {
+  display: block;
+  height: 100%;
+}
+
+.battle-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.battle-order {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.battle-order .wb-btn {
+  padding: 2px 7px;
+  font-size: 11px;
+  background: #1b2c52;
+}
+
+.battle-order .wb-btn[data-foe='true'] {
+  background: #3d1c27;
+}
+
+.battle-order .wb-btn[data-now='true'] {
+  border-color: var(--gold);
+}
+
+.battle-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+
+.battle-stats .wb-subcard {
+  display: grid;
+  padding: 5px 7px;
+}
+
+.battle-stats small {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.gear-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gear-row {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+
+@media (max-width: 760px) {
+  .play-battle {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gear-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.talk-more {
+  color: var(--gold);
+  font-style: normal;
+  margin-left: 0.5em;
+  font-size: 0.7em;
+}
+
+.promo { display: flex; flex-direction: column; gap: 12px; border-color: var(--gold); }
+.promo h2 { margin: 0; font-size: 18px; color: var(--gold); }
+.promo .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.promo-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.promo-choices button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px; }
+.promo-choices button > span { display: flex; align-items: flex-end; }
+.promo-choices button[aria-pressed='true'] { border-color: var(--gold); }

@@ -1,0 +1,176 @@
+import type { BattleArt, CharacterDef, HeldPicture, ItemDef, Palette, Promotion, WeaponKind } from '../schemas/gameSchemas';
+
+/** Everything needed to draw someone, whether or not their pictures exist yet. */
+export interface Look {
+  palette: Palette;
+  /** Set when promoted: the colours the hero's first pictures were drawn in. */
+  drawnIn?: Palette;
+  /** Pictures already made in the new colours. */
+  fresh?: string[];
+  mood: CharacterDef['portraitMood'];
+  mounted: boolean;
+  /** One picture, or a sheet of walking pictures (3 across; 1 or 3 down). */
+  assetId?: string;
+  portraitAssetId?: string;
+  battleArt?: BattleArt;
+}
+
+export interface Weapon {
+  kind: WeaponKind;
+  picture?: HeldPicture;
+  shield?: { picture?: HeldPicture };
+}
+
+export function lookOf(c: CharacterDef, promotion?: Promotion): Look {
+  const base: Look = {
+    palette: c.spritePalette,
+    mood: c.portraitMood,
+    mounted: c.movementClass === 'mounted',
+    assetId: c.assetId,
+    portraitAssetId: c.portraitAssetId,
+    battleArt: c.battleArt,
+  };
+  if (!promotion) return base;
+  const recoloured = { ...base, palette: promotion.palette, drawnIn: c.spritePalette };
+  if (promotion.look === 'colors') return recoloured;
+  // Any picture not made yet falls back to the old one in the new colours.
+  return {
+    ...recoloured,
+    fresh: [promotion.assetId, promotion.portraitAssetId, promotion.battleArt?.assetId, ...Object.values(promotion.battleArt?.attacks ?? {}).map((s) => s?.assetId)].filter((x): x is string => Boolean(x)),
+    assetId: promotion.assetId ?? base.assetId,
+    portraitAssetId: promotion.portraitAssetId ?? base.portraitAssetId,
+    battleArt: promotion.battleArt ?? base.battleArt,
+  };
+}
+
+/** What someone holds. A bow takes both hands, so no shield shows with it. */
+export const weaponOf = (item: ItemDef | undefined, shield?: ItemDef): Weapon => ({
+  ...(item ? { kind: item.weaponKind ?? 'sword', picture: item.heldPicture } : { kind: 'none' as const }),
+  ...(shield && item?.weaponKind !== 'bow' ? { shield: { picture: shield.heldPicture } } : {}),
+});
+
+export type AttackMotion = 'swing' | 'thrust' | 'shoot' | 'bare';
+export const motionOf = (kind: WeaponKind): AttackMotion =>
+  kind === 'none' ? 'bare' : kind === 'spear' ? 'thrust' : kind === 'bow' ? 'shoot' : 'swing';
+
+// ---------- Pictures inside a sheet ----------
+
+export type Facing = 'front' | 'side' | 'back';
+/** Left foot, standing, right foot, standing: the one in between is what makes it look like walking. */
+const STEPS = [0, 1, 2, 1];
+export const IDLE_MS = 300;
+
+/** Which walking picture to show. Pass how far they have walked, or null while they step in place. */
+export function walkFrame(facing: Facing, clockMs: number, walked: number | null): number {
+  const beat = walked === null ? Math.floor(clockMs / IDLE_MS) : Math.floor(walked * 2);
+  return { front: 0, side: 3, back: 6 }[facing] + STEPS[((beat % 4) + 4) % 4];
+}
+
+/** How many walking pictures a file holds. Pictures are square, so the shape tells. */
+export function walkSheet(width: number, height: number): { rows: 1 | 3; size: number } | null {
+  if (width === height * 3) return { rows: 1, size: height };
+  if (width === height && width >= 144 && width % 3 === 0) return { rows: 3, size: width / 3 };
+  return null;
+}
+
+/**
+ * How far to move each walking picture sideways so the head stays put. Generated sheets often draw
+ * the steps left and right of the middle, which looks like sliding instead of stepping in place.
+ * Every row lines up with its own standing picture. Counted in the sheet's pixels.
+ */
+export function stepShifts(px: Uint8ClampedArray, width: number, size: number, rows: number): number[] {
+  const headAt = (col: number, row: number): number | null => {
+    const solid = (x: number, y: number) => px[((row * size + y) * width + col * size + x) * 4 + 3] > 127;
+    let top = -1;
+    let bottom = -1;
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (solid(x, y)) { if (top < 0) top = y; bottom = y; }
+    if (top < 0) return null;
+    // Only the top of the body: arms, legs and tails swing, the head should not.
+    const end = top + (bottom - top + 1) * 0.4;
+    let sum = 0;
+    let count = 0;
+    for (let y = top; y < end; y++) for (let x = 0; x < size; x++) if (solid(x, y)) { sum += x; count += 1; }
+    return sum / count;
+  };
+  return Array.from({ length: rows * 3 }, (_, i) => {
+    const row = Math.floor(i / 3);
+    const [own, standing] = [headAt(i % 3, row), headAt(1, row)];
+    return own === null || standing === null ? 0 : Math.round(standing - own) || 0;
+  });
+}
+
+export type Pose = 'ready' | 'attack' | 'cast' | 'item' | 'hurt' | 'fallen';
+/** Where each pose starts on the battle sheet, and how many pictures it has. */
+export const POSES: Record<Pose, { from: number; count: number; label: string }> = {
+  ready: { from: 0, count: 2, label: 'Ready' },
+  attack: { from: 2, count: 4, label: 'Attack' },
+  cast: { from: 6, count: 3, label: 'Cast a spell' },
+  item: { from: 9, count: 3, label: 'Use an item' },
+  hurt: { from: 12, count: 1, label: 'Hurt' },
+  fallen: { from: 13, count: 1, label: 'Fallen' },
+};
+export const BATTLE_COLS = 7;
+export const BATTLE_FRAMES = 14;
+export const BATTLE_SIZE = 128;
+export const MAP_SIZE = 64;
+
+/**
+ * Turns a picture from one set of colours into another, in place. Outlines and anything
+ * that is not close to one of the old colours are left alone.
+ */
+export function recolor(px: Uint8ClampedArray, from: Palette, to: Palette) {
+  const rgb = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  const swaps = (['primary', 'cape', 'accent', 'secondary'] as const)
+    .filter((k) => from[k].toLowerCase() !== to[k].toLowerCase())
+    .map((k) => {
+      const a = rgb(from[k]);
+      const top = Math.max(...a, 1);
+      return { shape: a.map((v) => v / top), top, to: rgb(to[k]) };
+    });
+  if (!swaps.length) return;
+  for (let i = 0; i < px.length; i += 4) {
+    const top = Math.max(px[i], px[i + 1], px[i + 2]);
+    if (px[i + 3] === 0 || top < 44) continue;
+    let best: (typeof swaps)[number] | null = null;
+    let near = 0.24;
+    for (const s of swaps) {
+      const d = Math.hypot(px[i] / top - s.shape[0], px[i + 1] / top - s.shape[1], px[i + 2] / top - s.shape[2]);
+      if (d < near) [best, near] = [s, d];
+    }
+    if (best) for (let k = 0; k < 3; k++) px[i + k] = Math.min(255, Math.round((best.to[k] * top) / best.top));
+  }
+}
+
+const PLAIN = -1;
+const BROWN = -2;
+/** The colours that stand out in a picture, so promotions know what to swap. Skin and outlines are skipped. */
+export function mainColours(px: Uint8ClampedArray, fallback: Palette): Palette {
+  const groups = new Map<number, Map<number, number>>();
+  for (let i = 0; i < px.length; i += 4) {
+    const [r, g, b] = [px[i], px[i + 1], px[i + 2]];
+    const top = Math.max(r, g, b);
+    const spread = top - Math.min(r, g, b);
+    if (px[i + 3] < 128 || top < 60) continue;
+    const vivid = spread / top;
+    const hue = !spread ? 0 : top === r ? (((g - b) / spread) * 60 + 360) % 360 : top === g ? ((b - r) / spread) * 60 + 120 : ((r - g) / spread) * 60 + 240;
+    if (hue > 12 && hue < 42 && vivid > 0.15 && vivid < 0.6 && top > 130) continue;
+    // Pink is ears, noses and tails.
+    if ((hue > 330 || hue < 13) && vivid < 0.5 && top > 180) continue;
+    // Steel, fur and white come last. Browns are hair and leather, so they never stand in for the clothes.
+    const group = vivid < 0.38 ? PLAIN : hue > 12 && hue < 45 && top < 190 ? BROWN : Math.floor(((hue + 345) % 360) / 60);
+    const colours = groups.get(group) ?? new Map<number, number>();
+    const key = (r << 16) | (g << 8) | b;
+    colours.set(key, (colours.get(key) ?? 0) + 1);
+    groups.set(group, colours);
+  }
+  const light = (c: number) => Math.max(c >> 16, (c >> 8) & 255, c & 255);
+  const main = (m: Map<number, number>) => `#${[...m].sort((a, b) => b[1] * light(b[0]) - a[1] * light(a[0]))[0][0].toString(16).padStart(6, '0')}`;
+  const brown = groups.get(BROWN);
+  const ranked = [...groups]
+    .filter(([group]) => group !== BROWN)
+    .map(([group, m]) => ({ plain: group === PLAIN, size: [...m.values()].reduce((a, n) => a + n, 0), top: main(m) }))
+    .sort((a, b) => Number(a.plain) - Number(b.plain) || b.size - a.size)
+    .map((x) => x.top);
+  const [primary = fallback.primary, cape = fallback.cape, accent = fallback.accent] = ranked;
+  return { primary, cape, accent, secondary: brown ? main(brown) : fallback.secondary };
+}

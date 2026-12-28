@@ -1,0 +1,10 @@
+node_modules
+dist
+.env
+.env.local
+.env.*.local
+assets/staging
+public/assets/staging/
+dist-itch/
+.DS_Store
+*.log

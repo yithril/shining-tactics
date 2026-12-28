@@ -1,0 +1,88 @@
+import type { BattleMap, CharacterDef, ItemDef } from '../schemas/gameSchemas';
+import { gearBonus, type EconomyState, type GearSlot } from './economy';
+import { lookOf, weaponOf, type Look, type Weapon } from './looks';
+import { getMemberDisciplines, getMemberProgress, getMemberPromotion, type RecruitCandidate, type RosterState } from './roster';
+
+/** A hero as they go into battle: levels, promotion and gear already added. */
+export interface Fighter extends CharacterDef {
+  exp?: number;
+  title?: string;
+  look?: Look;
+  weapon?: Weapon;
+}
+
+/** Heroes as the HQ sees them. */
+export function toCandidates(characters: readonly CharacterDef[]): RecruitCandidate[] {
+  return characters
+    .filter((c) => c.faction === 'player')
+    .map((c) => ({
+      id: c.id,
+      name: c.name,
+      isLeader: c.isLeader,
+      level: c.level,
+      disciplines: c.disciplines,
+      promotions: c.promotions,
+      joins: c.joins ?? 'ask',
+      minBond: c.minBond ?? 0,
+      startBond: c.startBond ?? 0,
+      rivalId: c.rivalId,
+      quote: c.quote ?? '',
+      palette: c.spritePalette,
+    }));
+}
+
+/** The heroes picked at HQ, with promotions and gear applied, leader first. */
+export function buildForce(
+  characters: readonly CharacterDef[],
+  roster: RosterState,
+  economy: EconomyState,
+  items: readonly ItemDef[] = [],
+): Fighter[] {
+  return roster.activeIds
+    .map((id) => characters.find((c) => c.id === id && c.faction === 'player'))
+    .filter((c): c is CharacterDef => Boolean(c))
+    .sort((a, b) => Number(b.isLeader) - Number(a.isLeader))
+    .map((c) => {
+      const gear = gearBonus(economy, c.id);
+      const { level, exp, gains } = getMemberProgress(roster, c.id);
+      const promotion = getMemberPromotion(roster, c.id);
+      const worn = (slot: GearSlot) => {
+        const own = economy.inventory.find((i) => i.instanceId === economy.worn[c.id]?.[slot]);
+        return items.find((i) => i.id === own?.itemId);
+      };
+      return {
+        ...c,
+        level,
+        exp,
+        title: promotion?.name || undefined,
+        look: lookOf(c, promotion),
+        weapon: weaponOf(worn('weapon'), worn('shield')),
+        disciplines: getMemberDisciplines(roster, c.id),
+        stats: {
+          ...c.stats,
+          hp: c.stats.hp + gains.hp,
+          agi: c.stats.agi + gains.agi,
+          att: c.stats.att + gains.att + gear.att,
+          def: c.stats.def + gains.def + gear.def,
+          mp: c.stats.mp + gains.mp + gear.mp,
+        },
+      };
+    });
+}
+
+export function canWear(item: ItemDef | undefined, disciplines: readonly string[]): boolean {
+  if (!item) return false;
+  return !item.usableBy?.length || item.usableBy.some((d) => disciplines.includes(d));
+}
+
+/** What stops a battle from being playable, in plain words. */
+export function battleProblems(map: BattleMap, characters: readonly CharacterDef[]): string[] {
+  const out: string[] = [];
+  if (map.startSquares.length === 0) out.push('Add at least one start square for the heroes.');
+  const enemies = map.placements.filter((p) => characters.find((c) => c.id === p.characterId)?.faction === 'enemy');
+  if (enemies.length === 0) out.push('Add at least one enemy.');
+  if (map.win.kind === 'target' && !enemies.some((p) => p.characterId === map.win.characterId)) {
+    out.push('Choose which enemy must fall, and place them on the map.');
+  }
+  return out;
+}

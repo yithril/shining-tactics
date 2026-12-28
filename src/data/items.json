@@ -1,0 +1,89 @@
+[
+  {
+    "id": "bronze_lance",
+    "name": "Bronze Lance",
+    "kind": "weapon",
+    "buyPrice": 80,
+    "sellPrice": 40,
+    "statBonus": {
+      "att": 3
+    },
+    "upgradeTo": {
+      "name": "Steel Lance",
+      "cost": 140,
+      "bonusDelta": {
+        "att": 3
+      },
+      "specialistId": "garrick"
+    },
+    "weaponKind": "spear"
+  },
+  {
+    "id": "iron_sword",
+    "name": "Iron Sword",
+    "kind": "weapon",
+    "buyPrice": 70,
+    "sellPrice": 35,
+    "statBonus": {
+      "att": 2
+    },
+    "upgradeTo": {
+      "name": "Runic Blade",
+      "cost": 150,
+      "bonusDelta": {
+        "att": 3
+      },
+      "specialistId": "garrick"
+    },
+    "weaponKind": "sword"
+  },
+  {
+    "id": "oak_staff",
+    "name": "Oak Staff",
+    "kind": "weapon",
+    "buyPrice": 65,
+    "sellPrice": 32,
+    "statBonus": {
+      "att": 1,
+      "mp": 2
+    },
+    "upgradeTo": {
+      "name": "Frost Staff",
+      "cost": 130,
+      "bonusDelta": {
+        "att": 3,
+        "mp": 2
+      },
+      "specialistId": "garrick"
+    },
+    "weaponKind": "staff"
+  },
+  {
+    "id": "iron_shield",
+    "name": "Iron Shield",
+    "kind": "shield",
+    "buyPrice": 90,
+    "sellPrice": 45,
+    "statBonus": {
+      "def": 2
+    },
+    "upgradeTo": {
+      "name": "Aegis Buckler",
+      "cost": 160,
+      "bonusDelta": {
+        "def": 3
+      },
+      "specialistId": "garrick"
+    }
+  },
+  {
+    "id": "healing_herb",
+    "name": "Healing Herb",
+    "kind": "consumable",
+    "buyPrice": 25,
+    "sellPrice": 12,
+    "statBonus": {
+      "healHp": 10
+    }
+  }
+]

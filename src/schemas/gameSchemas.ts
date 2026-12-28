@@ -1,0 +1,547 @@
+import { z } from 'zod';
+
+export const StatBlockSchema = z.object({
+  hp: z.number().int().positive(),
+  mp: z.number().int().nonnegative(),
+  att: z.number().int().nonnegative(),
+  def: z.number().int().nonnegative(),
+  agi: z.number().int().nonnegative(),
+  mov: z.number().int().positive(),
+});
+
+export const StatGrowthRangeSchema = z.object({
+  hp: z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()]),
+  mp: z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()]),
+  att: z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()]),
+  def: z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()]),
+  agi: z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()]),
+});
+
+export const MovementClassSchema = z.enum(['foot', 'mounted', 'flyer', 'aquatic']);
+export const TargetingShapeSchema = z.enum(['single', 'tile', 'line', 'cone', 'diamond']);
+export const SkillTimingSchema = z.enum(['action', 'reaction']);
+export const ElementSchema = z.enum(['none', 'ice', 'fire', 'earth', 'holy', 'lightning']);
+export const HazardTypeSchema = z.enum(['none', 'swept', 'instant_death']);
+export const AIProfileIdSchema = z.enum([
+  'aggressive',
+  'guard_zone',
+  'support_caster',
+  'boss_stationary',
+]);
+
+export const DisciplineSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  movementClass: MovementClassSchema.optional(),
+  growthRanges: StatGrowthRangeSchema,
+  unlocks: z.array(
+    z.object({
+      level: z.number().int().positive(),
+      skillId: z.string().min(1),
+    }),
+  ),
+});
+
+export const ComboTitleSchema = z.object({
+  disciplines: z.array(z.string().min(1)).min(1).max(3),
+  title: z.string().min(1),
+});
+
+export const VfxStepSchema = z.object({
+  cmd: z.enum(['windup', 'dash', 'vfx', 'sfx', 'hit_flash', 'damage', 'shake']),
+  durationMs: z.number().int().min(40).max(3000),
+  label: z.string().optional(),
+});
+
+const PhaseMs = z.number().int().min(0).max(5000);
+
+/** Length of each beat of a battle cutscene, in milliseconds. */
+export const CutsceneTimingSchema = z.object({
+  introMs: PhaseMs,
+  windupMs: PhaseMs,
+  strikeMs: PhaseMs,
+  impactMs: PhaseMs,
+  recoverMs: PhaseMs,
+  holdMs: PhaseMs,
+});
+
+/** Defaults per action type. A skill may override with its own `cutsceneTiming`. */
+export const CutsceneConfigSchema = z.object({
+  attack: CutsceneTimingSchema,
+  spell: CutsceneTimingSchema,
+  item: CutsceneTimingSchema,
+});
+
+export const SkillSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  timing: SkillTimingSchema,
+  mpCost: z.number().int().nonnegative(),
+  range: z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()]),
+  shape: TargetingShapeSchema,
+  element: ElementSchema,
+  power: z.number().int().nonnegative(),
+  effects: z.array(
+    z.enum([
+      'damage',
+      'heal',
+      'dash_move',
+      'transform_tile',
+      'apply_haste',
+      'apply_slow',
+      'apply_ward',
+      'parry',
+      'egress',
+    ]),
+  ),
+  description: z.string(),
+  timeline: z.array(VfxStepSchema).optional(),
+  cutsceneTiming: CutsceneTimingSchema.optional(),
+});
+
+/** Movement drawn by the game itself, so moving water and grass need no extra art. */
+export const TileMotionSchema = z.enum(['none', 'water', 'sway', 'flicker', 'sparkle']);
+
+export const TileDefSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  code: z.string().length(1),
+  defBonusPct: z.number().int().min(-50).max(100),
+  moveCosts: z.object({
+    foot: z.number().positive().nullable(),
+    mounted: z.number().positive().nullable(),
+    flyer: z.number().positive().nullable(),
+    aquatic: z.number().positive().nullable(),
+  }),
+  transforms: z
+    .record(
+      z.string(),
+      z.object({
+        into: z.string().min(1),
+        durationTurns: z.number().int().positive().nullable(),
+      }),
+    )
+    .default({}),
+  revertHazard: HazardTypeSchema.default('none'),
+  palette: z.object({
+    base: z.string(),
+    accent: z.string(),
+    highlight: z.string(),
+  }),
+  assetId: z.string().optional(),
+  motion: TileMotionSchema.optional(),
+});
+
+export const PaletteSchema = z.object({
+  primary: z.string(),
+  secondary: z.string(),
+  cape: z.string(),
+  accent: z.string(),
+});
+
+/** Where a weapon goes in one battle picture. x and y run from 0 to 1; angle 0 points up and turns clockwise. */
+export const HandMarkSchema = z.object({
+  x: z.number().min(0).max(1),
+  y: z.number().min(0).max(1),
+  angle: z.number().min(-360).max(360),
+  /** The weapon is drawn behind the body. */
+  behind: z.boolean().optional(),
+  /** Where a shield sits on the other arm. */
+  shield: z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) }).optional(),
+});
+
+const PoseSheetSchema = z.object({ assetId: z.string().min(1), marks: z.array(HandMarkSchema) });
+
+/** One sheet of 14 battle pictures, and 4 more for any other way of attacking. */
+export const BattleArtSchema = PoseSheetSchema.extend({
+  attacks: z.object({ thrust: PoseSheetSchema.optional(), shoot: PoseSheetSchema.optional(), bare: PoseSheetSchema.optional() }).optional(),
+});
+
+/** One of the three things a hero can become. */
+export const PromotionSchema = z.object({
+  disciplineId: z.string().min(1),
+  name: z.string().default(''),
+  /** New colours only; new colours plus one thing added to every picture; or a new set of pictures. */
+  look: z.enum(['colors', 'extra', 'new']).default('colors'),
+  palette: PaletteSchema,
+  /** What is added, or what the new look is. */
+  artWords: z.string().optional(),
+  /** Finished pictures that nothing may replace until they are unlocked. */
+  picturesLocked: z.boolean().optional(),
+  frontAssetId: z.string().optional(),
+  backAssetId: z.string().optional(),
+  assetId: z.string().optional(),
+  portraitAssetId: z.string().optional(),
+  battleArt: BattleArtSchema.optional(),
+});
+
+export const CharacterDefSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  faction: z.enum(['player', 'enemy']),
+  isLeader: z.boolean().default(false),
+  isBoss: z.boolean().default(false),
+  level: z.number().int().positive(),
+  disciplines: z.array(z.string().min(1)).min(1).max(3),
+  movementClass: MovementClassSchema,
+  weaponRange: z.tuple([z.number().int().positive(), z.number().int().positive()]),
+  stats: StatBlockSchema,
+  aiProfile: AIProfileIdSchema.or(z.string().min(1)).optional(),
+  spritePalette: PaletteSchema,
+  portraitMood: z.enum(['hero', 'healer', 'mage', 'boss', 'goblin']),
+  assetId: z.string().optional(),
+  portraitAssetId: z.string().optional(),
+  /** Heroes only: in the Force from the start, asked at HQ, or added by a scene. */
+  joins: z.enum(['start', 'ask', 'scene']).optional(),
+  minBond: z.number().int().min(0).max(5).optional(),
+  startBond: z.number().int().min(0).max(5).optional(),
+  rivalId: z.string().optional(),
+  quote: z.string().optional(),
+  /** Heroes only: what they are wearing when they join. */
+  gear: z.object({ weaponId: z.string().optional(), shieldId: z.string().optional() }).optional(),
+  /** Heroes only: what the player may choose from when they are promoted. */
+  promotions: z.array(PromotionSchema).max(3).optional(),
+  /** Enemies only: gold found when they fall. */
+  gold: z.number().int().nonnegative().optional(),
+  battleArt: BattleArtSchema.optional(),
+  /** The full body everything else is drawn from, and the words used to make it. */
+  frontAssetId: z.string().optional(),
+  backAssetId: z.string().optional(),
+  artWords: z.string().optional(),
+  /** Finished pictures that nothing may replace until they are unlocked. */
+  picturesLocked: z.boolean().optional(),
+  castWords: z.string().optional(),
+});
+
+export const BattlePlacementSchema = z.object({
+  characterId: z.string().min(1),
+  col: z.number().int().nonnegative(),
+  row: z.number().int().nonnegative(),
+});
+
+export const BattleMapSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  chapter: z.string().min(1),
+  cols: z.number().int().positive(),
+  rows: z.number().int().positive(),
+  tileSize: z.literal(32),
+  rowsData: z.array(z.string().min(1)),
+  /** Enemies. The same enemy may be placed several times. */
+  placements: z.array(BattlePlacementSchema),
+  /** Where the Force the player picked at HQ begins, leader first. */
+  startSquares: z.array(z.object({ col: z.number().int().nonnegative(), row: z.number().int().nonnegative() })),
+  /** The leader can leave the battle from here. */
+  exitSquare: z.object({ col: z.number().int().nonnegative(), row: z.number().int().nonnegative() }).optional(),
+  win: z
+    .object({
+      kind: z.enum(['all', 'target', 'survive']),
+      characterId: z.string().optional(),
+      turns: z.number().int().positive().optional(),
+    })
+    .default({ kind: 'all' }),
+  /** Story moment switched on by winning. */
+  winFlag: z.string().optional(),
+  bgmTrackId: z.string().optional(),
+});
+
+export const MapPortalSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1),
+  col: z.number().int().nonnegative(),
+  row: z.number().int().nonnegative(),
+  targetMapId: z.string().min(1),
+  targetCol: z.number().int().nonnegative().default(0),
+  targetRow: z.number().int().nonnegative().default(0),
+  fastTravelEnabled: z.boolean().default(true),
+  unlockFlag: z.string().optional(),
+});
+
+export const WorldMapSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  cols: z.number().int().positive(),
+  rows: z.number().int().positive(),
+  tileSize: z.literal(32),
+  rowsData: z.array(z.string().min(1)),
+  portals: z.array(MapPortalSchema),
+  bgmTrackId: z.string().optional(),
+});
+
+export const FlagDefSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1),
+  setBy: z.string().default('NPC / Event'),
+});
+
+export const CampaignSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().min(1),
+  releaseScope: z.enum(['act1_demo', 'full_ready']).default('act1_demo'),
+  storyteller: z
+    .object({ name: z.string().min(1), assetId: z.string().optional(), portraitAssetId: z.string().optional() })
+    .default({ name: 'Storyteller' }),
+  acts: z.array(
+    z.object({
+      id: z.string().min(1),
+      name: z.string().min(1),
+      releaseStatus: z.enum(['draft', 'ready']),
+      nodes: z.array(
+        z.object({
+          id: z.string().min(1),
+          kind: z.enum(['title', 'town', 'battle', 'cutscene', 'ending']),
+          label: z.string().min(1),
+          refId: z.string().min(1),
+          unlockFlag: z.string().optional(),
+        }),
+      ),
+    }),
+  ),
+});
+
+/** How a weapon is held and used: swung, thrust, shot, or nothing in the hand. */
+export const WeaponKindSchema = z.enum(['none', 'sword', 'axe', 'staff', 'spear', 'bow']);
+
+/** The weapon's own picture, drawn once and shown in anyone's hand. It points up when angle is 0. */
+export const HeldPictureSchema = z.object({
+  assetId: z.string().min(1),
+  gripX: z.number().min(0).max(1).default(0.5),
+  gripY: z.number().min(0).max(1).default(0.8),
+  angle: z.number().min(-360).max(360).default(0),
+});
+
+export const ItemDefSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  kind: z.enum(['weapon', 'shield', 'consumable', 'story']),
+  buyPrice: z.number().int().nonnegative(),
+  sellPrice: z.number().int().nonnegative(),
+  statBonus: z.object({
+    att: z.number().int().optional(),
+    def: z.number().int().optional(),
+    mp: z.number().int().optional(),
+    healHp: z.number().int().optional(),
+  }),
+  upgradeTo: z
+    .object({
+      name: z.string().min(1),
+      cost: z.number().int().nonnegative(),
+      bonusDelta: z.object({
+        att: z.number().int().optional(),
+        def: z.number().int().optional(),
+        mp: z.number().int().optional(),
+      }),
+      specialistId: z.string().min(1),
+    })
+    .optional(),
+  assetId: z.string().optional(),
+  weaponKind: WeaponKindSchema.optional(),
+  heldPicture: HeldPictureSchema.optional(),
+  /** Classes that may wear it; empty or missing means everyone. */
+  usableBy: z.array(z.string()).optional(),
+});
+
+export const AIProfileDefSchema = z.object({
+  id: AIProfileIdSchema.or(z.string().min(1)),
+  name: z.string().min(1),
+  aggression: z.number().int().min(0).max(100),
+  healThresholdPct: z.number().int().min(0).max(100),
+  guardRadius: z.number().int().min(0).max(10),
+  description: z.string(),
+  /** Never leaves its square. */
+  stays: z.boolean().optional(),
+});
+
+export const TownThingSchema = z.object({
+  id: z.string().min(1),
+  kind: z.enum(['person', 'chest', 'crate', 'switch', 'sign', 'object']),
+  name: z.string().min(1),
+  col: z.number().int().nonnegative(),
+  row: z.number().int().nonnegative(),
+  look: z.enum(['stone', 'bookshelf', 'fireplace', 'barrel', 'gate']).optional(),
+  color: z.string().optional(),
+  accent: z.string().optional(),
+  assetId: z.string().optional(),
+  portraitAssetId: z.string().optional(),
+  /** Signs: the words on it. */
+  text: z.string().optional(),
+  /** Chests: what is inside. */
+  gold: z.number().int().nonnegative().optional(),
+  itemId: z.string().optional(),
+  startsHidden: z.boolean().optional(),
+});
+
+/** One thing that happens in a scene. */
+export const SceneStepSchema = z.discriminatedUnion('do', [
+  z.object({ do: z.literal('say'), who: z.string(), text: z.string() }),
+  z.object({ do: z.literal('title'), text: z.string() }),
+  z.object({ do: z.literal('music'), trackId: z.string() }),
+  z.object({ do: z.literal('item'), itemId: z.string() }),
+  z.object({ do: z.literal('gold'), amount: z.number().int().nonnegative() }),
+  z.object({ do: z.literal('join'), characterId: z.string() }),
+  z.object({ do: z.literal('moment'), flag: z.string() }),
+  z.object({
+    do: z.literal('move'),
+    thingId: z.string(),
+    how: z.enum(['aside', 'to', 'hide', 'show']),
+    col: z.number().int().nonnegative().optional(),
+    row: z.number().int().nonnegative().optional(),
+  }),
+  z.object({
+    do: z.literal('foe'),
+    characterId: z.string(),
+    col: z.number().int().nonnegative(),
+    row: z.number().int().nonnegative(),
+  }),
+  z.object({
+    do: z.literal('map'),
+    /** A map id, or "@last" for the last town visited. */
+    mapId: z.string(),
+    col: z.number().int().nonnegative().optional(),
+    row: z.number().int().nonnegative().optional(),
+  }),
+  z.object({ do: z.literal('fight'), mapId: z.string() }),
+  z.object({ do: z.literal('save') }),
+  z.object({ do: z.literal('shop') }),
+]);
+
+/** When this happens, only if that has happened, do these steps. */
+export const StoryLinkSchema = z.object({
+  id: z.string().min(1),
+  /** The map it belongs to; empty for whole-story scenes. */
+  mapId: z.string(),
+  when: z.enum([
+    'talk', 'look', 'step', 'enter', 'chest', 'crate', 'use',
+    'turn', 'fall', 'win', 'lose',
+    'stop', 'lost', 'finished',
+  ]),
+  /** The person, thing, enemy or story stop it is about. */
+  target: z.string().optional(),
+  col: z.number().int().nonnegative().optional(),
+  row: z.number().int().nonnegative().optional(),
+  turn: z.number().int().positive().optional(),
+  itemId: z.string().optional(),
+  onlyIf: z.string().optional(),
+  steps: z.array(SceneStepSchema),
+});
+
+/** The one look every picture is made with. */
+export const GameStyleSchema = z.object({
+  /** Goes up each time a changed style is locked, so older art can be spotted. */
+  version: z.number().int().positive(),
+  locked: z.boolean(),
+  look: z.string().min(1),
+  outline: z.enum(['colored', 'black', 'none']),
+  light: z.enum(['top left', 'top right', 'straight above']),
+  angle: z.enum(['tilted', 'straight down']),
+  palette: z.array(z.string().regex(/^#[0-9a-f]{6}$/i)).min(2).max(64),
+  /** Approved picture sent with every request. */
+  masterAssetId: z.string().optional(),
+  /** "crisp" makes tiles at 64; "standard" makes them at 32 and doubles them. */
+  tileMaker: z.enum(['crisp', 'standard']),
+});
+
+export const TownMapDefSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  kind: z.enum(['town', 'hq']),
+  cols: z.number().int().positive(),
+  rows: z.number().int().positive(),
+  groundRows: z.array(z.string().min(1)),
+  /** People, chests, crates, switches, signs and furniture. */
+  things: z.array(TownThingSchema),
+  /** Where the player stands when nothing else says so. */
+  start: z.object({ col: z.number().int().nonnegative(), row: z.number().int().nonnegative() }),
+  portals: z.array(MapPortalSchema),
+  bgmTrackId: z.string().optional(),
+});
+
+export const AudioRoleSchema = z.enum([
+  'battle_default',
+  'battle_boss',
+  'battle_variant',
+  'town',
+  'hq',
+  'world_map',
+  'cutscene',
+  'title',
+]);
+
+export const BattleMusicModeSchema = z.enum([
+  'single',
+  'rotate',
+  'random',
+  'boss_override',
+]);
+
+export const AudioTrackSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  file: z.string().min(1),
+  role: AudioRoleSchema,
+  loopStartMs: z.number().int().nonnegative().default(0),
+  loopEndMs: z.number().int().nonnegative().default(0),
+  weight: z.number().int().min(1).max(10).default(1),
+});
+
+export const AssetManifestEntrySchema = z.object({
+  id: z.string().min(1),
+  category: z.enum(['characters', 'items', 'tiles', 'portraits', 'props', 'scenes']),
+  file: z.string().min(1),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+  prompt: z.string(),
+  createdAt: z.string(),
+  tags: z.array(z.string()).optional(),
+  usageCount: z.number().int().nonnegative().optional(),
+  /** Which version of the game style it was made with. */
+  styleVersion: z.number().int().nonnegative().optional(),
+});
+
+/** How fast the game feels, and when heroes can be promoted. */
+export const GameSettingsSchema = z.object({
+  /** Squares each second. */
+  walkSpeed: z.number().min(1).max(12),
+  /** Letters each second. */
+  textSpeed: z.number().min(4).max(200),
+  promoteLevel: z.number().int().min(1).max(99),
+});
+
+export type Palette = z.infer<typeof PaletteSchema>;
+export type HandMark = z.infer<typeof HandMarkSchema>;
+export type BattleArt = z.infer<typeof BattleArtSchema>;
+export type Promotion = z.infer<typeof PromotionSchema>;
+export type WeaponKind = z.infer<typeof WeaponKindSchema>;
+export type HeldPicture = z.infer<typeof HeldPictureSchema>;
+export type GameSettings = z.infer<typeof GameSettingsSchema>;
+export type StatBlock = z.infer<typeof StatBlockSchema>;
+export type StatGrowthRange = z.infer<typeof StatGrowthRangeSchema>;
+export type MovementClass = z.infer<typeof MovementClassSchema>;
+export type ElementType = z.infer<typeof ElementSchema>;
+export type HazardType = z.infer<typeof HazardTypeSchema>;
+export type AIProfileId = z.infer<typeof AIProfileIdSchema>;
+export type Discipline = z.infer<typeof DisciplineSchema>;
+export type ComboTitle = z.infer<typeof ComboTitleSchema>;
+export type Skill = z.infer<typeof SkillSchema>;
+export type CutsceneTiming = z.infer<typeof CutsceneTimingSchema>;
+export type CutsceneConfig = z.infer<typeof CutsceneConfigSchema>;
+export type TileDef = z.infer<typeof TileDefSchema>;
+export type CharacterDef = z.infer<typeof CharacterDefSchema>;
+export type BattleMap = z.infer<typeof BattleMapSchema>;
+export type MapPortal = z.infer<typeof MapPortalSchema>;
+export type WorldMap = z.infer<typeof WorldMapSchema>;
+export type Campaign = z.infer<typeof CampaignSchema>;
+export type ItemDef = z.infer<typeof ItemDefSchema>;
+export type VfxStep = z.infer<typeof VfxStepSchema>;
+export type AIProfileDef = z.infer<typeof AIProfileDefSchema>;
+export type TownMapDef = z.infer<typeof TownMapDefSchema>;
+export type AssetManifestEntry = z.infer<typeof AssetManifestEntrySchema>;
+export type AudioRole = z.infer<typeof AudioRoleSchema>;
+export type BattleMusicMode = z.infer<typeof BattleMusicModeSchema>;
+export type AudioTrack = z.infer<typeof AudioTrackSchema>;
+export type TileMotion = z.infer<typeof TileMotionSchema>;
+export type TownThing = z.infer<typeof TownThingSchema>;
+export type SceneStep = z.infer<typeof SceneStepSchema>;
+export type StoryLink = z.infer<typeof StoryLinkSchema>;
+export type GameStyle = z.infer<typeof GameStyleSchema>;
+export type FlagDef = z.infer<typeof FlagDefSchema>;

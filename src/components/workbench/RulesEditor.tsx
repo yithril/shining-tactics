@@ -1,0 +1,417 @@
+import { useState } from 'react';
+import { usesOf } from '../../engine/uses';
+import { useWorkbenchStore } from '../../store/workbenchStore';
+import type { ElementType, HazardType, ItemDef, MovementClass, Skill, TileDef, WeaponKind } from '../../schemas/gameSchemas';
+import { buildArtRequest } from '../../engine/artStyle';
+import { lookOf, weaponOf } from '../../engine/looks';
+import { BattlePicture } from '../Figure';
+import { makePictures, palettePng } from './artTools';
+import { PictureMaker } from './PictureMaker';
+import { MOVEMENT, STAT_NAMES } from './CharacterEditor';
+import { useTilePictures } from './MapGrid';
+import { DeleteButton, EntityList, Heading, NumberField, Pick, PicturePick, Tabs, TextField, Tip, toOptions } from './ui';
+
+export type RulesTab = 'tiles' | 'classes' | 'spells' | 'items' | 'ai' | 'pace';
+
+const TABS: Array<{ id: RulesTab; label: string }> = [
+  { id: 'tiles', label: '1 Tiles' }, { id: 'spells', label: '2 Spells' }, { id: 'classes', label: '3 Classes' },
+  { id: 'items', label: '4 Items' }, { id: 'ai', label: '5 Enemy behaviour' }, { id: 'pace', label: '6 Pace and levels' },
+];
+
+export function RulesEditor({ tab, onTab, tileId, onOpenCutsceneLab }: {
+  tab: RulesTab;
+  onTab: (t: RulesTab) => void;
+  tileId: string | null;
+  onOpenCutsceneLab: () => void;
+}) {
+  return (
+    <main className="stack">
+      <Tabs tabs={TABS} value={tab} onChange={onTab} />
+      {tab === 'tiles' && <Tiles initialId={tileId} />}
+      {tab === 'classes' && <Classes />}
+      {tab === 'spells' && <Spells onOpenCutsceneLab={onOpenCutsceneLab} />}
+      {tab === 'items' && <Items />}
+      {tab === 'ai' && <Behaviour />}
+      {tab === 'pace' && <Pace />}
+    </main>
+  );
+}
+
+function Pace() {
+  const { settings, setSettings } = useWorkbenchStore();
+  const speeds = (now: number, list: Array<[number, string]>, set: (v: number) => void) => (
+    <div className="row">{list.map(([v, name]) => <button key={v} className={`wb-btn ${now === v ? 'wb-btn-gold' : ''}`} aria-pressed={now === v} onClick={() => set(v)}>{name}</button>)}</div>
+  );
+  return (
+    <section className="wb-panel stack">
+      <Heading tip="Everywhere: towns, HQ, the world map and battles.">Walking</Heading>
+      {speeds(settings.walkSpeed, [[2.5, 'Slow'], [3.5, 'Steady'], [5, 'Brisk'], [7.2, 'Fast']], (walkSpeed) => setSettings({ walkSpeed }))}
+      <Heading tip="How fast words are typed out. The player can always press to see the whole line.">Words</Heading>
+      {speeds(settings.textSpeed, [[13, 'Slow'], [22, 'Steady'], [45, 'Quick']], (textSpeed) => setSettings({ textSpeed }))}
+      <Heading tip="Heroes gain a level every 100 experience. Stronger enemies give more.">Levels</Heading>
+      <div className="fields three"><NumberField label="Promotion from level" min={1} max={99} value={settings.promoteLevel} onCommit={(promoteLevel) => setSettings({ promoteLevel })} /></div>
+    </section>
+  );
+}
+
+/** Keeps a selection that always points at something. */
+function useSelected<T extends { id: string }>(list: readonly T[], initial?: string | null): [T, (id: string) => void] {
+  const [id, setId] = useState(initial ?? list[0].id);
+  return [list.find((x) => x.id === id) ?? list[0], setId];
+}
+
+const ELEMENT_NAMES: Record<ElementType, string> = { ice: 'Ice', fire: 'Fire', earth: 'Earth', lightning: 'Lightning', holy: 'Holy', none: 'No element' };
+const ELEMENTS = (Object.keys(ELEMENT_NAMES) as ElementType[]).filter((e) => e !== 'none');
+
+function Tiles({ initialId }: { initialId: string | null }) {
+  const s = useWorkbenchStore();
+  const pictures = useTilePictures();
+  const [t, select] = useSelected(s.tiles, initialId);
+  const set = (p: Partial<TileDef>) => s.updateTileDef(t.id, p);
+  const setTransform = (element: string, next: TileDef['transforms'][string] | null) => {
+    const transforms = { ...t.transforms };
+    if (next) transforms[element] = next;
+    else delete transforms[element];
+    set({ transforms });
+  };
+  const group = (name: string, test: (x: TileDef) => boolean) => ({ name, items: s.tiles.filter(test).map((x) => ({ id: x.id, name: x.name, picture: <img className="wb-pixel" src={pictures.get(x.code)} alt="" /> })) });
+  return (
+    <div className="list-side">
+      <EntityList
+        what="a tile"
+        groups={[group('Can be walked on', (x) => x.moveCosts.foot !== null), group('In the way', (x) => x.moveCosts.foot === null)]}
+        selectedId={t.id}
+        onSelect={select}
+        adds={[{ label: 'Add new', run: () => select(s.addTileDef('New tile')) }]}
+        onCopy={() => select(s.copyEntity('tiles', t.id))}
+      />
+      <section className="wb-panel stack" key={t.id}>
+        <div className="row" style={{ alignItems: 'flex-start' }}>
+          <div className="tile-repeat wb-pixel" title="How it looks side by side" style={{ backgroundImage: `url("${pictures.get(t.code)}")` }} />
+          <div className="stack" style={{ flex: 1 }}>
+            <TextField label="Name" value={t.name} onCommit={(name) => set({ name })} />
+            <div className="row">
+              <PicturePick label="Picture" kinds={['tiles']} value={t.assetId} onChange={(assetId) => set({ assetId })} />
+              {!t.assetId && (['base', 'accent', 'highlight'] as const).map((k) => (
+                <label key={k} className="wb-label">{{ base: 'Colour', accent: 'Dark', highlight: 'Light' }[k]}<input type="color" value={t.palette[k]} onChange={(e) => set({ palette: { ...t.palette, [k]: e.target.value } })} /></label>
+              ))}
+            </div>
+          </div>
+        </div>
+        <Pick
+          label="Movement"
+          value={t.motion ?? 'none'}
+          groups={[{ value: 'none', label: 'Still' }, { value: 'water', label: 'Flows like water' }, { value: 'sway', label: 'Sways like grass' }, { value: 'flicker', label: 'Flickers like fire' }, { value: 'sparkle', label: 'Sparkles' }]}
+          onChange={(v) => set({ motion: v as TileDef['motion'] })}
+        />
+        <Heading tip="How much of a unit's movement one square uses. 0 means they cannot cross it. In towns, only 'On foot' matters.">Cost to cross</Heading>
+        <div className="fields three">
+          {MOVEMENT.map((m) => (
+            <NumberField key={m.value} label={m.label} max={9} step={0.5} value={t.moveCosts[m.value as MovementClass] ?? 0} onCommit={(v) => set({ moveCosts: { ...t.moveCosts, [m.value]: v || null } })} />
+          ))}
+          <NumberField label="Extra defense (%)" min={-50} max={100} value={t.defBonusPct} onCommit={(defBonusPct) => set({ defBonusPct })} />
+        </div>
+        <Heading tip="For example, ice turns water into frozen ice for 3 turns.">When a spell hits it</Heading>
+        <div className="steps">
+          {Object.entries(t.transforms).map(([el, tr]) => (
+            <div key={el} className="wb-subcard fields three">
+              <Pick label={`${ELEMENT_NAMES[el as ElementType]} turns it into`} value={tr.into} groups={toOptions(s.tiles)} onChange={(into) => setTransform(el, { ...tr, into })} />
+              <NumberField label="Turns (0 = forever)" max={99} value={tr.durationTurns ?? 0} onCommit={(v) => setTransform(el, { ...tr, durationTurns: v || null })} />
+              <button className="wb-btn wb-btn-danger" onClick={() => setTransform(el, null)}>Remove</button>
+            </div>
+          ))}
+          {ELEMENTS.some((e) => !t.transforms[e]) && (
+            <select className="wb-select" aria-label="Add a spell reaction" value="" onChange={(e) => setTransform(e.target.value, { into: s.tiles.find((x) => x.id !== t.id)!.id, durationTurns: 3 })}>
+              <option value="">Add a reaction…</option>
+              {ELEMENTS.filter((e) => !t.transforms[e]).map((e) => <option key={e} value={e}>{ELEMENT_NAMES[e]}</option>)}
+            </select>
+          )}
+        </div>
+        <Pick
+          label="If it changes back under someone, they"
+          value={t.revertHazard}
+          groups={[{ value: 'none', label: 'are fine' }, { value: 'swept', label: 'are washed to land and lose 3 health' }, { value: 'instant_death', label: 'fall' }]}
+          onChange={(v) => set({ revertHazard: v as HazardType })}
+        />
+        <DeleteButton what="tile" uses={usesOf(s, 'tiles', t.id)} onDelete={() => s.deleteTileDef(t.id)} />
+      </section>
+    </div>
+  );
+}
+
+const SKILL_KINDS = [
+  { value: 'damage', label: 'Hurts enemies' },
+  { value: 'damage,transform_tile', label: 'Hurts enemies and changes the ground' },
+  { value: 'dash_move,damage', label: 'Charges and strikes' },
+  { value: 'heal', label: 'Heals an ally' },
+  { value: 'apply_haste', label: 'Speeds up an ally' },
+  { value: 'apply_slow', label: 'Slows enemies' },
+];
+
+function Spells({ onOpenCutsceneLab }: { onOpenCutsceneLab: () => void }) {
+  const s = useWorkbenchStore();
+  const [k, select] = useSelected(s.skills);
+  const set = (p: Partial<Skill>) => s.updateSkill(k.id, p);
+  const effects = k.effects.join(',');
+  const uses = usesOf(s, 'skills', k.id);
+  return (
+    <div className="list-side">
+      <EntityList
+        what="a spell"
+        groups={(Object.keys(ELEMENT_NAMES) as ElementType[]).map((e) => ({ name: ELEMENT_NAMES[e], items: s.skills.filter((x) => x.element === e).map((x) => ({ id: x.id, name: x.name, note: x.timing === 'reaction' ? 'Automatic' : `${x.mpCost} MP` })) }))}
+        selectedId={k.id}
+        onSelect={select}
+        adds={[{ label: 'Add new', run: () => select(s.addSkill('New spell')) }]}
+        onCopy={() => select(s.copyEntity('skills', k.id))}
+      />
+      <section className="wb-panel stack" key={k.id}>
+        <TextField label="Name" value={k.name} onCommit={(name) => set({ name })} />
+        <div className="fields three">
+          <NumberField label="Magic cost" value={k.mpCost} max={99} onCommit={(mpCost) => set({ mpCost })} />
+          <NumberField label="Strength" value={k.power} max={999} onCommit={(power) => set({ power })} />
+          <Pick label="Element" value={k.element} groups={(Object.keys(ELEMENT_NAMES) as ElementType[]).map((value) => ({ value, label: ELEMENT_NAMES[value] }))} onChange={(v) => set({ element: v as ElementType })} />
+          <NumberField label="Nearest square" value={k.range[0]} max={15} onCommit={(v) => set({ range: [v, Math.max(v, k.range[1])] })} />
+          <NumberField label="Farthest square" value={k.range[1]} max={15} onCommit={(v) => set({ range: [Math.min(v, k.range[0]), v] })} />
+          <Pick
+            label="Hits"
+            value={k.shape}
+            groups={[{ value: 'single', label: 'One target' }, { value: 'tile', label: 'One square' }, { value: 'line', label: 'A line' }, { value: 'cone', label: 'A cone' }, { value: 'diamond', label: 'A small area' }]}
+            onChange={(v) => set({ shape: v as Skill['shape'] })}
+          />
+        </div>
+        <Pick
+          label="What it does"
+          value={effects}
+          groups={[...(SKILL_KINDS.some((x) => x.value === effects) ? [] : [{ value: effects, label: 'Built in' }]), ...SKILL_KINDS]}
+          onChange={(v) => set({ effects: v.split(',') as Skill['effects'] })}
+        />
+        <TextField label="Description" value={k.description} onCommit={(description) => set({ description })} />
+        <Heading tip="Change this in Classes.">Learned by</Heading>
+        <div className="steps">{uses.map((u) => <div key={u} className="wb-subcard">{u}</div>)}{!uses.length && <small>Nobody yet.</small>}</div>
+        <div className="row">
+          <button className="wb-btn wb-btn-gold" onClick={onOpenCutsceneLab}>Watch it in the Cutscene Lab</button>
+          <DeleteButton what="spell" uses={uses} onDelete={() => s.removeEntity('skills', k.id)} />
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function Classes() {
+  const s = useWorkbenchStore();
+  const [d, select] = useSelected(s.disciplines);
+  const [mix, setMix] = useState<string[]>([]);
+  const name = (id: string) => s.disciplines.find((x) => x.id === id)?.name ?? id;
+  const titles = s.comboTitles.filter((c) => c.disciplines.includes(d.id));
+  const missing = s.skills.filter((k) => !d.unlocks.some((u) => u.skillId === k.id));
+  return (
+    <div className="list-side">
+      <EntityList
+        what="a class"
+        groups={[{ name: 'Classes', items: s.disciplines }]}
+        selectedId={d.id}
+        onSelect={select}
+        adds={[{ label: 'Add new', run: () => select(s.addDiscipline('New class')) }]}
+        onCopy={() => select(s.copyEntity('disciplines', d.id))}
+      />
+      <section className="wb-panel stack" key={d.id}>
+        <TextField label="Name" value={d.name} onCommit={(v) => s.updateDiscipline(d.id, { name: v })} />
+        <Heading>Learns</Heading>
+        <div className="steps">
+          {d.unlocks.map((u) => (
+            <div key={u.skillId} className="wb-subcard fields three">
+              <span>{s.skills.find((k) => k.id === u.skillId)?.name}</span>
+              <NumberField label="At level" min={1} max={99} value={u.level} onCommit={(level) => s.updateDiscipline(d.id, { unlocks: d.unlocks.map((x) => (x.skillId === u.skillId ? { ...x, level } : x)).sort((a, b) => a.level - b.level) })} />
+              <button className="wb-btn wb-btn-danger" onClick={() => s.removeDisciplineUnlock(d.id, u.skillId)}>Remove</button>
+            </div>
+          ))}
+          {missing.length > 0 && (
+            <select className="wb-select" aria-label="Add a spell" value="" onChange={(e) => s.addDisciplineUnlock(d.id, 1, e.target.value)}>
+              <option value="">Add a spell…</option>
+              {missing.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
+            </select>
+          )}
+        </div>
+        <Heading tip="Each level adds a number somewhere between these two.">Grows each level</Heading>
+        <div className="steps">
+          {(['hp', 'mp', 'att', 'def', 'agi'] as const).map((k) => (
+            <div key={k} className="fields three growth">
+              <span>{STAT_NAMES[k]}</span>
+              <NumberField label="From" max={20} value={d.growthRanges[k][0]} onCommit={(v) => s.updateDiscipline(d.id, { growthRanges: { ...d.growthRanges, [k]: [v, Math.max(v, d.growthRanges[k][1])] } })} />
+              <NumberField label="To" max={20} value={d.growthRanges[k][1]} onCommit={(v) => s.updateDiscipline(d.id, { growthRanges: { ...d.growthRanges, [k]: [Math.min(v, d.growthRanges[k][0]), v] } })} />
+            </div>
+          ))}
+        </div>
+        <Heading tip="A hero with several classes gets one name for the mix, such as Holy Paladin.">Names for mixes</Heading>
+        <div className="steps">
+          {titles.map((c) => {
+            const key = [...c.disciplines].sort().join('+');
+            return <TextField key={key} label={c.disciplines.map(name).join(' + ')} value={c.title} onCommit={(v) => v.trim() && s.upsertComboTitle(c.disciplines, v.trim())} />;
+          })}
+          <div className="row">
+            {s.disciplines.filter((x) => x.id !== d.id).map((x) => (
+              <button key={x.id} className={`wb-btn ${mix.includes(x.id) ? 'wb-btn-gold' : ''}`} aria-pressed={mix.includes(x.id)} onClick={() => setMix(mix.includes(x.id) ? mix.filter((m) => m !== x.id) : [...mix, x.id].slice(-2))}>{x.name}</button>
+            ))}
+            <button className="wb-btn" onClick={() => { const all = [d.id, ...mix]; if (!s.comboTitles.some((c) => [...c.disciplines].sort().join() === [...all].sort().join())) s.upsertComboTitle(all, all.map(name).join(' ')); setMix([]); }}>Add name</button>
+            <Tip>Choose up to two classes to mix with {d.name}, then press Add name.</Tip>
+          </div>
+        </div>
+        <DeleteButton what="class" uses={usesOf(s, 'disciplines', d.id)} onDelete={() => s.removeEntity('disciplines', d.id)} />
+      </section>
+    </div>
+  );
+}
+
+const ITEM_KINDS: Record<ItemDef['kind'], string> = { weapon: 'Weapons', shield: 'Shields', consumable: 'Used up', story: 'Story items' };
+
+function Items() {
+  const s = useWorkbenchStore();
+  const [i, select] = useSelected(s.items);
+  const set = (p: Partial<ItemDef>) => s.updateItem(i.id, p);
+  const worn = i.kind === 'weapon' || i.kind === 'shield';
+  const uses = usesOf(s, 'items', i.id);
+  const bonus = (k: 'att' | 'def' | 'mp', v: number) => set({ statBonus: { ...i.statBonus, [k]: v || undefined } });
+  const up = i.upgradeTo;
+  return (
+    <div className="list-side">
+      <EntityList
+        what="an item"
+        groups={(Object.keys(ITEM_KINDS) as Array<ItemDef['kind']>).map((k) => ({ name: ITEM_KINDS[k], items: s.items.filter((x) => x.kind === k) }))}
+        selectedId={i.id}
+        onSelect={select}
+        adds={[{ label: 'Add new', run: () => select(s.addItem('New item')) }]}
+        onCopy={() => select(s.copyEntity('items', i.id))}
+      />
+      <section className="wb-panel stack" key={i.id}>
+        <div className="fields">
+          <TextField label="Name" value={i.name} onCommit={(name) => set({ name })} />
+          <Pick label="Kind" value={i.kind} groups={[{ value: 'weapon', label: 'Weapon' }, { value: 'shield', label: 'Shield' }, { value: 'consumable', label: 'Used up' }, { value: 'story', label: 'Story item' }]} onChange={(v) => set({ kind: v as ItemDef['kind'] })} />
+        </div>
+        {i.kind === 'story' && <small>Story items cannot be sold.</small>}
+        {worn && (
+          <>
+            <div className="fields three">
+              <NumberField label="Attack" max={99} value={i.statBonus.att ?? 0} onCommit={(v) => bonus('att', v)} />
+              <NumberField label="Defense" max={99} value={i.statBonus.def ?? 0} onCommit={(v) => bonus('def', v)} />
+              <NumberField label="Magic" max={99} value={i.statBonus.mp ?? 0} onCommit={(v) => bonus('mp', v)} />
+            </div>
+            <Heading tip="Pick none to let everyone wear it.">Who can wear it</Heading>
+            <div className="row">
+              {s.disciplines.map((d) => {
+                const on = i.usableBy?.includes(d.id);
+                return <button key={d.id} className={`wb-btn ${on ? 'wb-btn-gold' : ''}`} aria-pressed={Boolean(on)} onClick={() => { const next = on ? i.usableBy!.filter((x) => x !== d.id) : [...(i.usableBy ?? []), d.id]; set({ usableBy: next.length ? next : undefined }); }}>{d.name}</button>;
+              })}
+            </div>
+          </>
+        )}
+        {worn && <InTheHand key={i.id} item={i} set={set} />}
+        {i.kind !== 'story' && (
+          <div className="fields">
+            <NumberField label="Price to buy" value={i.buyPrice} onCommit={(buyPrice) => set({ buyPrice })} />
+            <NumberField label="Price when sold" value={i.sellPrice} onCommit={(sellPrice) => set({ sellPrice })} />
+          </div>
+        )}
+        {worn && (
+          <>
+            <label className="check">
+              <input type="checkbox" checked={Boolean(up)} onChange={(e) => set({ upgradeTo: e.target.checked ? { name: `Fine ${i.name}`, cost: 120, bonusDelta: { att: i.kind === 'weapon' ? 3 : undefined, def: i.kind === 'shield' ? 3 : undefined }, specialistId: 'garrick' } : undefined })} />
+              The smith can make it better
+            </label>
+            {up && (
+              <div className="fields three">
+                <TextField label="Becomes" value={up.name} onCommit={(name) => name.trim() && set({ upgradeTo: { ...up, name } })} />
+                <NumberField label="Costs" value={up.cost} onCommit={(cost) => set({ upgradeTo: { ...up, cost } })} />
+                <NumberField label="Extra attack" max={99} value={up.bonusDelta.att ?? 0} onCommit={(v) => set({ upgradeTo: { ...up, bonusDelta: { ...up.bonusDelta, att: v || undefined } } })} />
+                <NumberField label="Extra defense" max={99} value={up.bonusDelta.def ?? 0} onCommit={(v) => set({ upgradeTo: { ...up, bonusDelta: { ...up.bonusDelta, def: v || undefined } } })} />
+              </div>
+            )}
+          </>
+        )}
+        <Heading>Found in</Heading>
+        <div className="steps">
+          {i.kind !== 'story' && <div className="wb-subcard">The shop</div>}
+          {uses.map((u) => <div key={u} className="wb-subcard">{u}</div>)}
+          {i.kind === 'story' && !uses.length && <small>Nowhere yet.</small>}
+        </div>
+        <DeleteButton what="item" uses={uses} onDelete={() => s.removeEntity('items', i.id)} />
+      </section>
+    </div>
+  );
+}
+
+const WEAPON_KINDS: Array<{ value: WeaponKind; label: string }> = [
+  { value: 'sword', label: 'Swung, like a sword' }, { value: 'axe', label: 'Swung, like an axe' }, { value: 'staff', label: 'Swung, like a staff' },
+  { value: 'spear', label: 'Thrust, like a spear' }, { value: 'bow', label: 'Shot, like a bow' },
+];
+
+/** The weapon or shield as everyone who holds it will show it. */
+function InTheHand({ item, set }: { item: ItemDef; set: (p: Partial<ItemDef>) => void }) {
+  const s = useWorkbenchStore();
+  const holder = s.characters.find((c) => c.isLeader) ?? s.characters[0];
+  const held = item.heldPicture;
+  const shield = item.kind === 'shield';
+  const words = shield ? `${item.name}. One shield by itself, seen from the front, upright, centered` : `${item.name}. One weapon by itself, pointing straight up, handle at the bottom, centered`;
+  return (
+    <>
+      <Heading tip="Drawn once. Everyone who holds it shows this same picture.">In the hand</Heading>
+      <div className="pose-side">
+        <div className="pose-stage" style={{ width: 200 }}><BattlePicture look={lookOf(holder)} assets={s.approvedAssets} weapon={shield ? weaponOf(s.items.find((i) => i.kind === 'weapon' && (i.weaponKind ?? 'sword') === 'sword'), item) : weaponOf(item)} hero size={200} pose="ready" frame={0} /></div>
+        <div className="stack">
+          {!shield && <Pick label="How it is used" value={item.weaponKind ?? 'sword'} groups={WEAPON_KINDS} onChange={(v) => set({ weaponKind: v as WeaponKind })} />}
+          <PictureMaker
+            title="Its picture" tip="64 by 64, upright. Until there is one, a simple drawing is used."
+            owner={item.id} slot="held" category="items" prompt={words}
+            fits={(w, h) => (w === h && w <= 128 ? null : 'Use a square picture, 64 by 64.')}
+            actions={[{
+              label: 'Generate picture', main: true, off: !s.gameStyle.locked, run: async (say) => {
+                const { body } = buildArtRequest({ ...s.gameStyle, angle: 'tilted' }, 'props', words, { palette: palettePng(s.gameStyle.palette) }, Math.floor(Math.random() * 1e9));
+                return makePictures('/v1/generate-image-pixflux', { ...body, view: 'side' }, (n) => say(`Making, ${n} seconds`));
+              },
+            }]}
+            onKeep={(assetId) => set({ heldPicture: { gripX: 0.5, gripY: shield ? 0.5 : 0.8, angle: 0, ...held, assetId } })}
+            kept={null}
+          />
+          {held && (
+            <>
+              <div className="fields three">
+                {([['gripX', 'Hand, across (%)'], ['gripY', 'Hand, down (%)']] as const).map(([k, label]) => <NumberField key={k} label={label} max={100} value={Math.round(held[k] * 100)} onCommit={(v) => set({ heldPicture: { ...held, [k]: v / 100 } })} />)}
+                <NumberField label="Turn (degrees)" min={-180} max={180} value={held.angle} onCommit={(angle) => set({ heldPicture: { ...held, angle } })} />
+              </div>
+              <div className="row"><button className="wb-btn" onClick={() => set({ heldPicture: undefined })}>Go back to the simple drawing</button></div>
+            </>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
+
+function Behaviour() {
+  const s = useWorkbenchStore();
+  const [p, select] = useSelected(s.aiProfiles);
+  const uses = usesOf(s, 'aiProfiles', p.id);
+  return (
+    <div className="list-side">
+      <EntityList
+        what="a behaviour"
+        groups={[{ name: 'Behaviours', items: s.aiProfiles }]}
+        selectedId={p.id}
+        onSelect={select}
+        adds={[{ label: 'Add new', run: () => select(s.addAiProfile('New behaviour')) }]}
+        onCopy={() => select(s.copyEntity('aiProfiles', p.id))}
+      />
+      <section className="wb-panel stack" key={p.id}>
+        <TextField label="Name" value={p.name} onCommit={(name) => s.updateAiProfile(p.id, { name })} />
+        <div className="fields">
+          <NumberField label="Boldness (0 to 100)" max={100} value={p.aggression} onCommit={(aggression) => s.updateAiProfile(p.id, { aggression })} />
+          <NumberField label="Heals friends below (% health)" max={100} value={p.healThresholdPct} onCommit={(healThresholdPct) => s.updateAiProfile(p.id, { healThresholdPct })} />
+          <NumberField label="Guards an area (squares)" max={10} value={p.guardRadius} onCommit={(guardRadius) => s.updateAiProfile(p.id, { guardRadius })} />
+        </div>
+        <label className="check"><input type="checkbox" checked={Boolean(p.stays)} onChange={(e) => s.updateAiProfile(p.id, { stays: e.target.checked || undefined })} /> Never leaves its square</label>
+        <Heading tip="Boldness is how far it will go after heroes. It always hits one it can already reach. Guarding means it waits until one comes this close. Healing needs a healing spell.">Used by</Heading>
+        <div className="steps">{uses.map((u) => <div key={u} className="wb-subcard">{u}</div>)}{!uses.length && <small>Nobody yet.</small>}</div>
+        <DeleteButton what="behaviour" uses={uses} onDelete={() => s.removeEntity('aiProfiles', p.id)} />
+      </section>
+    </div>
+  );
+}

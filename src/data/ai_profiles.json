@@ -1,0 +1,35 @@
+[
+  {
+    "id": "aggressive",
+    "name": "Aggressive",
+    "aggression": 90,
+    "healThresholdPct": 0,
+    "guardRadius": 0,
+    "description": "Advances toward the nearest allied target every turn."
+  },
+  {
+    "id": "guard_zone",
+    "name": "Guard Zone",
+    "aggression": 45,
+    "healThresholdPct": 20,
+    "guardRadius": 3,
+    "description": "Holds defensive choke points and attacks intruders inside range."
+  },
+  {
+    "id": "support_caster",
+    "name": "Support Caster",
+    "aggression": 30,
+    "healThresholdPct": 65,
+    "guardRadius": 4,
+    "description": "Prioritizes healing wounded allies before casting offensive spells."
+  },
+  {
+    "id": "boss_stationary",
+    "name": "Boss Stationary",
+    "aggression": 60,
+    "healThresholdPct": 0,
+    "guardRadius": 2,
+    "description": "Commands from the bridgehead and strikes targets entering weapon range.",
+    "stays": true
+  }
+]

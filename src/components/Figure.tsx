@@ -1,0 +1,204 @@
+import { useEffect, useRef, useState } from 'react';
+import { FIST } from '../engine/grip';
+import { BATTLE_COLS, BATTLE_SIZE, IDLE_MS, MAP_SIZE, motionOf, POSES, recolor, stepShifts, walkFrame, walkSheet, type Facing, type Look, type Pose, type Weapon } from '../engine/looks';
+import { resolveAssetUrl } from '../engine/publish';
+import { drawBattleSheet, drawMapSheet, drawShield, drawWeapon, sheetSize, SHIELD_GRIP, STAND_IN_GRIP, standInMarks } from '../game/standIns';
+import type { AssetManifestEntry, HandMark } from '../schemas/gameSchemas';
+
+type Assets = readonly AssetManifestEntry[];
+type Sheet = HTMLImageElement | HTMLCanvasElement;
+const kept = new Map<string, Promise<Sheet>>();
+
+const canvas = (width: number, height: number, paint: (g: CanvasRenderingContext2D) => void) => {
+  const c = document.createElement('canvas');
+  c.width = width;
+  c.height = height;
+  paint(c.getContext('2d')!);
+  return c;
+};
+
+/** Loads a picture once, in the hero's promoted colours if they have some. */
+function picture(assets: Assets, id: string | undefined, look?: Look): Promise<Sheet> | null {
+  const file = assets.find((a) => a.id === id);
+  if (!file) return null;
+  const swap = look?.drawnIn && !look.fresh?.includes(file.id) ? look : null;
+  const key = [file.file, file.createdAt, swap ? JSON.stringify([swap.drawnIn, swap.palette]) : ''].join('|');
+  const old = kept.get(key);
+  if (old) return old;
+  const loading = (async () => {
+    const img = new Image();
+    img.src = resolveAssetUrl(file.file);
+    await img.decode();
+    if (!swap) return img;
+    return canvas(img.width, img.height, (g) => {
+      g.drawImage(img, 0, 0);
+      const px = g.getImageData(0, 0, img.width, img.height);
+      recolor(px.data, swap.drawnIn!, swap.palette);
+      g.putImageData(px, 0, 0);
+    });
+  })();
+  if (kept.size > 200) kept.clear();
+  kept.set(key, loading);
+  return loading;
+}
+
+/** Runs `paint` a few times a second while it is on screen. */
+function useCanvas(paint: ((g: CanvasRenderingContext2D, now: number) => void) | null, still: boolean) {
+  const ref = useRef<HTMLCanvasElement | null>(null);
+  useEffect(() => {
+    const g = ref.current?.getContext('2d');
+    if (!g || !paint) return;
+    g.imageSmoothingEnabled = false;
+    const draw = () => {
+      g.clearRect(0, 0, g.canvas.width, g.canvas.height);
+      paint(g, still ? IDLE_MS : performance.now());
+    };
+    draw();
+    if (still) return;
+    const timer = window.setInterval(draw, IDLE_MS / 2);
+    return () => window.clearInterval(timer);
+  }, [paint, still]);
+  return ref;
+}
+
+/** The picture as pixels, for sending or cutting up. */
+export async function pixelsOf(assets: Assets, id: string, look?: Look): Promise<HTMLCanvasElement | null> {
+  const s = await picture(assets, id, look);
+  return s && canvas(s.width, s.height, (g) => g.drawImage(s, 0, 0));
+}
+
+/** Someone's face when they talk. */
+export function FacePicture({ look, assets, alt = '' }: { look: Look; assets: Assets; alt?: string }) {
+  const [src, setSrc] = useState<string | null>(null);
+  const key = JSON.stringify(look);
+  useEffect(() => {
+    let gone = false;
+    const own = JSON.parse(key) as Look;
+    setSrc(null);
+    void picture(assets, own.portraitAssetId, own)?.then((s) => !gone && setSrc(s instanceof HTMLCanvasElement ? s.toDataURL() : s.src)).catch(() => undefined);
+    return () => { gone = true; };
+  }, [key, assets]);
+  return src ? <img className="wb-pixel" src={src} alt={alt} /> : null;
+}
+
+/** A character as they look on a map, stepping in place. */
+export function MapPicture({ look, assets, facing = 'front', frame, size = 64, still = false }: {
+  look: Look;
+  assets: Assets;
+  facing?: Facing;
+  /** Show one picture of the nine instead of stepping. */
+  frame?: number;
+  size?: number;
+  still?: boolean;
+}) {
+  const key = JSON.stringify(look);
+  const [sheet, setSheet] = useState<Sheet | null>(null);
+  useEffect(() => {
+    let gone = false;
+    const own = JSON.parse(key) as Look;
+    const drawn = () => canvas(MAP_SIZE * 3, MAP_SIZE * 3, (g) => drawMapSheet(g, own));
+    void (picture(assets, own.assetId, own) ?? Promise.resolve(drawn())).catch(drawn).then((s) => !gone && setSheet(s));
+    return () => { gone = true; };
+  }, [key, assets]);
+  const [paint, setPaint] = useState<((g: CanvasRenderingContext2D, now: number) => void) | null>(null);
+  useEffect(() => {
+    if (!sheet) return;
+    const cut = walkSheet(sheet.width, sheet.height);
+    const shifts = cut && stepShifts(canvas(sheet.width, sheet.height, (g) => g.drawImage(sheet, 0, 0)).getContext('2d')!.getImageData(0, 0, sheet.width, sheet.height).data, sheet.width, cut.size, cut.rows);
+    setPaint(() => (g: CanvasRenderingContext2D, now: number) => {
+      if (!cut) return g.drawImage(sheet, 0, 0, MAP_SIZE, MAP_SIZE);
+      let n = frame ?? walkFrame(facing, now, null);
+      if (cut.rows === 1) n %= 3;
+      g.drawImage(sheet, (n % 3) * cut.size, Math.floor(n / 3) * cut.size, cut.size, cut.size, ((shifts?.[n] ?? 0) * MAP_SIZE) / cut.size, 0, MAP_SIZE, MAP_SIZE);
+    });
+  }, [sheet, facing, frame]);
+  const ref = useCanvas(paint, still || frame !== undefined);
+  return <canvas ref={ref} width={MAP_SIZE} height={MAP_SIZE} className="wb-pixel" style={{ width: size, height: size }} aria-hidden="true" />;
+}
+
+/** A character in one battle pose, holding their weapon. */
+export function BattlePicture({ look, assets, weapon, hero, pose = 'ready', frame, size = 128, marks: shownMarks, showMark }: {
+  look: Look;
+  assets: Assets;
+  weapon: Weapon;
+  hero: boolean;
+  pose?: Pose;
+  frame?: number;
+  size?: number;
+  /** Marks being changed right now, in place of the saved ones. */
+  marks?: HandMark[];
+  /** Shows a dot on what is being moved. */
+  showMark?: 'weapon' | 'shield';
+}) {
+  const key = JSON.stringify([look, weapon]);
+  const [parts, setParts] = useState<{ base: Sheet; baseMarks: HandMark[]; attack: Sheet | null; attackMarks: HandMark[]; held: Sheet | null; shield: Sheet | null } | null>(null);
+  useEffect(() => {
+    let gone = false;
+    const [l, w] = JSON.parse(key) as [Look, Weapon];
+    const motion = motionOf(w.kind);
+    void (async () => {
+      const art = await (picture(assets, l.battleArt?.assetId, l) ?? null)?.catch(() => null);
+      const own = motion === 'swing' ? undefined : l.battleArt?.attacks?.[motion];
+      const ownArt = own && (await (picture(assets, own.assetId, l) ?? null)?.catch(() => null));
+      const drawn = (m: typeof motion | null) => { const s = sheetSize(m); return canvas(s.width, s.height, (g) => drawBattleSheet(g, l, hero, m)); };
+      const held = (await (picture(assets, w.picture?.assetId) ?? null)?.catch(() => null)) ?? (w.kind === 'none' ? null : canvas(64, 64, (g) => drawWeapon(g, w.kind)));
+      const shield = w.shield ? ((await (picture(assets, w.shield.picture?.assetId) ?? null)?.catch(() => null)) ?? canvas(64, 64, drawShield)) : null;
+      if (gone) return;
+      const useDrawnAttack = !art && motion !== 'swing';
+      setParts({
+        base: art ?? drawn(null),
+        baseMarks: art ? (l.battleArt?.marks ?? []) : standInMarks(l, hero),
+        attack: ownArt ?? (useDrawnAttack ? drawn(motion) : null),
+        attackMarks: ownArt ? own!.marks : useDrawnAttack ? standInMarks(l, hero, motion) : [],
+        held,
+        shield,
+      });
+    })();
+    return () => { gone = true; };
+  }, [key, assets, hero]);
+  const [paint, setPaint] = useState<((g: CanvasRenderingContext2D, now: number) => void) | null>(null);
+  useEffect(() => {
+    if (!parts) return;
+    const grip = weapon.picture ? { x: weapon.picture.gripX, y: weapon.picture.gripY, angle: weapon.picture.angle } : { ...STAND_IN_GRIP, angle: 0 };
+    const own = weapon.shield?.picture;
+    const strap = own ? { x: own.gripX, y: own.gripY, angle: own.angle } : { ...SHIELD_GRIP, angle: 0 };
+    setPaint(() => (g: CanvasRenderingContext2D, now: number) => {
+      const n = frame ?? Math.floor(now / 380) % POSES[pose].count;
+      const own = pose === 'attack' && parts.attack;
+      const sheet = own || parts.base;
+      const at = own ? n : POSES[pose].from + n;
+      const mark = (shownMarks ?? (own ? parts.attackMarks : parts.baseMarks))[at];
+      const cell = sheet.width / (own ? 4 : BATTLE_COLS);
+      const body = () => g.drawImage(sheet, (at % BATTLE_COLS) * cell, Math.floor(at / BATTLE_COLS) * cell, cell, cell, 32, 32, BATTLE_SIZE, BATTLE_SIZE);
+      const put = (thing: Sheet | null, spot: { x: number; y: number } | undefined, by: typeof grip, turn: number) => {
+        if (!spot || !thing) return;
+        g.save();
+        g.translate(32 + spot.x * BATTLE_SIZE, 32 + spot.y * BATTLE_SIZE);
+        g.rotate(((turn + by.angle) * Math.PI) / 180);
+        g.drawImage(thing, -by.x * 64, -by.y * 64, 64, 64);
+        g.restore();
+      };
+      const hand = () => put(parts.held, mark, grip, mark?.angle ?? 0);
+      /** The body once more, only around the hand, so the fingers close over the handle. */
+      const fist = () => {
+        if (!mark || !parts.held) return;
+        g.save();
+        g.beginPath();
+        g.rect(32 + mark.x * BATTLE_SIZE - FIST, 32 + mark.y * BATTLE_SIZE - FIST, FIST * 2, FIST * 2);
+        g.clip();
+        body();
+        g.restore();
+      };
+      if (mark?.behind) { hand(); body(); } else { body(); hand(); fist(); }
+      put(parts.shield, mark?.shield, strap, 0);
+      const dot = showMark === 'shield' ? mark?.shield : showMark && mark;
+      if (dot) {
+        g.fillStyle = '#ff3d8b';
+        g.fillRect(32 + dot.x * BATTLE_SIZE - 4, 32 + dot.y * BATTLE_SIZE - 4, 8, 8);
+      }
+    });
+  }, [parts, pose, frame, shownMarks, showMark, weapon.picture, weapon.shield]);
+  const ref = useCanvas(paint, frame !== undefined);
+  // The canvas has room around the body so a long weapon is not cut off.
+  return <canvas ref={ref} width={BATTLE_SIZE + 64} height={BATTLE_SIZE + 64} className="wb-pixel" style={{ width: size, height: size }} aria-hidden="true" />;
+}

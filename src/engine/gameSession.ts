@@ -1,0 +1,662 @@
+import type { BattleMap, ItemDef, SceneStep, StoryLink, TownMapDef } from '../schemas/gameSchemas';
+import type { GameData } from '../data';
+import { audioManager } from './audio';
+import { BattleEngine } from './battleEngine';
+import { addItem, createInitialEconomyState, giveStartingGear, type EconomyState } from './economy';
+import { battleProblems, buildForce, toCandidates } from './force';
+import { filterCampaignForRelease } from './publish';
+import { addGains } from './growth';
+import { createInitialRoster, getMemberProgress, joinByScene, type RosterState } from './roster';
+import type { GameSave } from './saves';
+import type { StoryStop } from './storyCheck';
+import {
+  addFlag,
+  changeThing,
+  createStoryState,
+  findLink,
+  findThingMap,
+  isOpen,
+  markFired,
+  wrapDialogue,
+  type StoryEvent,
+  type StoryState,
+} from './storyEngine';
+import {
+  applyStoryToTown,
+  createTownState,
+  findAsideSquare,
+  type LivePortal,
+  type LiveThing,
+  type Square,
+  type TownState,
+} from './townEngine';
+
+export type GameView = 'title' | 'town' | 'hq' | 'world' | 'shop' | 'battle' | 'stage';
+
+export type Overlay =
+  | { kind: 'say'; who: string; name: string; text: string }
+  | { kind: 'title'; text: string }
+  | { kind: 'save' };
+
+/** Steps that give something: only the first time a scene plays. */
+const ONCE = new Set<SceneStep['do']>(['item', 'gold', 'join', 'foe']);
+
+export interface GameSessionOptions {
+  /** Playing from the Workbench: draft acts are included. */
+  testing?: boolean;
+  onChange?: () => void;
+}
+
+/**
+ * The whole game except the drawing: where the player is, what has happened, and which scene is playing.
+ * The Workbench and the published game both run this.
+ */
+export class GameSession {
+  readonly data: GameData;
+  readonly testing: boolean;
+  readonly stops: StoryStop[];
+
+  view: GameView = 'title';
+  mapId = '';
+  /** Goes up every time the player arrives somewhere, so the screen is rebuilt. */
+  visit = 0;
+  overlay: Overlay | null = null;
+  note: string | null = null;
+  musicId: string | null = null;
+  town: TownState | null = null;
+  /** The HQ hall, while the player is in it. */
+  hall: TownState | null = null;
+  battle: BattleEngine | null = null;
+  battlesFought = 0;
+  worldStart: Square = { col: 3, row: 5 };
+
+  story: StoryState = createStoryState();
+  roster: RosterState;
+  economy: EconomyState;
+
+  private cameFrom: ({ mapId: string } & Square) | null = null;
+  private readonly onChange: () => void;
+  private queue: SceneStep[] = [];
+  private done: (() => void) | null = null;
+  /** The scene sent the player somewhere, so nothing else should. */
+  private moved = false;
+  private arrived = false;
+  private paidFor: BattleEngine | null = null;
+  /** A battle turn held back until the current scene ends. */
+  private waiting: (() => void) | null = null;
+
+  constructor(data: GameData, opts: GameSessionOptions = {}) {
+    this.data = data;
+    this.testing = opts.testing ?? false;
+    this.onChange = opts.onChange ?? (() => undefined);
+    const campaign = this.testing ? data.campaign : filterCampaignForRelease(data.campaign, data.campaign.releaseScope);
+    this.stops = campaign.acts.flatMap((a) => a.nodes).filter((n) => n.kind !== 'title');
+    this.roster = createInitialRoster(toCandidates(data.characters));
+    this.economy = this.startingEconomy();
+  }
+
+  private startingEconomy(): EconomyState {
+    const heroes = this.data.characters.filter((c) => this.roster.activeIds.includes(c.id));
+    return createInitialEconomyState(this.data.items, heroes);
+  }
+
+  // ---------- Starting, saving and loading ----------
+
+  startStory() {
+    this.reset();
+    this.goToStop(0);
+  }
+
+  /** Workbench: begin on one map, with the starting Force. */
+  startAt(mapId: string) {
+    this.reset();
+    const at = this.stops.findIndex((s) => s.refId === mapId);
+    this.story = { ...this.story, stopId: this.stops[at]?.id ?? null };
+    this.goTo(mapId);
+    this.settle();
+  }
+
+  private reset() {
+    this.stopScene();
+    this.story = createStoryState();
+    this.roster = createInitialRoster(this.roster.candidates);
+    this.economy = this.startingEconomy();
+    this.note = null;
+  }
+
+  toSave(): GameSave {
+    const { candidates: _unused, ...roster } = this.roster;
+    void _unused;
+    return { version: 2, savedAt: new Date().toLocaleString(), story: this.story, roster, economy: this.economy };
+  }
+
+  load(save: GameSave) {
+    this.stopScene();
+    this.story = { ...createStoryState(), ...save.story };
+    this.roster = { ...createInitialRoster(this.roster.candidates), ...save.roster, candidates: this.roster.candidates };
+    this.economy = save.economy;
+    const at = this.stops.findIndex((s) => s.id === this.story.stopId);
+    const stop = this.stops[at];
+    // A save made at the end of an act carries on with the next one.
+    if (stop && (stop.kind === 'cutscene' || stop.kind === 'ending') && this.stops[at + 1]) this.goToStop(at + 1);
+    else if (this.townOf(this.story.lastTownId)) this.goTo(this.story.lastTownId!);
+    else this.goToStop(0);
+    this.settle();
+  }
+
+  toTitle() {
+    this.stopScene();
+    this.view = 'title';
+    this.mapId = '';
+    this.battle = null;
+    this.town = null;
+    this.musicId = null;
+    this.visit += 1;
+    this.changed();
+  }
+
+  // ---------- Going places ----------
+
+  private townOf(id: string | null | undefined): TownMapDef | undefined {
+    return this.data.townMaps.find((t) => t.id === id);
+  }
+
+  private battleOf(id: string): BattleMap | undefined {
+    return this.data.battleMaps.find((b) => b.id === id);
+  }
+
+  /** Goes to a map. Returns false, with a note for the player, if it is not open yet. */
+  goTo(target: string, at?: Square): boolean {
+    const mapId = target === '@last' ? (this.story.lastTownId ?? this.firstTownId()) : target;
+    const refused = this.whyClosed(mapId);
+    if (refused) {
+      this.note = refused;
+      this.changed();
+      return false;
+    }
+    this.note = null;
+    this.musicId = null;
+    const town = this.townOf(mapId);
+    const battle = this.battleOf(mapId);
+    this.bringHome();
+    if (this.town) this.cameFrom = { mapId: this.town.mapId, col: this.town.playerCol, row: this.town.playerRow };
+    // Leaving HQ puts the player back at the door they came in by.
+    if (!at && this.view === 'hq' && this.cameFrom?.mapId === mapId) at = this.cameFrom;
+    this.town = null;
+    this.battle = null;
+    if (battle) {
+      this.battle = new BattleEngine(
+        battle,
+        this.data.tiles,
+        this.data.characters,
+        this.data.disciplines,
+        this.data.comboTitles,
+        this.data.skills,
+        false,
+        buildForce(this.data.characters, this.roster, this.economy, this.data.items),
+        this.data.aiProfiles,
+        this.data.items,
+      );
+      this.battlesFought += 1;
+      this.view = 'battle';
+    } else if (town?.kind === 'hq') {
+      this.hall = createTownState(town, this.data.tiles, this.story, at, 'up');
+      this.view = 'hq';
+    } else if (town) {
+      this.town = createTownState(town, this.data.tiles, this.story, at);
+      this.story = { ...this.story, lastTownId: town.id };
+      this.view = 'town';
+    } else {
+      const from = this.data.worldMap.portals.find((p) => p.targetMapId === this.story.lastTownId);
+      this.worldStart = at ?? (from ? { col: from.col, row: from.row } : { col: 3, row: 5 });
+      this.view = 'world';
+    }
+    this.mapId = mapId;
+    this.visit += 1;
+    this.arrived = true;
+    // Walking into the next town moves the story along.
+    const next = this.stops[this.stopIndex() + 1];
+    if (next?.kind === 'town' && next.refId === mapId) this.story = { ...this.story, stopId: next.id };
+    this.changed();
+    return true;
+  }
+
+  private firstTownId(): string {
+    return this.data.townMaps.find((t) => t.kind === 'town')?.id ?? '';
+  }
+
+  private whyClosed(mapId: string): string | null {
+    const battle = this.battleOf(mapId);
+    if (!battle && !this.townOf(mapId) && mapId !== this.data.worldMap.id) {
+      return this.testing ? 'That map has not been made yet.' : 'The way is closed for now.';
+    }
+    if (battle && battleProblems(battle, this.data.characters).length) {
+      return this.testing ? `${battle.name}: ${battleProblems(battle, this.data.characters)[0]}` : 'The way is closed for now.';
+    }
+    const stop = this.stops.find((s) => s.refId === mapId);
+    if (!stop && this.data.campaign.acts.some((a) => a.nodes.some((n) => n.refId === mapId))) {
+      return 'That part of the story comes later.';
+    }
+    if (stop && !this.testing && !isOpen(stop.unlockFlag, this.story.flags)) return 'Not yet. The story is not there.';
+    return null;
+  }
+
+  /** Workbench shortcuts and buttons such as "Back to town". */
+  visitMap(mapId: string) {
+    this.stopScene();
+    if (this.goTo(mapId)) this.settle();
+  }
+
+  enterFromWorld(mapId: string) {
+    const portal = this.data.worldMap.portals.find((p) => p.targetMapId === mapId);
+    const at = portal && (portal.targetCol || portal.targetRow) ? { col: portal.targetCol, row: portal.targetRow } : undefined;
+    if (this.goTo(mapId, at)) this.settle();
+  }
+
+  openShop() {
+    this.view = 'shop';
+    this.changed();
+  }
+
+  closeShop() {
+    if (this.town) {
+      this.view = 'town';
+      this.changed();
+    } else this.visitMap('@last');
+  }
+
+  // ---------- Moving through the story ----------
+
+  private stopIndex(): number {
+    return this.stops.findIndex((s) => s.id === this.story.stopId);
+  }
+
+  private goToStop(index: number) {
+    const stop = this.stops[index];
+    if (!stop) {
+      this.finish();
+      return;
+    }
+    if (!isOpen(stop.unlockFlag, this.story.flags)) {
+      this.goTo('@last');
+      this.settle();
+      return;
+    }
+    if (stop.kind === 'town' || stop.kind === 'battle') {
+      const ok = this.goTo(stop.refId);
+      if (ok) this.settle();
+      else {
+        const why = this.note;
+        if (this.goTo('@last')) this.settle();
+        else this.toTitle();
+        this.note = why;
+        this.changed();
+      }
+      return;
+    }
+    this.story = { ...this.story, stopId: stop.id };
+    this.view = 'stage';
+    this.mapId = '';
+    this.town = null;
+    this.battle = null;
+    this.visit += 1;
+    this.play(this.find({ when: 'stop', mapId: '', target: stop.id }), () => {
+      if (!this.moved) this.goToStop(index + 1);
+    });
+  }
+
+  private finish() {
+    this.view = 'stage';
+    this.mapId = '';
+    this.town = null;
+    this.battle = null;
+    this.visit += 1;
+    this.play(this.find({ when: 'finished', mapId: '' }), () => {
+      if (!this.moved) this.toTitle();
+    });
+  }
+
+  /** The next stop is a scene that was waiting for a story moment, and that moment has come. */
+  private sceneIsReady(): number | null {
+    const at = this.stopIndex();
+    const next = this.stops[at + 1];
+    if (at < 0 || !next || (next.kind !== 'cutscene' && next.kind !== 'ending')) return null;
+    if (this.stops[at].kind === 'town' && !next.unlockFlag) return null;
+    return isOpen(next.unlockFlag, this.story.flags) ? at + 1 : null;
+  }
+
+  /** After a scene: plays what happens on arriving, then moves the story on if it is ready. */
+  private settle() {
+    if (this.arrived) {
+      this.arrived = false;
+      const link = this.view === 'battle' ? null : this.find({ when: 'enter', mapId: this.mapId });
+      if (link) {
+        this.play(link, () => this.settle());
+        return;
+      }
+    }
+    if (this.view === 'town' || this.view === 'hq') {
+      const ready = this.sceneIsReady();
+      if (ready !== null) this.goToStop(ready);
+    }
+  }
+
+  // ---------- Playing scenes ----------
+
+  private find(ev: StoryEvent): StoryLink | null {
+    return findLink(this.data.storyLinks, this.story, ev, this.data.battleMaps);
+  }
+
+  get playing(): boolean {
+    return this.overlay !== null;
+  }
+
+  private stopScene() {
+    this.queue = [];
+    this.done = null;
+    this.pages = [];
+    this.overlay = null;
+    this.arrived = false;
+    this.waiting = null;
+  }
+
+  /** Plays a link's steps in order, then calls `done`. */
+  private play(link: StoryLink | null, done: () => void) {
+    this.moved = false;
+    if (!link) {
+      done();
+      return;
+    }
+    const first = !this.story.fired.includes(link.id);
+    this.story = markFired(this.story, link.id);
+    this.queue = link.steps.filter((s) => first || !ONCE.has(s.do));
+    this.done = done;
+    this.next();
+  }
+
+  /** Shows a few words outside any link, such as a sign or a chest. */
+  private speak(who: string, name: string, text: string, done: () => void) {
+    this.moved = false;
+    this.queue = [];
+    this.done = done;
+    this.sayBoxes(who, name, text);
+    this.next();
+  }
+
+  private pages: Array<{ who: string; name: string; text: string }> = [];
+
+  private sayBoxes(who: string, name: string, text: string) {
+    this.pages = wrapDialogue(text).map((t) => ({ who, name, text: t }));
+  }
+
+  /** The player pressed on. */
+  advance() {
+    if (!this.overlay) return;
+    this.overlay = null;
+    this.next();
+  }
+
+  private next() {
+    for (;;) {
+      const page = this.pages.shift();
+      if (page) {
+        this.overlay = { kind: 'say', ...page };
+        this.changed();
+        return;
+      }
+      const step = this.queue.shift();
+      if (!step) break;
+      if (step.do === 'say') this.sayBoxes(step.who, this.nameOf(step.who), step.text);
+      else if (step.do === 'title' || step.do === 'save') {
+        this.overlay = step.do === 'title' ? { kind: 'title', text: step.text } : { kind: 'save' };
+        this.changed();
+        return;
+      } else this.runStep(step);
+    }
+    this.overlay = null;
+    const done = this.done;
+    this.done = null;
+    this.changed();
+    done?.();
+    if (this.overlay) return;
+    const waiting = this.waiting;
+    this.waiting = null;
+    waiting?.();
+  }
+
+  private runStep(step: SceneStep) {
+    if (step.do === 'music') this.musicId = step.trackId;
+    else if (step.do === 'item') this.giveItem(this.data.items.find((i) => i.id === step.itemId));
+    else if (step.do === 'gold') {
+      this.economy = { ...this.economy, gold: this.economy.gold + step.amount };
+      audioManager.playSfx('coin');
+    } else if (step.do === 'join') {
+      this.roster = joinByScene(this.roster, step.characterId);
+      this.welcome(step.characterId);
+      audioManager.playSfx('recruit_fanfare');
+    } else if (step.do === 'moment') this.happen(step.flag);
+    else if (step.do === 'move') this.moveThing(step);
+    else if (step.do === 'foe') this.battle?.addFoe(step.characterId, step.col, step.row);
+    else if (step.do === 'shop') {
+      this.view = 'shop';
+      this.moved = true;
+    } else if (step.do === 'map') {
+      const at = step.col !== undefined && step.row !== undefined ? { col: step.col, row: step.row } : undefined;
+      if (this.goTo(step.mapId, at)) this.moved = true;
+    } else if (step.do === 'fight') {
+      if (this.goTo(step.mapId)) this.moved = true;
+    }
+  }
+
+  nameOf(who: string): string {
+    if (who === 'storyteller') return this.data.campaign.storyteller.name;
+    return (
+      this.data.characters.find((c) => c.id === who)?.name ??
+      this.data.townMaps.flatMap((t) => t.things).find((t) => t.id === who)?.name ??
+      ''
+    );
+  }
+
+  /** Heroes bring their own gear the first time they join. */
+  welcome(heroId: string) {
+    const hero = this.data.characters.find((c) => c.id === heroId);
+    if (hero && this.roster.activeIds.includes(heroId) && !(heroId in this.economy.worn)) {
+      const next = giveStartingGear(this.economy, hero, this.data.items);
+      this.economy = { ...next, worn: { ...next.worn, [heroId]: next.worn[heroId] ?? {} } };
+    }
+  }
+
+  private giveItem(item: ItemDef | undefined) {
+    if (!item) return;
+    this.economy = addItem(this.economy, item);
+    audioManager.playSfx('coin');
+  }
+
+  private happen(flag: string) {
+    this.story = addFlag(this.story, flag);
+    this.refreshTown();
+  }
+
+  private refreshTown() {
+    const map = this.town && this.townOf(this.town.mapId);
+    if (this.town && map) this.town = applyStoryToTown(this.town, map, this.story);
+  }
+
+  private moveThing(step: Extract<SceneStep, { do: 'move' }>) {
+    const mapId = findThingMap(this.data.townMaps, step.thingId, this.town?.mapId);
+    const map = this.townOf(mapId);
+    if (!mapId || !map) return;
+    if (step.how === 'hide' || step.how === 'show') {
+      this.story = changeThing(this.story, mapId, step.thingId, { hidden: step.how === 'hide' });
+    } else {
+      const live = this.town?.mapId === mapId ? this.town : createTownState(map, this.data.tiles, this.story);
+      const to =
+        step.how === 'to' && step.col !== undefined && step.row !== undefined
+          ? { col: step.col, row: step.row }
+          : findAsideSquare(live, step.thingId);
+      // Nowhere to go: better gone than still in the way.
+      this.story = changeThing(this.story, mapId, step.thingId, to ?? { hidden: true });
+    }
+    this.refreshTown();
+  }
+
+  // ---------- What the player does in towns ----------
+
+  /** Runs the link for something that happened on this map. Returns false when nothing is linked. */
+  private react(ev: Omit<StoryEvent, 'mapId'>): boolean {
+    const link = this.find({ ...ev, mapId: this.mapId });
+    if (!link) return false;
+    this.play(link, () => this.settle());
+    return true;
+  }
+
+  walkedTo(square: Square, portal?: LivePortal) {
+    if (this.react({ when: 'step', ...square })) return;
+    if (!portal) return;
+    const at = portal.targetCol || portal.targetRow ? { col: portal.targetCol, row: portal.targetRow } : undefined;
+    if (this.goTo(portal.targetMapId, at)) this.settle();
+  }
+
+  /** A short line above the game picture. */
+  say(note: string) {
+    this.note = note;
+    this.changed();
+  }
+
+  bumpedLockedPortal() {
+    this.say('The way is closed.');
+  }
+
+  pressedSwitch(switchId: string) {
+    const sw = this.town?.things.find((t) => t.id === switchId);
+    const crate = this.town?.things.find((t) => t.kind === 'crate' && t.col === sw?.col && t.row === sw?.row);
+    if (this.town && crate) this.story = changeThing(this.story, this.town.mapId, crate.id, { col: crate.col, row: crate.row });
+    this.react({ when: 'crate', target: switchId });
+  }
+
+  interact(thing: LiveThing | null, square: Square) {
+    this.note = null;
+    const carrying = this.economy.inventory.map((i) => i.itemId);
+    if (this.react({ when: 'use', target: thing?.id, ...square, carrying })) return;
+    if (!thing || !this.town) return;
+    if (thing.kind === 'chest') {
+      if (thing.opened) return;
+      this.openChest(thing);
+      return;
+    }
+    if (this.react({ when: thing.kind === 'person' ? 'talk' : 'look', target: thing.id })) return;
+    if (thing.text) this.speak(thing.id, thing.name, thing.text, () => undefined);
+    else if (this.testing && thing.kind === 'person') {
+      this.note = `${thing.name} has nothing to say yet.`;
+      this.changed();
+    }
+  }
+
+  private openChest(chest: LiveThing) {
+    this.story = changeThing(this.story, this.mapId, chest.id, { opened: true });
+    const item = this.data.items.find((i) => i.id === chest.itemId);
+    const found: string[] = [];
+    if (chest.gold) {
+      this.economy = { ...this.economy, gold: this.economy.gold + chest.gold };
+      found.push(`${chest.gold} gold`);
+    }
+    if (item) {
+      this.economy = addItem(this.economy, item);
+      found.push(item.name);
+    }
+    audioManager.playSfx('coin');
+    this.refreshTown();
+    this.speak('', '', found.length ? `Found ${found.join(' and ')}!` : 'It is empty.', () => {
+      this.react({ when: 'chest', target: chest.id });
+    });
+  }
+
+  // ---------- What happens in battle ----------
+
+  /** A turn began or someone fell. Plays every matching scene, then `resume`. */
+  battleBeat(beat: { turn?: number; fallen: string[] }, resume: () => void) {
+    if (this.overlay) {
+      // The scene that started this battle is still talking.
+      this.waiting = () => this.battleBeat(beat, resume);
+      return;
+    }
+    const engine = this.battle;
+    const events: Array<Omit<StoryEvent, 'mapId'>> = [
+      ...beat.fallen.map((target) => ({ when: 'fall' as const, target })),
+      ...(beat.turn ? [{ when: 'turn' as const, turn: beat.turn }] : []),
+    ];
+    const step = () => {
+      // A scene may have left the battle.
+      if (this.battle !== engine) {
+        this.settle();
+        return;
+      }
+      const ev = events.shift();
+      if (!ev) {
+        resume();
+        return;
+      }
+      this.play(this.find({ ...ev, mapId: this.mapId }), step);
+    };
+    step();
+  }
+
+  /** Levels, experience and gold earned in a battle are kept however it ends. */
+  private bringHome() {
+    const engine = this.battle;
+    if (!engine || this.paidFor === engine) return;
+    this.paidFor = engine;
+    const progress = { ...this.roster.progress };
+    for (const u of engine.units) {
+      if (u.faction !== 'player') continue;
+      const { gains } = getMemberProgress(this.roster, u.characterId);
+      progress[u.characterId] = { level: u.level, exp: u.exp, gains: addGains(gains, u.gains) };
+    }
+    this.roster = { ...this.roster, progress };
+    this.economy = { ...this.economy, gold: this.economy.gold + engine.goldFound };
+  }
+
+  battleOver() {
+    const engine = this.battle;
+    if (!engine || engine.outcome === 'ongoing') return;
+    this.bringHome();
+    const mapId = this.mapId;
+    this.moved = false;
+    if (engine.outcome === 'egressed') {
+      this.visitMap('@last');
+      return;
+    }
+    if (engine.outcome === 'defeat') {
+      this.overlay = null;
+      this.play(this.find({ when: 'lose', mapId }) ?? this.find({ when: 'lost', mapId: '' }), () => {
+        if (this.moved) this.settle();
+        else if (this.townOf(this.story.lastTownId)) this.visitMap('@last');
+        else this.toTitle();
+      });
+      return;
+    }
+    const at = this.stops.findIndex((s, i) => i > this.stopIndex() && s.kind === 'battle' && s.refId === mapId);
+    const link = this.find({ when: 'win', mapId });
+    const winFlag = engine.map.winFlag;
+    if (winFlag) this.happen(winFlag);
+    if (at >= 0) this.story = { ...this.story, stopId: this.stops[at].id };
+    this.play(link, () => {
+      const scene = at >= 0 ? this.sceneIsReady() : null;
+      if (scene !== null) this.goToStop(scene);
+      else if (this.moved) this.settle();
+      else if (at >= 0) this.goToStop(at + 1);
+      else this.visitMap('@last');
+    });
+  }
+
+  private changed() {
+    this.onChange();
+  }
+
+  /** Lets the HQ, shop and gear screens change the Force and the bag. */
+  update(patch: { roster?: RosterState; economy?: EconomyState }) {
+    if (patch.roster) this.roster = patch.roster;
+    if (patch.economy) this.economy = patch.economy;
+    this.changed();
+  }
+}

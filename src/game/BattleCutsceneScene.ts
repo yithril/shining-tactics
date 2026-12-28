@@ -1,0 +1,625 @@
+import Phaser from 'phaser';
+import { useFullDetail } from './artStyleConfig';
+import { audioManager, type SfxKind } from '../engine/audio';
+import type { AttackCutscene, BattleCutscenePayload, CastCutscene, CutsceneUnit } from '../engine/battleEngine';
+import type { AssetManifestEntry, CutsceneTiming, ElementType } from '../schemas/gameSchemas';
+import { BattleFigure, loadPictures, lookPictures } from './figures';
+import { blizzard, formBolt, landBolt, shatter, throwBolt } from './iceFx';
+
+export interface CutsceneInitData {
+  payload: BattleCutscenePayload;
+  timing: CutsceneTiming;
+  /** Letters each second. */
+  textSpeed: number;
+  /** Only needed when the pictures are not loaded yet. */
+  assets?: readonly AssetManifestEntry[];
+  onComplete: () => void;
+}
+
+interface Actor {
+  figure: BattleFigure;
+  body: Phaser.GameObjects.Container;
+  shadow: Phaser.GameObjects.Ellipse;
+  /** How far off the ground they are. */
+  lift: number;
+  x: number;
+  y: number;
+  scale: number;
+}
+
+interface StatusBox {
+  show: (unit: CutsceneUnit | null, hp?: number) => void;
+  setHp: (hp: number, ms: number) => void;
+}
+
+// Enemies on the far left, heroes on the near right, like Shining Force.
+const ENEMY_SPOT = { x: 126, y: 108, scale: 0.85 };
+const HERO_SPOT = { x: 346, y: 142, scale: 1.15 };
+/** From the middle of a battle picture down to the feet. */
+const FEET = 58;
+const CLOSING_MS = 1500;
+
+const ELEMENT_FX: Record<ElementType, { color: number; sfx: SfxKind }> = {
+  none: { color: 0xffffff, sfx: 'cast' },
+  ice: { color: 0x9ef6ff, sfx: 'ice' },
+  fire: { color: 0xff8a3c, sfx: 'fire' },
+  earth: { color: 0xc99a5b, sfx: 'earth' },
+  holy: { color: 0xffe875, sfx: 'holy' },
+  lightning: { color: 0xd7b8ff, sfx: 'lightning' },
+};
+
+/**
+ * Classic Shining Force zoomed diagonal Battle Cutscene scene (480x270).
+ * Enemy stands smaller in upper-left midground; Hero stands larger in lower-right foreground.
+ * Every beat's length comes from the CutsceneTiming passed in.
+ */
+export class BattleCutsceneScene extends Phaser.Scene {
+  private payload!: BattleCutscenePayload;
+  private timing!: CutsceneTiming;
+  private onCompleteCb!: () => void;
+  private finished = false;
+  private failsafeTimer: number | null = null;
+  private gamepadLock = 250;
+  private leftBox!: StatusBox;
+  private rightBox!: StatusBox;
+  private message!: Phaser.GameObjects.Text;
+  private more!: Phaser.GameObjects.Text;
+  private textSpeed = 22;
+  private assets: readonly AssetManifestEntry[] = [];
+  private actors: Actor[] = [];
+  private clock = 0;
+  private line: { text: string; shown: number; done: (() => void) | null } = { text: '', shown: 0, done: null };
+  private nudge: (() => void) | null = null;
+
+  constructor() {
+    super({ key: 'BattleCutsceneScene' });
+  }
+
+  init(data: CutsceneInitData) {
+    this.payload = data.payload;
+    this.timing = data.timing;
+    this.onCompleteCb = data.onComplete;
+    this.finished = false;
+    this.gamepadLock = 250;
+    this.textSpeed = data.textSpeed;
+    this.assets = data.assets ?? [];
+    this.actors = [];
+    this.clock = 0;
+    this.line = { text: '', shown: 0, done: null };
+    this.nudge = null;
+  }
+
+  preload() {
+    const p = this.payload;
+    const units = p.kind === 'attack' ? [p.attacker, p.defender] : [p.caster, ...p.targets];
+    loadPictures(this, this.assets, units.flatMap((u) => [...lookPictures(u.look), u.weapon.picture?.assetId, u.weapon.shield?.picture?.assetId]));
+  }
+
+  create() {
+    useFullDetail(this);
+    this.drawBackground();
+    this.leftBox = this.createStatusBox(10, '#ff9ca3', 0xe0414c);
+    this.rightBox = this.createStatusBox(296, '#9ec0ff', 0x39cc65);
+
+    this.drawRetroBox(14, 214, 452, 46);
+    this.message = this.add.text(26, 222, '', {
+      fontFamily: 'monospace',
+      fontSize: '13px',
+      color: '#ffffff',
+      wordWrap: { width: 428 },
+    }).setDepth(6);
+    this.more = this.add.text(454, 240, '▼', { fontFamily: 'monospace', fontSize: '12px', color: '#ffe875' }).setOrigin(1, 0).setDepth(6).setVisible(false);
+
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.repeat || !['Enter', ' ', 'z', 'Z', 'Escape'].includes(ev.key)) return;
+      ev.preventDefault();
+      // Escape skips the whole thing.
+      if (ev.key === 'Escape') this.finish();
+      else this.hurry();
+    };
+    const skipZone = this.add.zone(240, 135, 480, 270).setInteractive({ useHandCursor: true });
+    skipZone.on('pointerdown', () => this.hurry());
+    this.input.keyboard?.on('keydown', onKey);
+
+    this.keepAlive();
+
+    const cleanup = () => {
+      this.input.keyboard?.off('keydown', onKey);
+      if (this.failsafeTimer !== null) {
+        window.clearTimeout(this.failsafeTimer);
+        this.failsafeTimer = null;
+      }
+    };
+    this.events.once('shutdown', cleanup);
+    this.events.once('destroy', cleanup);
+
+    // Finishing kills all tweens and timers, so a skipped sequence simply never resumes.
+    const run = this.payload.kind === 'attack' ? this.playAttack(this.payload) : this.playCast(this.payload);
+    // Stay on the result for a moment before going back to the map. A press skips it.
+    void run.then(() => this.pause(CLOSING_MS)).then(() => this.finish());
+  }
+
+  update(_time: number, delta: number) {
+    if (this.finished) return;
+    this.type(delta);
+    this.clock += delta;
+    for (const a of this.actors) a.shadow.setPosition(a.body.x, a.body.y + a.lift + FEET * a.scale);
+    if (this.gamepadLock > 0) {
+      this.gamepadLock -= delta;
+      return;
+    }
+    const pad = this.input.gamepad?.getPad(0);
+    if (pad && (pad.A || pad.B)) {
+      this.gamepadLock = 250;
+      if (pad.B) this.finish();
+      else this.hurry();
+    }
+  }
+
+  // ── Sequences ────────────────────────────────────────────────────────────
+
+  private async playAttack(p: AttackCutscene) {
+    const t = this.timing;
+    const heroAttacks = p.attacker.faction === 'player';
+    const mover = this.createActor(p.attacker, heroAttacks);
+    const victim = this.createActor(p.defender, !heroAttacks);
+    // In front of who they hit, or the weapon would vanish behind them.
+    this.children.bringToTop(mover.body);
+    (heroAttacks ? this.rightBox : this.leftBox).show(p.attacker);
+    const victimBox = heroAttacks ? this.leftBox : this.rightBox;
+    victimBox.show(p.defender);
+
+    // +1 points from the attacker toward the defender along x.
+    const dir = heroAttacks ? -1 : 1;
+    const color = heroAttacks ? 0x9ec0ff : 0xff9ca3;
+    const foe = p.defender.name;
+
+    await Promise.all([this.slideIn(mover), this.slideIn(victim)]);
+    // The blow waits for the words.
+    await this.say(`${p.attacker.name} ${p.skillName === 'Attack' ? 'attacks' : `uses ${p.skillName}`}!`);
+    await this.wait(300);
+
+    let hp = p.defender.hp;
+    for (let i = 0; i < p.strikes.length; i++) {
+      const strike = p.strikes[i];
+      if (i > 0) {
+        await this.say(`${p.attacker.name} attacks again!`);
+        await this.wait(200);
+      }
+
+      // Pull back before striking.
+      this.sfx('windup');
+      mover.figure.pose('attack', 0);
+      await this.tween(mover.body, t.windupMs, { x: mover.x - dir * (p.isCharge ? 62 : 30), y: mover.y - dir * 4, ease: 'Sine.easeOut' });
+
+      this.sfx('swing');
+      mover.figure.pose('attack', 1);
+      if (p.ranged) {
+        this.time.delayedCall(t.strikeMs * 0.3, () => mover.figure.pose('attack', 2));
+        await Promise.all([
+          this.tween(mover.body, t.strikeMs * 0.4, { x: mover.x + dir * 10, y: mover.y }),
+          this.projectile(mover, victim, 0xe8f1ff, t.strikeMs),
+        ]);
+      } else {
+        await this.leap(mover, victim.x - dir * 74, victim.y + (heroAttacks ? 20 : -14), p.isCharge ? 70 : 48, t.strikeMs);
+      }
+      mover.figure.pose('attack', 2);
+
+      hp = Math.max(0, hp - strike.damage);
+      let words: Promise<void>;
+      if (!strike.hit) {
+        this.sfx('miss');
+        words = this.say(`${foe} dodges!`);
+        void this.tween(victim.body, t.impactMs * 0.35, { x: victim.x + dir * 40, y: victim.y - 10, yoyo: true });
+        this.floatText(victim, 'MISS', '#cfe4ff', t.impactMs);
+      } else {
+        this.sfx(strike.crit ? 'crit' : 'hit');
+        if (p.reactionBanner && i === 0) {
+          this.sfx('guard');
+          this.banner(p.reactionBanner, t.impactMs + t.recoverMs);
+        }
+        victim.figure.pose('hurt');
+        words = this.say(`${strike.crit ? 'Critical hit! ' : ''}${foe} takes ${strike.damage} damage.`);
+        this.cameras.main.shake(Math.min(400, t.impactMs), strike.crit ? 0.024 : 0.012);
+        if (strike.crit) this.cameras.main.flash(120, 255, 255, 255);
+        this.slash(victim, color, dir);
+        this.floatText(victim, `${strike.damage}`, strike.crit ? '#ffe875' : '#ffffff', t.impactMs);
+        victimBox.setHp(hp, t.impactMs * 0.6);
+        void this.tween(victim.body, t.impactMs * 0.25, { x: victim.x + dir * 14, yoyo: true });
+      }
+      await this.wait(t.impactMs);
+
+      victim.body.setPosition(victim.x, victim.y);
+      if (hp > 0) victim.figure.pose('ready');
+      mover.figure.pose('attack', 3);
+      if (p.ranged) await this.tween(mover.body, t.recoverMs, { x: mover.x, y: mover.y });
+      else await this.leap(mover, mover.x, mover.y, 30, t.recoverMs);
+      mover.figure.pose('ready');
+      await words;
+      await this.pause();
+      if (hp <= 0) break;
+    }
+
+    if (p.defenderKo) await this.fall(victim, foe);
+    for (const line of p.after) await this.sayAndPause(line);
+  }
+
+  private async playCast(p: CastCutscene) {
+    const t = this.timing;
+    const fx = ELEMENT_FX[p.element];
+    const pose = p.kind === 'item' ? 'item' : 'cast';
+    const caster = this.createActor(p.caster, p.caster.faction === 'player');
+    const dir = p.caster.faction === 'player' ? -1 : 1;
+    const icy = p.kind === 'spell' && p.element === 'ice';
+    /** An ice spell that hurts is a bolt; one that only slows is just the snow. */
+    const bolt = icy && (!p.targets.length || p.targets.some((x) => x.hp < x.hpBefore));
+    (p.caster.faction === 'player' ? this.rightBox : this.leftBox).show(p.caster);
+
+    await this.slideIn(caster);
+    await this.say(p.kind === 'item' ? `${p.caster.name} uses a ${p.actionName}!` : `${p.caster.name} casts ${p.actionName}!`);
+
+    // Everyone casts in their own pictures: gather, hold, then let go.
+    this.sfx(p.kind === 'item' ? 'item' : 'cast');
+    let flying: Phaser.GameObjects.Graphics | null = null;
+    caster.figure.pose(pose, 0);
+    this.time.delayedCall(t.windupMs * 0.4, () => caster.figure.pose(pose, 1));
+    if (p.kind === 'item') await this.raiseItem(caster, t.windupMs);
+    else if (bolt) flying = await formBolt(this, caster, dir, t.windupMs);
+    else await this.gather(caster, fx.color, t.windupMs);
+    caster.figure.pose(pose, 2);
+    this.cameras.main.flash(Math.min(200, t.strikeMs), (fx.color >> 16) & 255, (fx.color >> 8) & 255, fx.color & 255);
+    if (flying) {
+      this.sfx('swing');
+      await throwBolt(this, flying, dir, t.strikeMs);
+      await this.wait(t.recoverMs);
+    } else await this.wait(t.strikeMs + t.recoverMs);
+    caster.figure.pose('ready');
+
+    let shown: Actor = caster;
+    for (const target of p.targets) {
+      const isPlayer = target.faction === 'player';
+      this.hide(shown);
+      this.leftBox.show(null);
+      this.rightBox.show(null);
+      shown = target.id === p.caster.id ? caster : this.createActor(target, isPlayer);
+      shown.body.setVisible(true).setPosition(shown.x, shown.y);
+      shown.shadow.setVisible(true);
+      const box = isPlayer ? this.rightBox : this.leftBox;
+      box.show(target, target.hpBefore);
+
+      const damaging = target.hp < target.hpBefore;
+      if (bolt && damaging) await landBolt(this, shown, dir, Math.max(160, t.strikeMs * 0.6));
+      this.sfx(p.kind === 'item' ? 'holy' : fx.sfx);
+      const words = this.say(target.line);
+      if (icy) {
+        if (damaging) shatter(this, shown, FEET * shown.scale, t.impactMs + 500);
+        // Keeps blowing while the words are read.
+        blizzard(this, shown, t.impactMs + 900);
+      } else this.burst(shown, fx.color, t.impactMs, damaging);
+      if (damaging) {
+        shown.figure.pose('hurt');
+        this.cameras.main.shake(Math.min(400, t.impactMs), 0.012);
+        void this.tween(shown.body, Math.max(40, t.impactMs * 0.1), { x: shown.x + (isPlayer ? 8 : -8), yoyo: true, repeat: 2 });
+      }
+      this.floatText(shown, target.note, target.hp > target.hpBefore ? '#9effba' : '#ffffff', t.impactMs);
+      box.setHp(target.hp, t.impactMs * 0.6);
+      await this.wait(t.impactMs);
+      if (!target.ko) shown.figure.pose('ready');
+      await words;
+      await this.pause();
+      if (target.ko) await this.fall(shown, target.name);
+    }
+
+    if (p.targets.length === 0) await this.sayAndPause(p.message);
+    for (const line of p.after) await this.sayAndPause(line);
+  }
+
+  private async fall(actor: Actor, name: string) {
+    this.sfx('ko');
+    actor.figure.pose('fallen');
+    await this.sayAndPause(`${name} was defeated!`);
+    await this.tween(actor.body, 320, { alpha: 0 });
+    this.hide(actor);
+  }
+
+  private hide(actor: Actor) {
+    actor.body.setVisible(false);
+    actor.shadow.setVisible(false);
+  }
+
+  // ── Words ────────────────────────────────────────────────────────────────
+
+  /** Types a line out. Resolves when the last letter is there. */
+  private say(text: string): Promise<void> {
+    this.keepAlive();
+    this.more.setVisible(false);
+    this.line.done?.();
+    return new Promise((done) => {
+      this.line = { text, shown: 0, done };
+    });
+  }
+
+  /** Leaves a finished line up for a moment, or until a press. */
+  private pause(ms = this.timing.holdMs): Promise<void> {
+    this.more.setVisible(true);
+    return new Promise((resolve) => {
+      const go = () => {
+        timer.remove();
+        this.nudge = null;
+        this.more.setVisible(false);
+        resolve();
+      };
+      const timer = this.time.delayedCall(ms, go);
+      this.nudge = go;
+    });
+  }
+
+  private async sayAndPause(text: string) {
+    await this.say(text);
+    await this.pause();
+  }
+
+  /** A press finishes the line being typed, or moves on from a finished one. */
+  private hurry() {
+    if (this.line.done) this.line.shown = this.line.text.length;
+    else this.nudge?.();
+  }
+
+  private type(delta: number) {
+    const { line } = this;
+    if (!line.done) return;
+    line.shown = Math.min(line.text.length, line.shown + (delta / 1000) * this.textSpeed);
+    this.message.setText(line.text.slice(0, Math.floor(line.shown)));
+    if (line.shown < line.text.length) return;
+    const { done } = line;
+    line.done = null;
+    done();
+  }
+
+  /** If the browser ever stops the scene's clock, the battle still goes on. */
+  private keepAlive() {
+    if (this.failsafeTimer !== null) window.clearTimeout(this.failsafeTimer);
+    this.failsafeTimer = window.setTimeout(() => this.finish(), 45000);
+  }
+
+  // ── Motion & effects ─────────────────────────────────────────────────────
+
+  private tween(target: object, duration: number, props: Record<string, unknown>): Promise<void> {
+    return new Promise((resolve) => {
+      this.tweens.add({ targets: target, duration: Math.max(1, duration), ...props, onComplete: () => resolve() });
+    });
+  }
+
+  private wait(ms: number): Promise<void> {
+    return new Promise((resolve) => this.time.delayedCall(ms, resolve));
+  }
+
+  private sfx(kind: SfxKind) {
+    audioManager.playSfx(kind);
+  }
+
+  private slideIn(actor: Actor) {
+    const fromRight = actor.x > 240;
+    actor.body.setPosition(actor.x + (fromRight ? 190 : -190), actor.y);
+    return this.tween(actor.body, this.timing.introMs, { x: actor.x, ease: 'Cubic.easeOut' });
+  }
+
+  /** Arcs through the air from wherever the actor is to (x, y). The shadow stays on the ground. */
+  private leap(actor: Actor, x: number, y: number, height: number, ms: number) {
+    const from = { x: actor.body.x, y: actor.body.y };
+    const progress = { t: 0 };
+    return this.tween(progress, ms, {
+      t: 1,
+      ease: 'Sine.easeIn',
+      onUpdate: () => {
+        const k = progress.t;
+        actor.lift = Math.sin(Math.PI * k) * height;
+        actor.body.setPosition(from.x + (x - from.x) * k, from.y + (y - from.y) * k - actor.lift);
+      },
+    });
+  }
+
+  private async projectile(from: Actor, to: Actor, color: number, ms: number) {
+    const bolt = this.add.graphics();
+    bolt.fillStyle(color, 1);
+    bolt.fillRect(-14, -2, 28, 4);
+    bolt.fillTriangle(-20, 0, -12, -6, -12, 6);
+    bolt.setPosition(from.x, from.y - 10);
+    bolt.setRotation(Math.atan2(to.y - from.y, to.x - from.x) + Math.PI);
+    await this.tween(bolt, ms, { x: to.x, y: to.y - 10, ease: 'Linear' });
+    bolt.destroy();
+  }
+
+  private slash(at: Actor, color: number, dir: number) {
+    const g = this.add.graphics().setPosition(at.x, at.y - 10);
+    g.lineStyle(9, color, 0.9);
+    g.lineBetween(-34 * dir, -34, 34 * dir, 30);
+    g.lineStyle(3, 0xffffff, 1);
+    g.lineBetween(-34 * dir, -34, 34 * dir, 30);
+    void this.tween(g, 240, { alpha: 0, scale: 1.4 }).then(() => g.destroy());
+  }
+
+  private async gather(at: Actor, color: number, ms: number) {
+    for (let i = 0; i < 18; i++) {
+      const angle = (i / 18) * Math.PI * 4;
+      const spark = this.add.rectangle(at.x + Math.cos(angle) * 72, at.y - 14 + Math.sin(angle) * 52, 5, 5, color);
+      this.tweens.add({
+        targets: spark,
+        x: at.x,
+        y: at.y - 40,
+        scale: 0.3,
+        delay: (i / 18) * ms * 0.6,
+        duration: Math.max(1, ms * 0.4),
+        onComplete: () => spark.destroy(),
+      });
+    }
+    await this.wait(ms);
+  }
+
+  private async raiseItem(at: Actor, ms: number) {
+    const herb = this.add.graphics().setPosition(at.x, at.y - 30);
+    herb.fillStyle(0x2f7d3d, 1);
+    herb.fillRect(-2, -2, 4, 16);
+    herb.fillStyle(0x6fdc7a, 1);
+    herb.fillEllipse(-8, -2, 14, 8);
+    herb.fillEllipse(8, -6, 14, 8);
+    herb.fillEllipse(0, -12, 8, 14);
+    await this.tween(herb, ms * 0.7, { y: at.y - 74, scale: 1.6, ease: 'Back.easeOut' });
+    await this.wait(ms * 0.3);
+    herb.destroy();
+  }
+
+  private burst(at: Actor, color: number, ms: number, sharp: boolean) {
+    for (let i = 0; i < 24; i++) {
+      const x = at.x + Phaser.Math.Between(-34, 34);
+      const y = at.y + Phaser.Math.Between(-36, 30);
+      // Damage rains shards down; support effects float up.
+      const bit = this.add.rectangle(x, y - (sharp ? 46 : 0), sharp ? 3 : 5, sharp ? 12 : 5, color).setAlpha(0);
+      this.tweens.add({
+        targets: bit,
+        y: sharp ? y : y - 44,
+        alpha: { from: 1, to: 0.1 },
+        delay: (i / 24) * ms * 0.5,
+        duration: Math.max(1, ms * 0.45),
+        onComplete: () => bit.destroy(),
+      });
+    }
+  }
+
+  private floatText(at: Actor, label: string, color: string, ms: number) {
+    const text = this.add
+      .text(at.x, Math.max(68, at.y - 52), label, {
+        fontFamily: 'monospace',
+        fontSize: '18px',
+        fontStyle: 'bold',
+        color,
+        stroke: '#0b1020',
+        strokeThickness: 4,
+      })
+      .setOrigin(0.5)
+      .setDepth(5);
+    void this.tween(text, ms, { y: text.y - 10, ease: 'Sine.easeOut' }).then(() => text.destroy());
+  }
+
+  private banner(label: string, ms: number) {
+    const box = this.drawRetroBox(90, 188, 300, 20, 0x7af0ff);
+    const text = this.add.text(240, 198, label, { fontFamily: 'monospace', fontSize: '10px', color: '#a8f8ff' }).setOrigin(0.5);
+    this.time.delayedCall(ms, () => {
+      box.destroy();
+      text.destroy();
+    });
+  }
+
+  private finish() {
+    if (this.finished) return;
+    this.finished = true;
+
+    if (this.failsafeTimer !== null) {
+      window.clearTimeout(this.failsafeTimer);
+      this.failsafeTimer = null;
+    }
+
+    const cb = this.onCompleteCb;
+    this.tweens.killAll();
+    this.time.removeAllEvents();
+    // Stop this overlay scene FIRST so it can never remain frozen on screen
+    this.scene.stop('BattleCutsceneScene');
+
+    window.setTimeout(() => {
+      try {
+        cb();
+      } catch {
+        // Ignore if parent scene was torn down by StrictMode/unmount
+      }
+    }, 16);
+  }
+
+  // ── Drawing ──────────────────────────────────────────────────────────────
+
+  private drawBackground() {
+    const W = 480;
+    // Stepped 16-bit twilight sky & layered mountains
+    const bg = this.add.graphics();
+    // Solid backdrop so the battle map never shows through.
+    bg.fillStyle(0x364d7a, 1);
+    bg.fillRect(0, 0, W, 270);
+    const skyBands = [0x1a2961, 0x253c82, 0x3556a6, 0x4d7ac7, 0x7aa4e0, 0xb8cff0];
+    skyBands.forEach((c, i) => {
+      bg.fillStyle(c, 1);
+      bg.fillRect(0, i * 20, W, 22);
+    });
+
+    for (let x = 0; x < W; x += 4) {
+      const mh = Math.floor(34 + Math.sin(x * 0.03) * 14 + Math.cos(x * 0.075) * 10);
+      bg.fillStyle(0x364d7a, 1);
+      bg.fillRect(x, 108 - mh, 4, mh);
+      if (mh > 46) {
+        bg.fillStyle(0xcfdcf2, 1);
+        bg.fillRect(x, 108 - mh, 4, 7);
+      }
+    }
+
+    const quad = (color: number, pts: [number, number][]) => {
+      bg.fillStyle(color, 1);
+      bg.fillPoints(pts.map(([x, y]) => new Phaser.Math.Vector2(x, y)), true);
+    };
+    // Sloped stone bridge parapet & diagonal battlefield plane
+    quad(0x667185, [[0, 114], [W, 138], [W, 158], [0, 132]]);
+    quad(0x366e3f, [[0, 132], [W, 158], [W, 270], [0, 270]]);
+    quad(0x8f6c47, [[10, 134], [215, 140], [W, 200], [210, 220]]);
+  }
+
+  private createStatusBox(x: number, nameColor: string, barColor: number): StatusBox {
+    const frame = this.drawRetroBox(x, 8, 174, 38);
+    const name = this.add.text(x + 8, 14, '', { fontFamily: 'monospace', fontSize: '10px', color: nameColor });
+    const bar = this.add.graphics();
+    const hpText = this.add.text(x + 166, 26, '', { fontFamily: 'monospace', fontSize: '10px', color: '#ffffff' }).setOrigin(1, 0);
+    const state = { hp: 0, max: 1 };
+    const paint = () => {
+      bar.clear();
+      bar.fillStyle(0x08122b, 1);
+      bar.fillRect(x + 8, 29, 100, 7);
+      bar.fillStyle(barColor, 1);
+      bar.fillRect(x + 9, 30, Math.round(Phaser.Math.Clamp(state.hp / state.max, 0, 1) * 98), 5);
+      hpText.setText(`${Math.round(state.hp)}/${state.max}`);
+    };
+    const parts = [frame, name, bar, hpText];
+    parts.forEach((o) => o.setVisible(false));
+    return {
+      show: (unit, hp) => {
+        parts.forEach((o) => o.setVisible(Boolean(unit)));
+        if (!unit) return;
+        name.setText(`${unit.name}  LV.${unit.level}`);
+        state.hp = hp ?? unit.hp;
+        state.max = unit.maxHp;
+        paint();
+      },
+      setHp: (hp, ms) => {
+        this.tweens.add({ targets: state, hp, duration: Math.max(1, ms), onUpdate: paint, onComplete: paint });
+      },
+    };
+  }
+
+  private drawRetroBox(x: number, y: number, w: number, h: number, border = 0xe8f1ff, inner = 0x162d6b) {
+    const g = this.add.graphics();
+    g.fillStyle(0x05091a, 0.72);
+    g.fillRect(x + 2, y + 2, w, h);
+    g.fillStyle(0x070e26, 1);
+    g.fillRect(x, y, w, h);
+    g.fillStyle(border, 1);
+    g.fillRect(x + 1, y + 1, w - 2, h - 2);
+    g.fillStyle(inner, 1);
+    g.fillRect(x + 3, y + 3, w - 6, h - 6);
+    return g;
+  }
+
+  private createActor(unit: CutsceneUnit, isPlayer: boolean): Actor {
+    const spot = isPlayer ? HERO_SPOT : ENEMY_SPOT;
+    const shadow = this.add.ellipse(0, 0, unit.look.mounted ? 104 : 72, 14, 0x05091a, 0.4);
+    const figure = new BattleFigure(this, unit.look, unit.weapon, isPlayer, spot.x, spot.y);
+    figure.body.setScale(spot.scale);
+    const actor: Actor = { figure, body: figure.body, shadow, lift: 0, ...spot };
+    this.actors.push(actor);
+    return actor;
+  }
+}

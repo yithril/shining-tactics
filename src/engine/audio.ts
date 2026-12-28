@@ -1,0 +1,431 @@
+import { Howl, Howler } from 'howler';
+import { resolveAssetUrl } from './publish';
+import type { AudioTrack, BattleMusicMode } from '../schemas/gameSchemas';
+
+/**
+ * Pure battle music selector.
+ * Priority: Per-map bgmTrackId override > Boss override > Battle pool rule.
+ */
+export function selectBattleTrack(
+  tracks: readonly AudioTrack[],
+  opts: {
+    mapBgmTrackId?: string;
+    hasBoss: boolean;
+    battleIndex: number;
+    mode: BattleMusicMode;
+    rng?: () => number;
+  },
+): AudioTrack | null {
+  if (opts.mapBgmTrackId) {
+    const explicit = tracks.find((t) => t.id === opts.mapBgmTrackId);
+    if (explicit) return explicit;
+  }
+
+  if (opts.mode === 'boss_override' && opts.hasBoss) {
+    const boss = tracks.find((t) => t.role === 'battle_boss');
+    if (boss) return boss;
+  }
+
+  const pool = tracks.filter((t) => t.role === 'battle_default' || t.role === 'battle_variant');
+  if (pool.length === 0) return null;
+
+  if (opts.mode === 'single') {
+    return pool.find((t) => t.role === 'battle_default') ?? pool[0];
+  }
+
+  if (opts.mode === 'rotate') {
+    return pool[Math.abs(opts.battleIndex) % pool.length];
+  }
+
+  // 'random' or non-boss 'boss_override': weighted random pick
+  const totalWeight = pool.reduce((sum, t) => sum + Math.max(1, t.weight), 0);
+  const roll = (opts.rng ?? Math.random)() * totalWeight;
+  let acc = 0;
+  for (const t of pool) {
+    acc += Math.max(1, t.weight);
+    if (roll < acc) return t;
+  }
+  return pool[pool.length - 1];
+}
+
+export type SfxKind =
+  | 'ui_move'
+  | 'ui_confirm'
+  | 'cursor_lock'
+  | 'recruit_fanfare'
+  | 'promote_fanfare'
+  | 'coin'
+  | 'forge_clang'
+  | 'crate_push'
+  | 'switch_click'
+  | 'portal'
+  | 'ui_cancel'
+  | 'ui_error'
+  | 'step'
+  | 'windup'
+  | 'swing'
+  | 'hit'
+  | 'crit'
+  | 'miss'
+  | 'guard'
+  | 'ko'
+  | 'cast'
+  | 'ice'
+  | 'fire'
+  | 'earth'
+  | 'holy'
+  | 'lightning'
+  | 'item'
+  | 'victory'
+  | 'defeat';
+
+export interface BgmTrackConfig {
+  src: string;
+  loopStartMs: number;
+  loopEndMs: number;
+  volume?: number;
+}
+
+/**
+ * Wraps Howler for seamless loopStart/loopEnd BGM playback and SFX hooks.
+ * Falls back to lightweight WebAudio retro tones until final Suno/CC0 files drop in.
+ */
+export class GameAudioManager {
+  private bgmRegistry = new Map<string, Howl>();
+  private sfxRegistry = new Map<string, Howl>();
+  private activeBgmId: string | null = null;
+  private activeBgmHowl: Howl | null = null;
+  private activeTrackId: string | null = null;
+  private activeTrackName: string | null = null;
+  private overlayHowl: Howl | null = null;
+  private muted = false;
+
+  private createTrackHowl(track: AudioTrack, volume: number): Howl {
+    const src = resolveAssetUrl(track.file);
+    if (track.loopEndMs > track.loopStartMs) {
+      const durationMs = Math.max(250, track.loopEndMs - track.loopStartMs);
+      return new Howl({
+        src: [src],
+        volume,
+        sprite: {
+          loop: [track.loopStartMs, durationMs, true],
+        },
+      });
+    }
+
+    const startSec = track.loopStartMs > 0 ? track.loopStartMs / 1000 : 0;
+    let needsStartSeek = startSec > 0;
+    const howl = new Howl({
+      src: [src],
+      volume,
+      loop: startSec === 0,
+      onplay: () => {
+        if (needsStartSeek) {
+          needsStartSeek = false;
+          howl.seek(startSec);
+        }
+      },
+      onend: () => {
+        if (startSec > 0) {
+          howl.seek(startSec);
+          howl.play();
+        }
+      },
+    });
+    return howl;
+  }
+
+  playTrack(track: AudioTrack | null, isOverlay = false): void {
+    if (typeof window === 'undefined') return;
+    if (!track) {
+      if (isOverlay) this.stopOverlayBgm();
+      else this.stopBgm();
+      return;
+    }
+
+    const usesSprite = track.loopEndMs > track.loopStartMs;
+
+    if (isOverlay) {
+      if (this.activeBgmHowl?.playing()) {
+        this.activeBgmHowl.pause();
+      }
+      if (this.overlayHowl) {
+        this.overlayHowl.stop();
+        this.overlayHowl.unload();
+        this.overlayHowl = null;
+      }
+      const overlay = this.createTrackHowl(track, 0.56);
+      this.overlayHowl = overlay;
+      overlay.play(usesSprite ? 'loop' : undefined);
+      return;
+    }
+
+    if (this.activeTrackId === track.id && this.activeBgmHowl) {
+      if (this.overlayHowl) {
+        this.overlayHowl.stop();
+        this.overlayHowl.unload();
+        this.overlayHowl = null;
+      }
+      if (!this.activeBgmHowl.playing()) {
+        this.activeBgmHowl.play();
+      }
+      return;
+    }
+
+    this.stopBgm();
+    const howl = this.createTrackHowl(track, 0.48);
+    this.activeBgmHowl = howl;
+    this.activeTrackId = track.id;
+    this.activeTrackName = track.name;
+    howl.play(usesSprite ? 'loop' : undefined);
+  }
+
+  stopOverlayBgm(): void {
+    if (!this.overlayHowl) return;
+    this.overlayHowl.stop();
+    this.overlayHowl.unload();
+    this.overlayHowl = null;
+    if (this.activeBgmHowl && !this.activeBgmHowl.playing()) {
+      this.activeBgmHowl.play();
+    }
+  }
+
+  getActiveTrackName(): string | null {
+    return this.activeTrackName;
+  }
+
+  registerBgm(id: string, cfg: BgmTrackConfig): void {
+    const durationMs = Math.max(250, cfg.loopEndMs - cfg.loopStartMs);
+    const howl = new Howl({
+      src: [cfg.src],
+      volume: cfg.volume ?? 0.5,
+      sprite: {
+        loop: [cfg.loopStartMs, durationMs, true],
+      },
+    });
+    this.bgmRegistry.set(id, howl);
+  }
+
+  playBgm(id: string): void {
+    if (this.activeBgmId === id) return;
+    this.stopBgm();
+    const track = this.bgmRegistry.get(id);
+    if (!track) return;
+    track.play('loop');
+    this.activeBgmId = id;
+  }
+
+  stopBgm(): void {
+    if (this.overlayHowl) {
+      this.overlayHowl.stop();
+      this.overlayHowl.unload();
+      this.overlayHowl = null;
+    }
+    if (this.activeBgmHowl) {
+      this.activeBgmHowl.stop();
+      this.activeBgmHowl.unload();
+      this.activeBgmHowl = null;
+      this.activeTrackId = null;
+      this.activeTrackName = null;
+    }
+    if (!this.activeBgmId) return;
+    this.bgmRegistry.get(this.activeBgmId)?.stop();
+    this.activeBgmId = null;
+  }
+
+  registerSfx(kind: SfxKind, src: string, volume = 0.65): void {
+    this.sfxRegistry.set(kind, new Howl({ src: [src], volume }));
+  }
+
+  setMuted(muted: boolean): void {
+    this.muted = muted;
+    Howler.mute(muted);
+  }
+
+  isMuted(): boolean {
+    return this.muted;
+  }
+
+  playSfx(kind: SfxKind): void {
+    if (this.muted || typeof window === 'undefined') return;
+    const registered = this.sfxRegistry.get(kind);
+    if (registered) {
+      registered.play();
+      return;
+    }
+    this.playRetroTone(kind);
+  }
+
+  private playRetroTone(kind: SfxKind): void {
+    // Reading the volume makes Howler create its audio context if no track has been loaded yet.
+    Howler.volume();
+    const ctx = Howler.ctx as AudioContext | null | undefined;
+    if (!ctx) return;
+    if (ctx.state === 'suspended') {
+      void ctx.resume().catch(() => undefined);
+    }
+
+    const now = ctx.currentTime;
+    const schedule = (
+      freq: number,
+      startOffset: number,
+      dur: number,
+      type: OscillatorType = 'square',
+      gainVal = 0.055,
+    ) => {
+      try {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now + startOffset);
+        gain.gain.setValueAtTime(gainVal, now + startOffset);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + startOffset);
+        osc.stop(now + startOffset + dur);
+      } catch {
+        // Ignore audio context edge errors in headless/restricted browsers
+      }
+    };
+
+    /** A burst of filtered noise; the filter sweeps from `from` to `to` Hz. */
+    const noise = (startOffset: number, dur: number, from: number, to: number, gainVal = 0.12) => {
+      try {
+        const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * dur), ctx.sampleRate);
+        const samples = buffer.getChannelData(0);
+        for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+        const src = ctx.createBufferSource();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+        src.buffer = buffer;
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(from, now + startOffset);
+        filter.frequency.exponentialRampToValueAtTime(to, now + startOffset + dur);
+        gain.gain.setValueAtTime(gainVal, now + startOffset);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + dur);
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        src.start(now + startOffset);
+      } catch {
+        // Ignore audio context edge errors in headless/restricted browsers
+      }
+    };
+    const notes = (freqs: number[], gap: number, dur: number, type: OscillatorType = 'square', gainVal = 0.05) =>
+      freqs.forEach((f, i) => schedule(f, i * gap, dur, type, gainVal));
+
+    switch (kind) {
+      case 'ui_cancel':
+        notes([440, 300], 0.05, 0.06, 'square', 0.035);
+        break;
+      case 'ui_error':
+        notes([180, 150], 0.09, 0.09, 'sawtooth', 0.05);
+        break;
+      case 'step':
+        noise(0, 0.05, 700, 250, 0.07);
+        break;
+      case 'windup':
+        notes([196, 247, 294], 0.06, 0.09, 'triangle', 0.05);
+        break;
+      case 'swing':
+        noise(0, 0.18, 600, 3200, 0.14);
+        break;
+      case 'hit':
+        noise(0, 0.12, 1800, 200, 0.22);
+        schedule(110, 0, 0.14, 'triangle', 0.12);
+        break;
+      case 'crit':
+        noise(0, 0.22, 3000, 150, 0.28);
+        schedule(82, 0, 0.3, 'triangle', 0.14);
+        notes([1568, 2093], 0.05, 0.12, 'square', 0.045);
+        break;
+      case 'miss':
+        noise(0, 0.22, 2600, 900, 0.07);
+        break;
+      case 'guard':
+        notes([1760, 1320], 0.03, 0.16, 'square', 0.045);
+        break;
+      case 'ko':
+        notes([392, 311, 247, 165], 0.09, 0.16, 'square', 0.05);
+        break;
+      case 'cast':
+        notes([330, 440, 554, 659, 880], 0.08, 0.14, 'triangle', 0.05);
+        break;
+      case 'ice':
+        notes([2093, 1568, 2637, 1760], 0.05, 0.18, 'triangle', 0.05);
+        noise(0.05, 0.3, 5000, 2500, 0.05);
+        break;
+      case 'fire':
+        noise(0, 0.5, 300, 1400, 0.2);
+        break;
+      case 'earth':
+        noise(0, 0.45, 250, 60, 0.3);
+        schedule(65, 0, 0.45, 'triangle', 0.14);
+        break;
+      case 'holy':
+        notes([523, 659, 784, 1047], 0.07, 0.3, 'triangle', 0.055);
+        break;
+      case 'lightning':
+        noise(0, 0.08, 4000, 4000, 0.25);
+        noise(0.1, 0.25, 3000, 200, 0.2);
+        break;
+      case 'item':
+        notes([659, 880, 1175], 0.07, 0.1, 'square', 0.04);
+        break;
+      case 'victory':
+        notes([523, 523, 523, 698, 880, 1047], 0.13, 0.22, 'square', 0.055);
+        break;
+      case 'defeat':
+        notes([392, 370, 349, 262], 0.22, 0.36, 'triangle', 0.07);
+        break;
+      case 'recruit_fanfare':
+        // Classic bright Shining Force join arpeggio
+        schedule(523.25, 0.0, 0.11, 'square', 0.06);
+        schedule(659.25, 0.09, 0.11, 'square', 0.06);
+        schedule(783.99, 0.18, 0.12, 'square', 0.065);
+        schedule(1046.5, 0.28, 0.34, 'triangle', 0.08);
+        break;
+      case 'promote_fanfare':
+        schedule(392.0, 0.0, 0.1, 'square', 0.06);
+        schedule(493.88, 0.09, 0.1, 'square', 0.06);
+        schedule(587.33, 0.18, 0.1, 'square', 0.06);
+        schedule(783.99, 0.27, 0.12, 'square', 0.065);
+        schedule(987.77, 0.38, 0.4, 'triangle', 0.08);
+        break;
+      case 'coin':
+        schedule(987.77, 0.0, 0.07, 'square', 0.05);
+        schedule(1318.5, 0.06, 0.14, 'square', 0.05);
+        break;
+      case 'forge_clang':
+        schedule(880, 0.0, 0.09, 'sawtooth', 0.07);
+        schedule(440, 0.03, 0.18, 'triangle', 0.07);
+        schedule(1174.66, 0.08, 0.2, 'square', 0.045);
+        break;
+      case 'crate_push':
+        schedule(130, 0.0, 0.09, 'triangle', 0.08);
+        break;
+      case 'switch_click':
+        schedule(660, 0.0, 0.06, 'square', 0.05);
+        schedule(880, 0.05, 0.09, 'square', 0.05);
+        break;
+      case 'portal':
+        schedule(330, 0.0, 0.08, 'triangle', 0.055);
+        schedule(494, 0.06, 0.12, 'triangle', 0.055);
+        break;
+      case 'ui_move':
+        schedule(520, 0.0, 0.04, 'square', 0.03);
+        break;
+      case 'cursor_lock':
+        // The square landing on whoever's turn it is.
+        schedule(988, 0.0, 0.04, 'square', 0.04);
+        schedule(1480, 0.045, 0.09, 'square', 0.045);
+        break;
+      case 'ui_confirm':
+        schedule(740, 0.0, 0.06, 'square', 0.04);
+        break;
+    }
+  }
+}
+
+export const audioManager = new GameAudioManager();

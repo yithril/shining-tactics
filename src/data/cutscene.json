@@ -1,0 +1,26 @@
+{
+  "attack": {
+    "introMs": 500,
+    "windupMs": 500,
+    "strikeMs": 320,
+    "impactMs": 700,
+    "recoverMs": 450,
+    "holdMs": 900
+  },
+  "spell": {
+    "introMs": 400,
+    "windupMs": 800,
+    "strikeMs": 500,
+    "impactMs": 900,
+    "recoverMs": 250,
+    "holdMs": 800
+  },
+  "item": {
+    "introMs": 350,
+    "windupMs": 500,
+    "strikeMs": 400,
+    "impactMs": 800,
+    "recoverMs": 200,
+    "holdMs": 700
+  }
+}

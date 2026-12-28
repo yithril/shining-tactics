@@ -1,0 +1,135 @@
+import type { GameStyle } from '../schemas/gameSchemas';
+import { ART_KINDS, buildArtRequest, buildPrompt, styleWords } from './artStyle';
+import { BATTLE_SIZE, MAP_SIZE, type AttackMotion } from './looks';
+
+/** The pictures one character needs, in the order they are made. */
+export type HeroSlot = 'face' | 'front' | 'back' | 'map' | 'battle' | Exclude<AttackMotion, 'swing'>;
+export const BODY_SIZE = 128;
+
+export interface PictureRequest {
+  path: string;
+  body: Record<string, unknown>;
+}
+
+const png = (base64: string) => ({ type: 'base64', base64, format: 'png' });
+const sized = (base64: string, size: number) => ({ image: png(base64), width: size, height: size });
+const reference = (p: SizedPicture, usage_description: string) => ({ image: png(p.base64), size: { width: p.w, height: p.h }, usage_description });
+/** Weapons are drawn by the game, so no picture may have one of its own. Always added, never typed. */
+const UNARMED = 'Completely unarmed: empty hands, no sword, no weapon, no scabbard, no quiver, no shield, nothing carried on the back. No magic, no smoke, no effects.';
+const SAME = 'Keep the species, head, ears, hair, face, clothes, colours and any tail or wings exactly the same in every square.';
+const BACK_OF_HEAD = 'From behind, the head shows only the smooth, solid back of the hair, fur or helmet. No eyes, nose, mouth or other part of a face.';
+const POSE_ONLY = 'Use only as an example of pose and framing: how close the head and shoulders are, where the picture cuts them off, and which way they turn. This is a different person. Do not copy the face, hair, clothes, colours or anything they wear.';
+const colours = (style: GameStyle) => ({ colors: [...style.palette] });
+
+export interface SizedPicture { base64: string; w: number; h: number }
+
+/**
+ * The portrait comes from words. Everything after it comes from pictures.
+ * With an example, its pose and framing are copied but not the person in it, and four come back at once.
+ */
+export function faceRequest(style: GameStyle, words: string, pictures: { master?: SizedPicture; palette: string; example?: SizedPicture }, seed?: number): PictureRequest {
+  const { example, master } = pictures;
+  if (example) {
+    const { w, h } = ART_KINDS.portraits;
+    return {
+      path: '/v2/generate-image-v2',
+      body: {
+        description: buildPrompt(style, 'portraits', words),
+        image_size: { width: w, height: h },
+        no_background: false,
+        reference_images: [{ image: png(example.base64), size: { width: example.w, height: example.h }, usage_description: POSE_ONLY }],
+        ...(master ? { style_image: { image: png(master.base64), size: { width: master.w, height: master.h } }, style_options: { color_palette: false } } : {}),
+        target_palette: colours(style),
+        ...(seed === undefined ? {} : { seed }),
+      },
+    };
+  }
+  const { path, body } = buildArtRequest(style, 'portraits', words, { master: master?.base64, palette: pictures.palette }, seed);
+  return { path, body };
+}
+
+/** A new picture made from pictures. Up to 170 pixels wide, four come back to choose from. */
+const fromPictures = (style: GameStyle, description: string, size: number, reference_images: unknown[], seed?: number): PictureRequest => ({
+  path: '/v2/generate-image-v2',
+  body: {
+    // No words about faces or hair here: those come from the pictures, and words would pull away from them.
+    description: `${description} ${styleWords(style, 'scenes')}`,
+    image_size: { width: size, height: size },
+    no_background: true,
+    reference_images,
+    target_palette: colours(style),
+    ...(seed === undefined ? {} : { seed }),
+  },
+});
+
+export const frontRequest = (style: GameStyle, face: SizedPicture, seed?: number): PictureRequest =>
+  fromPictures(
+    style,
+    `Full body picture of this exact character for a character sheet, standing straight and facing directly at the viewer. Perfectly front-on: face, chest, hips and feet all point at the viewer, both eyes, both ears and both shoulders evenly visible, not turned to either side. Arms relaxed a little away from the body. ${UNARMED} The whole body from head to feet is in the picture.`,
+    BODY_SIZE,
+    [reference(face, 'Who the character is: copy the face, hair, clothes and colours exactly. This picture is turned to the side, but draw them facing straight forward. Leave out any weapon.')],
+    seed,
+  );
+
+export const backRequest = (style: GameStyle, front: SizedPicture, seed?: number): PictureRequest =>
+  fromPictures(
+    style,
+    `Rear view of this exact character, standing straight, facing directly away from the viewer, not turned to either side. ${BACK_OF_HEAD} ${UNARMED} The whole body from head to feet is in the picture, the same size as in the reference.`,
+    BODY_SIZE,
+    [reference(front, 'The character seen from the front. Same person, clothes, colours, proportions and size, now facing away from the viewer. Leave out any weapon.')],
+    seed,
+  );
+
+/** One small change to a picture that is nearly right. */
+export const changeRequest = (image: string, change: string): PictureRequest => ({
+  path: '/v2/edit-image-pixen',
+  body: { image: png(image), description: change.trim(), no_background: true },
+});
+
+/** How many finished pictures can be changed in one request: fewer when they are bigger. */
+export const perRequest = (size: number) => (size <= 64 ? 16 : size <= 80 ? 9 : size <= 128 ? 4 : 1);
+
+const split = <T,>(list: readonly T[], n: number): T[][] => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => list.slice(i * n, i * n + n));
+
+const GUIDE_ONLY = 'Only the layout: the pose, place and size of each figure, hands and feet included. Do not copy how these simple figures look.';
+
+/** All nine walking pictures as one sheet, so they are drawn together and match. */
+export const mapRequest = (style: GameStyle, front: SizedPicture, back: SizedPicture, guide: SizedPicture, seed?: number): PictureRequest =>
+  fromPictures(
+    style,
+    `Sprite sheet of this exact character as a small map character with a big head and short body, 3 columns and 3 rows, one figure in each ${MAP_SIZE} by ${MAP_SIZE} square. Top row: facing the viewer. Middle row: side view, all three facing the right edge. Bottom row: seen from behind, walking away. ${BACK_OF_HEAD.replace('From behind', 'In the bottom row')} In each row: left foot raised, standing still, right foot raised. Same size and same height in every square. ${SAME} ${UNARMED}`,
+    guide.w,
+    [reference(front, 'The character from the front. Copy exactly who this is.'), reference(back, 'The same character from behind.'), reference(guide, GUIDE_ONLY)],
+    seed,
+  );
+
+/**
+ * A square sheet of battle poses. Everyone is asked for facing right, because PixelLab is reliable that way round;
+ * heroes are flipped afterwards. Heroes are seen from behind, enemies from the front.
+ */
+export function battleRequest(style: GameStyle, hero: boolean, pictures: { front: SizedPicture; back: SizedPicture; guide: SizedPicture }, says: readonly string[], castWords = '', seed?: number): PictureRequest {
+  const { front, back, guide } = pictures;
+  const cols = guide.w / BATTLE_SIZE;
+  const spare = cols * cols - says.length;
+  const poses = says.map((s, i) => `${i + 1}) ${s}`).join('; ');
+  return fromPictures(
+    style,
+    `Sprite sheet of this exact character, ${cols} columns and ${cols} rows, one figure in each ${BATTLE_SIZE} by ${BATTLE_SIZE} square, the same size in every square. Every figure stays inside its own square with a clear empty gap around it; no hand, foot or tail reaches another square. ${hero ? 'Always seen from behind at an angle, back toward the viewer, facing toward the right side.' : 'Always seen from the front at an angle, face visible, facing toward the right side.'} Poses from left to right, top to bottom: ${poses}.${spare ? ` The last ${spare} squares are empty.` : ''}${castWords.trim() ? ` In pictures 7 to 9 they are casting, in their own way: ${castWords.trim()}.` : ''} ${SAME} ${UNARMED}`,
+    guide.w,
+    [reference(hero ? back : front, 'The character. Copy exactly who this is.'), reference(hero ? front : back, 'The same character from the other side.'), reference(guide, GUIDE_ONLY)],
+    seed,
+  );
+}
+
+/** The same change on finished pictures, keeping every pose. */
+export const extraRequests = (frames: readonly string[], size: number, extra: string): PictureRequest[] =>
+  split(frames, perRequest(size)).map((chunk) => ({
+    path: '/v2/edit-images-v2',
+    body: {
+      method: 'edit_with_text',
+      edit_images: chunk.map((g) => sized(g, size)),
+      image_size: { width: size, height: size },
+      description: `${extra.trim()}. Change nothing else.`,
+      no_background: true,
+    },
+  }));

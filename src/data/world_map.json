@@ -1,0 +1,72 @@
+{
+  "id": "overworld_valeria",
+  "name": "Valeria Overworld",
+  "cols": 15,
+  "rows": 9,
+  "tileSize": 32,
+  "rowsData": [
+    "WWWWWWWWWWWWWWW",
+    "WWGGGGMMMMGGGWW",
+    "WGGGGMMGGGGGGGW",
+    "WGGGGRRRGGGMMGW",
+    "WGGGGRGGGBBRRGW",
+    "WGGGRRRGGGGGRGW",
+    "WGGGGGGGGGGGRGW",
+    "WWGGGGGGGGGGGRW",
+    "WWWWWWWWWWWWWWW"
+  ],
+  "portals": [
+    {
+      "id": "portal_oakhaven",
+      "label": "Oakhaven Town",
+      "col": 3,
+      "row": 5,
+      "targetMapId": "oakhaven_town",
+      "targetCol": 7,
+      "targetRow": 7,
+      "fastTravelEnabled": true
+    },
+    {
+      "id": "portal_hq",
+      "label": "Oakhaven HQ",
+      "col": 5,
+      "row": 3,
+      "targetMapId": "oakhaven_hq",
+      "targetCol": 7,
+      "targetRow": 7,
+      "fastTravelEnabled": true
+    },
+    {
+      "id": "portal_bridge",
+      "label": "Ch.1 Frozen Bridge",
+      "col": 11,
+      "row": 4,
+      "targetMapId": "ch1_frozen_bridge",
+      "targetCol": 2,
+      "targetRow": 3,
+      "fastTravelEnabled": true
+    },
+    {
+      "id": "portal_sunspire",
+      "label": "Sunspire Citadel",
+      "col": 12,
+      "row": 7,
+      "targetMapId": "sunspire_citadel",
+      "targetCol": 7,
+      "targetRow": 7,
+      "fastTravelEnabled": true,
+      "unlockFlag": "ch1_cleared"
+    },
+    {
+      "id": "portal_cove",
+      "label": "Mermaid Cove",
+      "col": 12,
+      "row": 6,
+      "targetMapId": "mermaid_cove",
+      "targetCol": 7,
+      "targetRow": 7,
+      "fastTravelEnabled": true,
+      "unlockFlag": "ch1_cleared"
+    }
+  ]
+}
