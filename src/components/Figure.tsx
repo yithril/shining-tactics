@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { cutBehind } from '../engine/portraitCut';
 import { FIST } from '../engine/grip';
 import { BATTLE_COLS, BATTLE_SIZE, IDLE_MS, MAP_SIZE, motionOf, POSES, recolor, stepShifts, walkFrame, walkSheet, type Facing, type Look, type Pose, type Weapon } from '../engine/looks';
 import { resolveAssetUrl } from '../engine/publish';
@@ -67,18 +68,45 @@ export async function pixelsOf(assets: Assets, id: string, look?: Look): Promise
   return s && canvas(s.width, s.height, (g) => g.drawImage(s, 0, 0));
 }
 
+interface Cut { src: string; painted: boolean }
+const cuts = new WeakMap<Sheet, Cut>();
+/** Big enough for every place a portrait is shown. */
+const PORTRAIT = 640;
+
+/** A portrait without the flat colour it was painted on. The file itself stays as it is. */
+function cutPortrait(s: Sheet): Cut {
+  const old = cuts.get(s);
+  if (old) return old;
+  // Small ones are pixel art, which must keep its exact pixels.
+  const painted = Math.max(s.width, s.height) > 256;
+  const by = painted ? Math.min(1, PORTRAIT / Math.max(s.width, s.height)) : 1;
+  const [w, h] = [Math.round(s.width * by), Math.round(s.height * by)];
+  const c = canvas(w, h, (g) => {
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(s, 0, 0, w, h);
+    const px = g.getImageData(0, 0, w, h);
+    const cut = cutBehind(px.data, w, h, painted);
+    if (!cut) return;
+    px.data.set(cut);
+    g.putImageData(px, 0, 0);
+  });
+  const done = { src: c.toDataURL(), painted };
+  cuts.set(s, done);
+  return done;
+}
+
 /** Someone's face when they talk. */
-export function FacePicture({ look, assets, alt = '' }: { look: Look; assets: Assets; alt?: string }) {
-  const [src, setSrc] = useState<string | null>(null);
+export function FacePicture({ look, assets, alt = '' }: { look: Pick<Look, 'portraitAssetId'> & Partial<Look>; assets: Assets; alt?: string }) {
+  const [face, setFace] = useState<Cut | null>(null);
   const key = JSON.stringify(look);
   useEffect(() => {
     let gone = false;
     const own = JSON.parse(key) as Look;
-    setSrc(null);
-    void picture(assets, own.portraitAssetId, own)?.then((s) => !gone && setSrc(s instanceof HTMLCanvasElement ? s.toDataURL() : s.src)).catch(() => undefined);
+    setFace(null);
+    void picture(assets, own.portraitAssetId, own)?.then((s) => !gone && setFace(cutPortrait(s))).catch(() => undefined);
     return () => { gone = true; };
   }, [key, assets]);
-  return src ? <img className="wb-pixel" src={src} alt={alt} /> : null;
+  return face ? <img className={face.painted ? undefined : 'wb-pixel'} src={face.src} alt={alt} /> : null;
 }
 
 /** A character as they look on a map, stepping in place. */

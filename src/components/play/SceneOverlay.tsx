@@ -44,15 +44,14 @@ export function TalkBox({ name, text, picture, shown = text.length }: { name: st
 /** Someone's portrait, or how they look on the map when they have no portrait. */
 export function TalkPicture({ data, assets, who, roster }: { data: Pick<GameSession['data'], 'campaign' | 'characters' | 'townMaps'>; assets: readonly AssetManifestEntry[]; who: string; roster?: GameSession['roster'] }) {
   if (who === 'storyteller') {
-    const file = assets.find((a) => a.id === data.campaign.storyteller.portraitAssetId)?.file;
-    return file ? <img className="wb-pixel" src={resolveAssetUrl(file)} alt="" /> : null;
+    const { portraitAssetId } = data.campaign.storyteller;
+    return portraitAssetId ? <FacePicture look={{ portraitAssetId }} assets={assets} /> : null;
   }
   const c = data.characters.find((x) => x.id === who);
   const look = c ? lookOf(c, roster && getMemberPromotion(roster, who)) : undefined;
   if (look?.portraitAssetId) return <FacePicture look={look} assets={assets} />;
   const thing = data.townMaps.flatMap((t) => t.things).map((t) => dressed(t, data.characters)).find((t) => t.id === who);
-  const file = assets.find((a) => a.id === thing?.portraitAssetId)?.file;
-  if (file) return <img className="wb-pixel" src={resolveAssetUrl(file)} alt="" />;
+  if (thing && assets.some((a) => a.id === thing.portraitAssetId)) return <FacePicture look={{ portraitAssetId: thing.portraitAssetId }} assets={assets} />;
   const map = look ?? (thing?.assetId ? { palette: BLANK, mood: 'hero' as const, mounted: false, assetId: thing.assetId } : undefined);
   return map?.assetId ? <MapPicture look={map} assets={assets} size={96} /> : null;
 }

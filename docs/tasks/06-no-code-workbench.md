@@ -138,4 +138,4 @@ Until a picture is made, the game uses simple stand-in drawings in the same pose
 - [x] Copy a villager, or start from a ready-made one
 - [x] Battle difficulty check at a chosen hero level
 - [x] Classes and items as easy to make as in RPG Maker
-- [ ] Cut the green out from behind the portraits
+- [x] Cut the green out from behind the portraits
