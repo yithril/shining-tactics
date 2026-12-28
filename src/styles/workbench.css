@@ -67,6 +67,8 @@
 .tiles button:hover { border-color: var(--border-strong); }
 .tiles button[aria-pressed='true'] { border-color: var(--gold); }
 .tiles img { width: 100%; height: 100%; display: block; }
+.after-row { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 10px; align-items: start; }
+.after-row textarea { min-height: 58px; }
 .set-pick { display: flex; align-items: flex-end; gap: 6px; }
 .set-pick > :first-child { flex: 1; min-width: 0; }
 .tiles.big { grid-template-columns: repeat(auto-fill, 112px); }

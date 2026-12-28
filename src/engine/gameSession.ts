@@ -1,5 +1,6 @@
 import type { BattleMap, ItemDef, SceneStep, StoryLink, TownMapDef } from '../schemas/gameSchemas';
 import type { GameData } from '../data';
+import { sendsAway } from './storyCheck';
 import { audioManager } from './audio';
 import { BattleEngine } from './battleEngine';
 import { addItem, createInitialEconomyState, giveStartingGear, type EconomyState } from './economy';
@@ -282,6 +283,17 @@ export class GameSession {
     return this.stops.findIndex((s) => s.id === this.story.stopId);
   }
 
+  /** Where winning a battle sent the player, kept while the story shows a scene. */
+  private landing: { mapId: string; at?: Square } | null = null;
+
+  /** Goes to a scene in the story. If the battle before it sent the player somewhere, they come back there afterwards. */
+  private showScene(index: number) {
+    const here = this.town ?? (this.view === 'hq' ? this.hall : null);
+    const at = here ? { col: here.playerCol, row: here.playerRow } : this.view === 'world' ? this.worldStart : undefined;
+    this.landing = sendsAway(this.data.storyLinks, this.stops[this.stopIndex()]) && this.mapId ? { mapId: this.mapId, at } : null;
+    this.goToStop(index);
+  }
+
   private goToStop(index: number) {
     const stop = this.stops[index];
     if (!stop) {
@@ -312,11 +324,22 @@ export class GameSession {
     this.battle = null;
     this.visit += 1;
     this.play(this.find({ when: 'stop', mapId: '', target: stop.id }), () => {
-      if (!this.moved) this.goToStop(index + 1);
+      if (this.moved) {
+        this.landing = null;
+        return;
+      }
+      const next = this.stops[index + 1];
+      const land = this.landing;
+      // A battle that sent the player somewhere still does, once the scenes after it are over.
+      if (land && next && !((next.kind === 'cutscene' || next.kind === 'ending') && isOpen(next.unlockFlag, this.story.flags))) {
+        this.landing = null;
+        if (this.goTo(land.mapId, land.at)) this.settle();
+      } else this.goToStop(index + 1);
     });
   }
 
   private finish() {
+    this.landing = null;
     this.view = 'stage';
     this.mapId = '';
     this.town = null;
@@ -348,7 +371,7 @@ export class GameSession {
     }
     if (this.view === 'town' || this.view === 'hq') {
       const ready = this.sceneIsReady();
-      if (ready !== null) this.goToStop(ready);
+      if (ready !== null) this.showScene(ready);
     }
   }
 
@@ -369,6 +392,7 @@ export class GameSession {
     this.overlay = null;
     this.arrived = false;
     this.waiting = null;
+    this.landing = null;
   }
 
   /** Plays a link's steps in order, then calls `done`. */
@@ -672,7 +696,7 @@ export class GameSession {
     if (at >= 0) this.story = { ...this.story, stopId: this.stops[at].id };
     this.play(link, () => {
       const scene = at >= 0 ? this.sceneIsReady() : null;
-      if (scene !== null) this.goToStop(scene);
+      if (scene !== null) this.showScene(scene);
       else if (this.moved) this.settle();
       else if (at >= 0) this.goToStop(at + 1);
       else this.visitMap('@last');

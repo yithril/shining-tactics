@@ -415,6 +415,70 @@ describe('every kind of link', () => {
   });
 });
 
+describe('winning a battle', () => {
+  const sent = () => {
+    const own = structuredClone(data);
+    own.storyLinks.push(
+      { id: 'won', mapId: 'ch1_frozen_bridge', when: 'win', steps: [{ do: 'map', mapId: 'mermaid_cove', col: 4, row: 4 }] },
+      { id: 'later', mapId: 'mermaid_cove', when: 'talk', target: 'mermaid', onlyIf: 'ch1_cleared', steps: [{ do: 'say', who: 'mermaid', text: 'You won!' }] },
+    );
+    return own;
+  };
+  const win = (g: GameSession) => { g.battle!.outcome = 'victory'; g.battleOver(); };
+
+  it('shows the scene that follows, then puts the player on the chosen square, where people say something new', () => {
+    const g = new GameSession(sent(), { testing: true });
+    g.startAt('ch1_frozen_bridge');
+    win(g);
+    expect(g.view).toBe('stage');
+    skipScene(g);
+    expect([g.mapId, g.town?.playerCol, g.town?.playerRow]).toEqual(['mermaid_cove', 4, 4]);
+    g.interact(g.town!.things.find((t) => t.id === 'mermaid')!, { col: 0, row: 0 });
+    expect(g.overlay).toMatchObject({ kind: 'say', text: 'You won!' });
+  });
+
+  it('goes straight into another battle after the scene, and the story check knows the next map does not simply begin', () => {
+    const own = sent();
+    own.storyLinks.find((l) => l.id === 'won')!.steps = [{ do: 'fight', mapId: 'sea_cave' }];
+    const g = new GameSession(own, { testing: true });
+    g.startAt('ch1_frozen_bridge');
+    win(g);
+    skipScene(g);
+    expect([g.view, g.mapId]).toEqual(['battle', 'sea_cave']);
+
+    own.storyLinks.find((l) => l.id === 'won')!.steps = [{ do: 'map', mapId: 'oakhaven_town' }];
+    own.townMaps.forEach((t) => { t.portals = t.portals.filter((p) => p.targetMapId === 'ch1_frozen_bridge'); });
+    own.worldMap.portals = [];
+    expect(checkStory(own).find((r) => r.stop.id === 'cove')?.problem).toBe('There is no door or scene that leads here.');
+  });
+
+  it('starts from talking to someone, who goes back to their usual words once it is won', () => {
+    const own = structuredClone(data);
+    own.storyLinks.push({ id: 'army', mapId: 'oakhaven_town', when: 'talk', target: 'garrick', steps: [{ do: 'say', who: 'garrick', text: 'I brought my army.' }, { do: 'fight', mapId: 'sea_cave' }] });
+    const g = new GameSession(own, { testing: true });
+    const talk = () => g.interact(g.town!.things.find((t) => t.id === 'garrick')!, { col: 0, row: 0 });
+    g.startAt('oakhaven_town');
+    talk();
+    expect(g.overlay).toMatchObject({ text: 'I brought my army.' });
+    skipScene(g);
+    expect(g.mapId).toBe('sea_cave');
+    win(g);
+    skipScene(g);
+    g.visitMap('oakhaven_town');
+    talk();
+    expect(g.overlay).not.toMatchObject({ text: 'I brought my army.' });
+  });
+
+  it('goes on with the story when no place was chosen', () => {
+    const g = new GameSession(structuredClone(data), { testing: true });
+    g.startAt('ch1_frozen_bridge');
+    win(g);
+    skipScene(g);
+    expect(g.mapId).toBe('mermaid_cove');
+    expect([g.town?.playerCol, g.town?.playerRow]).not.toEqual([4, 4]);
+  });
+});
+
 describe('battle settings from the Workbench', () => {
   const start = (win?: BattleMap['win']) => {
     const own = structuredClone(data);

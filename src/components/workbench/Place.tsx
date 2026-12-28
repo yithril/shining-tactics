@@ -16,11 +16,13 @@ import { Items, Tiles } from './RulesEditor';
 import { EventCard } from './SceneSteps';
 import { Gone, InTheStory } from './StoryStops';
 import { usesOf } from '../../engine/uses';
-import { DeleteButton, MomentPick, NumberField, Pick, TextField, Tip, toOptions } from './ui';
+import { goingTo, WinPanel, winLink } from './WinPanel';
+import { StartPanel } from './StartPanel';
+import { DeleteButton, NumberField, Pick, TextField, toOptions } from './ui';
 
 /** The world map can only draw these. */
 const WORLD_CODES = ['G', 'R', 'B', 'M', 'W'];
-type Layer = 'tiles' | 'people' | 'settings';
+type Layer = 'tiles' | 'people' | 'starting' | 'winning' | 'settings';
 type Tool = 'pencil' | 'box' | 'fill' | 'erase';
 export type Selection =
   | { kind: 'square'; col: number; row: number }
@@ -35,7 +37,9 @@ interface Doing { layer: Layer; brush: string; tool: Tool; sel: Selection; zoom:
 const before = new Map<string, Doing>();
 const FRESH: Doing = { layer: 'tiles', brush: 'G', tool: 'pencil', sel: null, zoom: 1 };
 /** Opens a map with someone on it already chosen. */
-export const openThing = (mapId: string, id: string) => { before.set(mapId, { ...(before.get(mapId) ?? FRESH), layer: 'people', sel: { kind: 'thing', id } }); go(`place/${mapId}`); };
+const openAt = (mapId: string, sel: Selection) => { before.set(mapId, { ...(before.get(mapId) ?? FRESH), layer: 'people', sel }); go(`place/${mapId}`); };
+export const openThing = (mapId: string, id: string) => openAt(mapId, { kind: 'thing', id });
+const openDoor = (mapId: string, id: string) => openAt(mapId, { kind: 'door', id });
 
 const THINGS: Array<{ kind: TownThing['kind']; label: string; start: Partial<TownThing> }> = [
   { kind: 'chest', label: 'A chest', start: { name: 'Chest', gold: 50 } },
@@ -210,8 +214,13 @@ function Place({ id }: { id: string }) {
   const links = s.storyLinks.filter((l) => l.mapId === id);
   const nameOf = (c: string) => s.characters.find((x) => x.id === c)?.name ?? 'Someone deleted';
   const marks: MapMark[] = [
-    ...links.filter((l) => l.when === 'step' && l.col !== undefined && !quiet).map((l) => ({ key: l.id, col: l.col!, row: l.row!, ring: '#b48cff' })),
+    ...links.filter((l) => l.when === 'step' && l.col !== undefined && !quiet).map((l) => { const to = l.steps.find((x) => x.do === 'fight')?.mapId; return { key: l.id, col: l.col!, row: l.row!, ring: '#b48cff', label: to && `Starts ${s.battleMaps.find((b) => b.id === to)?.name ?? 'a battle'}` }; }),
     ...(town && !quiet ? [mark({ kind: 'player' }, town.start, { ring: '#46d978', label: 'Start', name: 'Where the player starts' })] : []),
+    // Where the player appears after winning a battle.
+    ...(town && !quiet ? s.battleMaps.flatMap((b) => {
+      const to = goingTo(winLink(s.storyLinks, b.id));
+      return to?.do === 'map' && to.mapId === id && to.col !== undefined && to.row !== undefined ? [{ key: `won_${b.id}`, col: to.col, row: to.row, ring: '#46d978', label: `After ${b.name}` }] : [];
+    }) : []),
     ...portals.map((p) => mark({ kind: 'door', id: p.id }, p, { ring: '#7af0ff', label: p.label, name: `Door: ${p.label}` })),
     ...(battle?.startSquares.map((p, i) => mark({ kind: 'start', at: i }, p, { ring: '#4e8dff', name: `Hero ${i + 1} starts here`, node: <b className="start-no">{i + 1}</b> })) ?? []),
     ...(battle?.exitSquare ? [mark({ kind: 'exit' }, battle.exitSquare, { ring: '#f5cc58', label: 'Way out', name: 'Way out' })] : []),
@@ -288,7 +297,7 @@ function Place({ id }: { id: string }) {
         <TextField title label="Name of this map" value={map.name} onCommit={rename} />
         <div className="tools">
           <div className="switch" role="group" aria-label="What to work on">
-            {([['tiles', 'Tiles'], ['people', world ? 'Places' : battle ? 'Monsters and heroes' : 'People and things'], ['settings', 'Map settings']] as const).map(([k, label]) => <button key={k} aria-pressed={layer === k} onClick={() => set({ layer: k })}>{label}</button>)}
+            {([['tiles', 'Tiles'], ['people', world ? 'Places' : battle ? 'Monsters and heroes' : 'People and things'], ['starting', 'How it starts'], ['winning', 'Winning'], ['settings', 'Map settings']] as const).filter(([k]) => battle || (k !== 'winning' && k !== 'starting')).map(([k, label]) => <button key={k} aria-pressed={layer === k} onClick={() => set({ layer: k })}>{label}</button>)}
           </div>
           {quiet && (
             <div className="switch" role="group" aria-label="How to paint">
@@ -343,6 +352,8 @@ function Place({ id }: { id: string }) {
                 ) : sel?.kind === 'square' ? squarePanel({ col: sel.col, row: sel.row }) : nothingChosen
         )}
         {layer === 'people' && sel && <div><button className="wb-btn plain" onClick={clear}>{world ? 'Done' : 'Done, show what happens here'}</button></div>}
+        {layer === 'starting' && battle && <StartPanel battle={battle} openThing={openThing} openDoor={openDoor} />}
+        {layer === 'winning' && battle && <WinPanel battle={battle} />}
         {layer === 'settings' && <MapSettings id={id} fill={ground?.code ?? 'G'} />}
       </aside>
 
@@ -398,19 +409,6 @@ function MapSettings({ id, fill }: { id: string; fill: string }) {
         </section>
       )}
       <Pick label="Music" value={map.bgmTrackId ?? ''} groups={[{ options: [{ value: '', label: 'The usual' }, ...toOptions(s.audioTracks)] }]} onChange={setMusic} />
-      {battle && (
-        <section className="stack" aria-label="Winning">
-          <Pick
-            label="The player wins when"
-            value={battle.win.kind}
-            groups={[{ value: 'all', label: 'Every enemy has fallen' }, { value: 'target', label: 'One enemy has fallen' }, { value: 'survive', label: 'They last long enough' }]}
-            onChange={(k) => s.updateBattleMap(id, { win: k === 'target' ? { kind: 'target', characterId: battle.placements[0]?.characterId } : k === 'survive' ? { kind: 'survive', turns: 5 } : { kind: 'all' } })}
-          />
-          {battle.win.kind === 'target' && <Pick label="Which enemy" value={battle.win.characterId ?? ''} groups={toOptions(s.characters.filter((c) => battle.placements.some((p) => p.characterId === c.id)))} onChange={(characterId) => s.updateBattleMap(id, { win: { kind: 'target', characterId } })} />}
-          {battle.win.kind === 'survive' && <NumberField label="Turns" min={1} max={99} value={battle.win.turns ?? 5} onCommit={(turns) => s.updateBattleMap(id, { win: { kind: 'survive', turns } })} />}
-          <div className="with-tip"><MomentPick label="Winning means this has happened" none="Nothing" value={battle.winFlag} onChange={(winFlag) => s.updateBattleMap(id, { winFlag })} /><Tip>Doors, scenes and stops in the story can wait for it.</Tip></div>
-        </section>
-      )}
       {(battle || town) && (
         <>
           <details><summary>Where it comes in the story</summary><InTheStory refId={id} map={{ kind: battle ? 'battle' : 'town', name: map.name }} /></details>

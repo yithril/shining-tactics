@@ -13,6 +13,10 @@ export interface StoryData {
 export type StoryAct = Campaign['acts'][number];
 export type StoryStop = StoryAct['nodes'][number];
 
+/** Winning this battle sends the player somewhere, so the next map does not simply begin. */
+export const sendsAway = (links: readonly StoryLink[], stop?: StoryStop): boolean =>
+  stop?.kind === 'battle' && links.some((l) => l.when === 'win' && l.mapId === stop.refId && l.steps.some((s) => s.do === 'map' || s.do === 'fight'));
+
 export interface StopReport {
   act: StoryAct;
   stop: StoryStop;
@@ -105,10 +109,12 @@ export function checkStory(d: StoryData, onlyActs?: ReadonlySet<string>): StopRe
     .filter((a) => !onlyActs || onlyActs.has(a.id))
     .flatMap((act) => act.nodes.filter((n) => n.kind !== 'title').map((stop) => ({ act, stop })));
 
-  /** Winning this battle sends the player somewhere, so the next map does not simply begin. */
-  const leaves = (stop?: StoryStop) =>
-    stop?.kind === 'battle' &&
-    d.storyLinks.some((l) => l.when === 'win' && l.mapId === stop.refId && l.steps.some((s) => s.do === 'map' || s.do === 'fight'));
+  /** The stop before this one, or the battle before the scenes that lead here, sent the player somewhere. */
+  const leaves = (index: number) => {
+    let i = index - 1;
+    while (stops[i]?.stop.kind === 'cutscene' || stops[i]?.stop.kind === 'ending') i -= 1;
+    return sendsAway(d.storyLinks, stops[i]?.stop);
+  };
 
   let reachedCount = 0;
   const run = (link: StoryLink) => {
@@ -136,7 +142,7 @@ export function checkStory(d: StoryData, onlyActs?: ReadonlySet<string>): StopRe
       const open = !next.stop.unlockFlag || flags.has(next.stop.unlockFlag);
       // After a town, the player has to find their own way to the next map.
       const isMap = next.stop.kind === 'town' || next.stop.kind === 'battle';
-      const wayIn = !isMap || (before?.kind !== 'town' && !leaves(before)) || maps.has(next.stop.refId);
+      const wayIn = !isMap || (before?.kind !== 'town' && !leaves(reachedCount)) || maps.has(next.stop.refId);
       const started = isMap || before?.kind !== 'town' || Boolean(next.stop.unlockFlag);
       if (prevDone && real && open && wayIn && started) {
         if (next.stop.kind === 'town' || next.stop.kind === 'battle') maps.add(next.stop.refId);

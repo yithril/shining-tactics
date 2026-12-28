@@ -46,6 +46,9 @@ export function addFlag(state: StoryState, flag: string): StoryState {
 /** Links that wait for the player to do something keep working; ones that just happen run once. */
 const REPEATS = new Set<StoryLink['when']>(['talk', 'look', 'chest', 'use', 'win', 'lose', 'lost', 'finished', 'stop']);
 
+/** A scene that goes into a battle: any battle, or this one. */
+export const startsFight = (link: StoryLink, mapId?: string) => link.steps.some((s) => s.do === 'fight' && (!mapId || s.mapId === mapId));
+
 function canRun(link: StoryLink, state: StoryState, battles: readonly BattleMap[]): boolean {
   if (!isOpen(link.onlyIf, state.flags)) return false;
   // A link that starts a battle keeps working until that battle is won.

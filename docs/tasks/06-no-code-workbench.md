@@ -130,6 +130,8 @@ Until a picture is made, the game uses simple stand-in drawings in the same pose
 - [x] Villagers belong to their town; heroes and monsters have their own searchable lists
 - [x] Shopkeepers have their own stock
 - [x] Heroes can stand in a town without being in a battle
+- [x] Each battle shows how it starts: talking, a square, arriving, looking, a door, or the story
+- [x] Each battle shows what winning does: how to win, the map and square they go to, what people say afterwards
 - [ ] Not tried for real yet: new tiles, monsters and villagers drawn by PixelLab from the map
 - [ ] Edges that draw themselves for water, roads and cliffs
 - [ ] Stamps: save a house and place it whole

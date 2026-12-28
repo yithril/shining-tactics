@@ -1,7 +1,7 @@
 import { topsOf } from '../../engine/layers';
 import { useState } from 'react';
 import { makeUniqueId } from '../../engine/idRegistry';
-import { checkStory, opensWith, switchedOnBy, type StoryAct, type StoryStop } from '../../engine/storyCheck';
+import { sendsAway, checkStory, opensWith, switchedOnBy, type StoryAct, type StoryStop } from '../../engine/storyCheck';
 import { useWorkbenchStore, type WorkbenchStore } from '../../store/workbenchStore';
 import type { StoryLink } from '../../schemas/gameSchemas';
 import { oneUndo } from './autosave';
@@ -142,9 +142,13 @@ function AddNext({ act }: { act: StoryAct }) {
 }
 
 /** What lets the player get from the stop before to this one. */
-function gateWords(s: WorkbenchStore, stop: StoryStop): string | null {
+export function gateWords(s: WorkbenchStore, stop: StoryStop): string | null {
   const flat = s.campaign.acts.flatMap((a) => a.nodes.filter((n) => n.kind !== 'title'));
-  const before = flat[flat.findIndex((n) => n.id === stop.id) - 1];
+  const at = flat.findIndex((n) => n.id === stop.id);
+  const before = flat[at - 1];
+  // A battle that sends the player somewhere: from there they walk to the next map themselves.
+  const lastMap = flat.slice(0, Math.max(at, 0)).reverse().find(isMapStop);
+  if (isMapStop(stop) && sendsAway(s.storyLinks, lastMap)) return 'the player finds the way here';
   if (!before) return 'the game starts';
   if (before.kind === 'battle') return `${before.label} is won`;
   if (before.kind !== 'town') return `"${before.label}" ends`;
