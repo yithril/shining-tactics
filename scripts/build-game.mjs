@@ -60,6 +60,10 @@ if (fs.existsSync(stagingDir)) {
   fs.rmSync(stagingDir, { recursive: true, force: true });
 }
 
+// Sounds that were tried and replaced stay in the project, not in the game.
+const chosenSounds = new Set(Object.values(JSON.parse(fs.readFileSync(path.join(rootDir, 'src/data/game_settings.json'), 'utf8')).sounds ?? {}).map((f) => path.basename(f)));
+for (const file of walkFiles(path.join(distDir, 'assets/approved/audio/sfx/own'))) if (!chosenSounds.has(path.basename(file))) fs.rmSync(file);
+
 // Portraits are kept at full size in the project, but players see them small.
 const PORTRAIT_WIDTH = 384;
 for (const file of walkFiles(path.join(distDir, 'assets', 'approved', 'portraits'))) {

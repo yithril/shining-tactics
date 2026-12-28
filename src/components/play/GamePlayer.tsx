@@ -33,6 +33,7 @@ import { ShopForgeView } from '../ShopForgeView';
 import { BattlePanel } from './BattlePanel';
 import { GearView } from './GearView';
 import { SceneOverlay, StoryStage } from './SceneOverlay';
+import { BattleMenu } from './BattleMenu';
 import { TurnCard } from './TurnCard';
 
 interface GamePlayerProps {
@@ -117,6 +118,7 @@ export function GamePlayer({ data, approvedAssets, audioTracks, musicMode = 'bos
     return byId(map?.bgmTrackId) ?? byRole(map?.kind === 'hq' ? 'hq' : 'town');
   }, [audioTracks, view, mapId, musicId, battle, battlesFought, musicMode, data, telling]);
   useEffect(() => audioManager.playTrack(track), [track]);
+  useEffect(() => audioManager.useSounds(data.settings.sounds), [data.settings.sounds]);
   useEffect(() => () => audioManager.stopBgm(), []);
 
   // ---------- Saving ----------
@@ -327,6 +329,7 @@ function BattleFrame({ session, assets, tracks, bus }: {
     <>
       <div ref={box} className="play-canvas" />
       <TurnCard engine={session.battle!} bus={bus} assets={assets} />
+      <BattleMenu bus={bus} />
     </>
   );
 }

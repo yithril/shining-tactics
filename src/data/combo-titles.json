@@ -90,5 +90,33 @@
       "mage"
     ],
     "title": "Arcanist"
+  },
+  {
+    "disciplines": [
+      "thief",
+      "warrior"
+    ],
+    "title": "Rogue"
+  },
+  {
+    "disciplines": [
+      "thief",
+      "mage"
+    ],
+    "title": "Trickster"
+  },
+  {
+    "disciplines": [
+      "thief",
+      "healer"
+    ],
+    "title": "Wanderer"
+  },
+  {
+    "disciplines": [
+      "centaur",
+      "thief"
+    ],
+    "title": "Outrider"
   }
 ]

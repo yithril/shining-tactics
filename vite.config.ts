@@ -487,6 +487,49 @@ function workbenchApiPlugin(): Plugin {
         }
       });
 
+      // Sound effects: tried ones wait in staging, kept ones move to the game.
+      const soundFile = (raw: unknown) => {
+        const name = path.basename(String(raw ?? ''));
+        return /^[a-z0-9_]+\.(mp3|ogg|wav|m4a)$/.test(name) ? name : null;
+      };
+      const soundFolders = { tried: 'assets/staging/sfx', kept: 'assets/approved/audio/sfx/own' };
+      server.middlewares.use('/api/workbench/sounds/', async (req, res) => {
+        res.setHeader('Content-Type', 'application/json');
+        const answer = (code: number, body: unknown) => { res.statusCode = code; res.end(JSON.stringify(body)); };
+        if (req.method !== 'POST') return answer(405, { error: 'Method not allowed' });
+        try {
+          const body = await readJsonBody(req);
+          if (req.url === '/try') {
+            const name = soundFile(body.name);
+            if (!name) return answer(400, { error: 'Use an mp3, ogg, wav or m4a file.' });
+            let bytes = Buffer.from(String(body.base64 ?? '').replace(/^data:[^;]*;base64,/, ''), 'base64');
+            if (body.url) {
+              // Fetched here without the key, because the browser may not read files from another site.
+              const url = new URL(String(body.url));
+              if (url.protocol !== 'https:') return answer(400, { error: 'That sound has no safe address.' });
+              const got = await fetch(url);
+              if (!got.ok) return answer(502, { error: `The sound could not be fetched (${got.status}).` });
+              bytes = Buffer.from(await got.arrayBuffer());
+            }
+            if (!bytes.length) return answer(400, { error: 'The file is empty.' });
+            fs.mkdirSync(path.join(rootDir, 'public', soundFolders.tried), { recursive: true });
+            fs.writeFileSync(path.join(rootDir, 'public', soundFolders.tried, name), bytes);
+            return answer(200, { ok: true, file: `/${soundFolders.tried}/${name}` });
+          }
+          if (req.url === '/keep') {
+            const name = soundFile(body.file);
+            const from = name && path.join(rootDir, 'public', soundFolders.tried, name);
+            if (!from || !fs.existsSync(from)) return answer(404, { error: 'That sound is gone. Make it again.' });
+            fs.mkdirSync(path.join(rootDir, 'public', soundFolders.kept), { recursive: true });
+            fs.copyFileSync(from, path.join(rootDir, 'public', soundFolders.kept, name));
+            return answer(200, { ok: true, file: `/${soundFolders.kept}/${name}` });
+          }
+          return answer(404, { error: 'Not found' });
+        } catch (err) {
+          return answer(500, { error: err instanceof Error ? err.message : String(err) });
+        }
+      });
+
       server.middlewares.use('/api/workbench/build-game', (req, res) => {
         res.setHeader('Content-Type', 'application/json');
         if (req.method !== 'POST') {

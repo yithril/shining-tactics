@@ -1,8 +1,10 @@
 import { topAt } from './layers';
+import { carriesOf, gearOf, stealOdds, withGear } from './carry';
 import type {
   AIProfileDef,
   AIProfileId,
   BattleMap,
+  Carried,
   CharacterDef,
   ComboTitle,
   Discipline,
@@ -62,7 +64,14 @@ export interface BattleUnitState {
   gains: Gains;
   /** Gold the player finds when this enemy falls. */
   gold: number;
+  /** What is still on them. */
+  carries: Carried[];
+  /** What they dropped when they fell. */
+  dropped: ItemDef[];
 }
+
+/** Something that can be taken from a monster, and the chance out of 100. */
+export interface Loot { item: ItemDef; odds: number }
 
 export interface AttackCutscene {
   kind: 'attack';
@@ -117,7 +126,19 @@ export interface CastCutscene {
   after: string[];
 }
 
-export type BattleCutscenePayload = AttackCutscene | CastCutscene;
+/** Someone reaches into a monster's pockets. */
+export interface StealCutscene {
+  kind: 'steal';
+  skillId: string;
+  actionName: string;
+  thief: CutsceneUnit;
+  victim: CutsceneUnit;
+  itemName: string;
+  got: boolean;
+  after: string[];
+}
+
+export type BattleCutscenePayload = AttackCutscene | CastCutscene | StealCutscene;
 
 export function toCutsceneUnit(u: BattleUnitState): CutsceneUnit {
   return {
@@ -170,6 +191,12 @@ export class BattleEngine {
   bag: string[] = [];
   /** What was used in this battle, so it can leave the bag for good. */
   usedUp: string[] = [];
+  /** Stolen from monsters or dropped by them. The Force takes it home. */
+  found: string[] = [];
+  /** Found by looking around once the battle was won. */
+  leftBehind: ItemDef[] = [];
+  /** What the Force already has, so there is never a second one of a one-of-a-kind item. */
+  owned: string[] = [];
 
   constructor(
     map: BattleMap,
@@ -224,7 +251,7 @@ export class BattleEngine {
     });
     for (const p of map.placements) {
       const def = characters.find((c) => c.id === p.characterId);
-      if (def && !this.getUnitAt(p.col, p.row)) this.addUnit(p.aiProfile ? { ...def, aiProfile: p.aiProfile } : def, p.col, p.row);
+      if (def && !this.getUnitAt(p.col, p.row)) this.addUnit({ ...def, aiProfile: p.aiProfile ?? def.aiProfile, gear: gearOf(def, p), carries: carriesOf(def, p) }, p.col, p.row);
     }
 
     if (!this.units.length) throw new Error(`${map.name} has nobody on it.`);
@@ -239,6 +266,9 @@ export class BattleEngine {
     const unlocked = getUnlockedSkillIds(def.disciplines, def.level, this.disciplines);
     if (def.isLeader && !unlocked.includes('egress')) unlocked.push('egress');
     const same = this.units.filter((u) => u.characterId === def.id).length;
+    const enemy = def.faction === 'enemy';
+    // A hero's gear is already in their numbers.
+    const stats = enemy ? withGear(def.stats, def.gear, this.items) : { ...def.stats };
     const unit: BattleUnitState = {
       id: same ? `${def.id}_${same + 1}` : def.id,
       characterId: def.id,
@@ -251,9 +281,9 @@ export class BattleEngine {
       classTitle: def.title ?? resolveClassTitle(def.disciplines, this.comboTitles),
       movementClass: def.movementClass,
       weaponRange: [...def.weaponRange] as [number, number],
-      stats: { ...def.stats },
-      hp: def.stats.hp,
-      mp: def.stats.mp,
+      stats,
+      hp: stats.hp,
+      mp: stats.mp,
       col,
       row,
       agiMod: 0,
@@ -267,7 +297,15 @@ export class BattleEngine {
       skills: unlocked,
       exp: def.exp ?? 0,
       gains: NO_GAINS,
-      gold: def.faction === 'enemy' ? (def.gold ?? def.level * 10) : 0,
+      gold: enemy ? (def.gold ?? def.level * 10) : 0,
+      dropped: [],
+      carries: enemy
+        ? [
+            ...(def.carries ?? []),
+            // What they hold can't be taken off them, but a one-of-a-kind weapon is never lost.
+            ...[def.gear?.weaponId, def.gear?.shieldId].flatMap((id): Carried[] => (this.itemOf(id)?.oneOfAKind ? [{ itemId: id!, steal: 'never' }] : [])),
+          ]
+        : [],
     };
     this.units.push(unit);
     return unit;
@@ -287,6 +325,35 @@ export class BattleEngine {
     if (this.outcome === 'victory') this.outcome = 'ongoing';
     this.pushLog(`${unit.name} arrives!`);
     return unit;
+  }
+
+  private itemOf(id: string | undefined) {
+    return this.items.find((i) => i.id === id);
+  }
+
+  /** False once the only one there is has been found. */
+  private canFind(item: ItemDef) {
+    return !item.oneOfAKind || !(this.owned.includes(item.id) || this.found.includes(item.id));
+  }
+
+  private takeFrom(unit: BattleUnitState, itemId: string) {
+    const at = unit.carries.findIndex((c) => c.itemId === itemId);
+    unit.carries = unit.carries.filter((_, i) => i !== at);
+    this.found.push(itemId);
+    // Something to use can be used right away.
+    if (this.itemOf(itemId)?.kind === 'consumable') this.bag.push(itemId);
+  }
+
+  /** What the acting hero could take from someone, and how likely each is to work. */
+  lootOf(unit: BattleUnitState): Loot[] {
+    const thief = this.getActiveUnit();
+    const seen = new Set<string>();
+    return unit.carries.flatMap((c) => {
+      const item = this.itemOf(c.itemId);
+      if (!item || c.steal === 'never' || seen.has(item.id) || !this.canFind(item)) return [];
+      seen.add(item.id);
+      return [{ item, odds: stealOdds(c.steal, thief.stats.agi + thief.agiMod, unit.stats.agi + unit.agiMod) }];
+    });
   }
 
   /** Who has fallen since this was last called. */
@@ -546,6 +613,7 @@ export class BattleEngine {
       this.goldFound += gold;
       lines.push(`Found ${gold} gold.`);
     }
+    for (const { unit } of foes) for (const item of unit.dropped) lines.push(`${unit.name} dropped ${item.name}!`);
     lines.forEach((l) => this.pushLog(l));
     return lines;
   }
@@ -560,6 +628,12 @@ export class BattleEngine {
       this.pushLog(`${target.name} has fallen permanently (Permadeath ON)!`);
     } else {
       this.pushLog(`${target.name} was defeated!`);
+    }
+    for (const c of [...target.carries]) {
+      const item = this.itemOf(c.itemId);
+      if (!item || !(c.drops || item.oneOfAKind) || !this.canFind(item)) continue;
+      this.takeFrom(target, item.id);
+      target.dropped.push(item);
     }
     this.checkOutcome();
   }
@@ -581,6 +655,15 @@ export class BattleEngine {
       if (!anyEnemyAlive || targetDown || survived) {
         this.outcome = 'victory';
         this.pushLog('Victory!');
+        // The battle can be won with monsters still standing. What only exists once is found anyway.
+        for (const u of this.units) {
+          for (const c of [...u.carries]) {
+            const item = this.itemOf(c.itemId);
+            if (!u.alive || !item?.oneOfAKind || !this.canFind(item)) continue;
+            this.takeFrom(u, item.id);
+            this.leftBehind.push(item);
+          }
+        }
       }
     }
   }
@@ -646,11 +729,32 @@ export class BattleEngine {
     aimCol: number,
     aimRow: number,
     rng: RngFn = Math.random,
+    /** For stealing: what to go for. */
+    itemId?: string,
   ): SkillExecutionResult {
     const caster = this.getActiveUnit();
     const skill = this.skillRegistry.get(skillId);
     if (!skill) return { ok: false, message: 'Unknown skill', affectedTiles: [] };
     if (caster.mp < skill.mpCost) return { ok: false, message: 'Not enough MP', affectedTiles: [] };
+
+    if (skill.effects.includes('steal')) {
+      const victim = this.getUnitAt(aimCol, aimRow);
+      const loot = victim && victim.faction !== caster.faction ? this.lootOf(victim) : [];
+      const goal = itemId ? loot.find((l) => l.item.id === itemId) : loot[0];
+      if (!victim || !goal) return { ok: false, message: 'Nothing to steal', affectedTiles: [] };
+      caster.mp -= skill.mpCost;
+      const shown = [toCutsceneUnit(caster), toCutsceneUnit(victim)];
+      const got = rng() * 100 < goal.odds;
+      if (got) this.takeFrom(victim, goal.item.id);
+      const message = got ? `${caster.name} steals ${goal.item.name} from ${victim.name}!` : `${caster.name} tries to steal from ${victim.name}, but fails.`;
+      this.pushLog(message);
+      return {
+        ok: true,
+        message,
+        affectedTiles: [{ col: aimCol, row: aimRow }],
+        cutscene: { kind: 'steal', skillId, actionName: skill.name, thief: shown[0], victim: shown[1], itemName: goal.item.name, got, after: this.reward(caster, [], got ? 10 : 2, rng) },
+      };
+    }
 
     caster.mp -= skill.mpCost;
     const shown = toCutsceneUnit(caster);
@@ -916,7 +1020,8 @@ export class BattleEngine {
       let hits = affected
         .map((p) => this.getUnitAt(p.col, p.row))
         .filter((u): u is BattleUnitState => Boolean(u))
-        .filter((u) => (u.faction === active.faction) === supportive);
+        .filter((u) => (u.faction === active.faction) === supportive)
+        .filter((u) => !skill.effects.includes('steal') || this.lootOf(u).length > 0);
       // A charge only ever strikes the first foe in its line.
       if (skill.effects.includes('dash_move')) hits = hits.slice(0, 1);
       if (hits.length === 0) continue;

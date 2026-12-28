@@ -1,5 +1,6 @@
 import mitt from 'mitt';
 import type { BattleCutscenePayload } from './battleEngine';
+import type { MenuIconKind } from '../game/menuIcons';
 import type { GridCoord } from './pathfinding';
 import type { RevertedTileEvent } from './tiles';
 
@@ -8,6 +9,12 @@ export type GameEvents = {
   'turn:start': { unitId: string; turnNumber: number };
   /** Whose name, HP and MP to show over the battle, and on which side. Null hides it. */
   'turn:card': { unitId: string; side: 'left' | 'right' } | null;
+  /** The four squares around whoever is acting. The place is in the 480 x 270 picture. Null closes them. */
+  'battle:menu': { x: number; y: number; selected: number; squares: Array<{ label: string; kind: MenuIconKind; tooDear: boolean } | null> } | null;
+  /** What a monster has that can be stolen, with the chance out of 100. */
+  'battle:loot': { name: string; at: number; choices: Array<{ name: string; kind: MenuIconKind; odds: number }> } | null;
+  /** Why something can't be done, shown for a moment. */
+  'battle:note': string;
   'tile:transformed': { col: number; row: number; intoTileId: string };
   'tile:reverted': RevertedTileEvent;
   'battle:ended': { outcome: 'victory' | 'defeat' | 'egressed' };
@@ -20,6 +27,8 @@ export type GameEvents = {
     | { type: 'mode_skill'; skillId: string }
     | { type: 'use_herb' }
     | { type: 'use_item'; itemId: string }
+    | { type: 'menu_hover' | 'menu_pick' | 'loot_hover' | 'loot_pick'; index: number }
+    | { type: 'loot_close' }
     | { type: 'stay' }
     | { type: 'undo_move' }
     | { type: 'reset'; permadeath: boolean }

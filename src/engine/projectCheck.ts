@@ -4,6 +4,7 @@ import { AssetManifestEntrySchema, AudioTrackSchema } from '../schemas/gameSchem
 import { battleProblems } from './force';
 import { validateProjectIds } from './idRegistry';
 import { filterCampaignForRelease } from './publish';
+import { soundFiles } from './sounds';
 import { checkStory } from './storyCheck';
 import { brokenPointers, picturesNeeded, unmadeMaps } from './uses';
 
@@ -29,7 +30,7 @@ export function checkProject(assetsRaw: unknown, audioRaw: unknown) {
   return {
     errors,
     notes: unmadeMaps(data),
-    files: [...assets, ...audio].map((a) => a.file),
+    files: [...[...assets, ...audio].map((a) => a.file), ...soundFiles(data.settings.sounds).map((s) => s.file)],
     summary: `${data.characters.length} characters, ${data.skills.length} skills, ${data.items.length} items, ${data.tiles.length} tiles, ${data.townMaps.length} towns, ${data.battleMaps.length} battles, ${data.storyLinks.length} scenes, ${story.length} story stops reached`,
   };
 }

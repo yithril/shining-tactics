@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
-import { useFullDetail } from './artStyleConfig';
+import { useFullDetail, SHARP_TEXT } from './artStyleConfig';
 import { beats, HIT_LINES, MOVE_BEAT, movesFor, travelOf } from '../engine/signature';
 import { audioManager, type SfxKind } from '../engine/audio';
-import type { AttackCutscene, BattleCutscenePayload, CastCutscene, CutsceneUnit } from '../engine/battleEngine';
+import { swingSound } from '../engine/sounds';
+import type { AttackCutscene, BattleCutscenePayload, CastCutscene, CutsceneUnit, StealCutscene } from '../engine/battleEngine';
 import type { AssetManifestEntry, CutsceneTiming, ElementType, HitLook, OwnMove, Travel } from '../schemas/gameSchemas';
 import { BACKDROP, placePicture, type FightPlace } from '../engine/backdrop';
 import { drawBackdrop } from './backdropArt';
@@ -102,7 +103,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
 
   preload() {
     const p = this.payload;
-    const units = p.kind === 'attack' ? [p.attacker, p.defender] : [p.caster, ...p.targets];
+    const units = p.kind === 'attack' ? [p.attacker, p.defender] : p.kind === 'steal' ? [p.thief, p.victim] : [p.caster, ...p.targets];
     loadPictures(this, this.assets, [placePicture(this.place), this.place?.tile?.assetId, ...units.flatMap((u) => [...lookPictures(u.look), u.weapon.picture?.assetId, u.weapon.shield?.picture?.assetId])]);
   }
 
@@ -114,12 +115,12 @@ export class BattleCutsceneScene extends Phaser.Scene {
 
     this.drawRetroBox(14, 214, 452, 46);
     this.message = this.add.text(26, 222, '', {
-      fontFamily: 'monospace',
+      ...SHARP_TEXT,
       fontSize: '13px',
       color: '#ffffff',
       wordWrap: { width: 428 },
     }).setDepth(6);
-    this.more = this.add.text(454, 240, '▼', { fontFamily: 'monospace', fontSize: '12px', color: '#ffe875' }).setOrigin(1, 0).setDepth(6).setVisible(false);
+    this.more = this.add.text(454, 240, '▼', { ...SHARP_TEXT, fontSize: '12px', color: '#ffe875' }).setOrigin(1, 0).setDepth(6).setVisible(false);
 
     const onKey = (ev: KeyboardEvent) => {
       if (ev.repeat || !['Enter', ' ', 'z', 'Z', 'Escape'].includes(ev.key)) return;
@@ -145,7 +146,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
     this.events.once('destroy', cleanup);
 
     // Finishing kills all tweens and timers, so a skipped sequence simply never resumes.
-    const run = this.payload.kind === 'attack' ? this.playAttack(this.payload) : this.playCast(this.payload);
+    const run = this.payload.kind === 'attack' ? this.playAttack(this.payload) : this.payload.kind === 'steal' ? this.playSteal(this.payload) : this.playCast(this.payload);
     // Stay on the result for a moment before going back to the map. A press skips it.
     void run.then(() => this.pause(CLOSING_MS)).then(() => this.finish());
   }
@@ -212,7 +213,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
       if (travel === 'swoop' && !p.ranged) await this.fly(mover, { x: mover.x - dir * 24, y: mover.y, lift: Math.min(48, mover.y - 66) }, windupMs, 'Sine.easeOut');
       else await this.tween(mover.body, windupMs, { x: mover.x - dir * (p.isCharge ? 62 : travel === 'glide' || travel === 'stay' ? 12 : 30), y: mover.y - dir * 4, ease: 'Sine.easeOut' });
 
-      this.sfx('swing');
+      this.sfx(swingSound(p.ranged, p.attacker.weapon.kind, p.attacker.look.hitLook));
       step(1);
       if (p.ranged) {
         this.time.delayedCall(strikeMs * 0.3, () => step(2));
@@ -274,6 +275,35 @@ export class BattleCutsceneScene extends Phaser.Scene {
     }
 
     if (p.defenderKo) await this.fall(victim, foe);
+    for (const line of p.after) await this.sayAndPause(line);
+  }
+
+  /** Slips over to them, reaches in, and is gone again. */
+  private async playSteal(p: StealCutscene) {
+    const t = this.timing;
+    const hero = p.thief.faction === 'player';
+    const thief = this.createActor(p.thief, hero);
+    const victim = this.createActor(p.victim, !hero);
+    this.children.bringToTop(thief.body);
+    (hero ? this.rightBox : this.leftBox).show(p.thief);
+    (hero ? this.leftBox : this.rightBox).show(p.victim);
+    const dir = hero ? -1 : 1;
+    await Promise.all([this.slideIn(thief), this.slideIn(victim)]);
+    await this.say(`${p.thief.name} reaches for ${p.itemName}...`);
+    this.sfx('step');
+    // Low and quiet, with small quick steps.
+    await this.fly(thief, { x: victim.x - dir * 60, y: victim.y + (dir < 0 ? 18 : -12), lift: 0 }, 620, 'Sine.easeInOut', (k) => Math.abs(Math.sin(k * Math.PI * 5)) * 3);
+    thief.figure.pose('cast', 2);
+    await this.wait(260);
+    this.sfx(p.got ? 'steal' : 'miss');
+    void this.tween(victim.body, 90, { x: victim.x + dir * 8, yoyo: true, repeat: 1 });
+    this.floatText(victim, p.got ? p.itemName : 'NO LUCK', p.got ? '#ffe875' : '#cfe4ff', Math.max(900, t.impactMs));
+    const words = this.say(p.got ? `Stole ${p.itemName} from ${p.victim.name}!` : `${p.victim.name} was too quick!`);
+    await this.wait(200);
+    await this.leap(thief, thief.x, thief.y, 34, Math.max(320, t.recoverMs));
+    this.settle(thief);
+    await words;
+    await this.pause();
     for (const line of p.after) await this.sayAndPause(line);
   }
 
@@ -597,7 +627,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
   private floatText(at: Actor, label: string, color: string, ms: number) {
     const text = this.add
       .text(at.x, Math.max(68, at.y - 52), label, {
-        fontFamily: 'monospace',
+        ...SHARP_TEXT,
         fontSize: '18px',
         fontStyle: 'bold',
         color,
@@ -611,7 +641,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
 
   private banner(label: string, ms: number) {
     const box = this.drawRetroBox(90, 188, 300, 20, 0x7af0ff);
-    const text = this.add.text(240, 198, label, { fontFamily: 'monospace', fontSize: '10px', color: '#a8f8ff' }).setOrigin(0.5);
+    const text = this.add.text(240, 198, label, { ...SHARP_TEXT, fontSize: '10px', color: '#a8f8ff' }).setOrigin(0.5);
     this.time.delayedCall(ms, () => {
       box.destroy();
       text.destroy();
@@ -666,9 +696,9 @@ export class BattleCutsceneScene extends Phaser.Scene {
 
   private createStatusBox(x: number, nameColor: string, barColor: number): StatusBox {
     const frame = this.drawRetroBox(x, 8, 174, 38);
-    const name = this.add.text(x + 8, 14, '', { fontFamily: 'monospace', fontSize: '10px', color: nameColor });
+    const name = this.add.text(x + 8, 14, '', { ...SHARP_TEXT, fontSize: '10px', color: nameColor });
     const bar = this.add.graphics();
-    const hpText = this.add.text(x + 166, 26, '', { fontFamily: 'monospace', fontSize: '10px', color: '#ffffff' }).setOrigin(1, 0);
+    const hpText = this.add.text(x + 166, 26, '', { ...SHARP_TEXT, fontSize: '10px', color: '#ffffff' }).setOrigin(1, 0);
     const state = { hp: 0, max: 1 };
     const paint = () => {
       bar.clear();

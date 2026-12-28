@@ -96,6 +96,7 @@ export const SkillSchema = z.object({
       'apply_ward',
       'parry',
       'egress',
+      'steal',
     ]),
   ),
   description: z.string(),
@@ -219,6 +220,16 @@ export const PromotionSchema = z.object({
   battleArt: BattleArtSchema.optional(),
 });
 
+/** Something a monster has on them, which a hero may be able to steal. */
+export const CarriedSchema = z.object({
+  itemId: z.string().min(1),
+  steal: z.enum(['easy', 'normal', 'hard', 'never']).default('normal'),
+  /** They drop it when beaten. One-of-a-kind items always are. */
+  drops: z.boolean().optional(),
+});
+export type Carried = z.infer<typeof CarriedSchema>;
+const GearSchema = z.object({ weaponId: z.string().optional(), shieldId: z.string().optional() });
+
 export const CharacterDefSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
@@ -241,8 +252,10 @@ export const CharacterDefSchema = z.object({
   startBond: z.number().int().min(0).max(5).optional(),
   rivalId: z.string().optional(),
   quote: z.string().optional(),
-  /** Heroes only: what they are wearing when they join. */
-  gear: z.object({ weaponId: z.string().optional(), shieldId: z.string().optional() }).optional(),
+  /** What they hold: heroes when they join, monsters in every battle. */
+  gear: GearSchema.optional(),
+  /** Monsters only: what they usually have on them. */
+  carries: z.array(CarriedSchema).optional(),
   /** Heroes only: what the player may choose from when they are promoted. */
   promotions: z.array(PromotionSchema).max(3).optional(),
   /** Enemies only: gold found when they fall. */
@@ -272,6 +285,9 @@ export const BattlePlacementSchema = z.object({
   characterId: z.string().min(1),
   /** How they act in this battle, when it is not their usual way. */
   aiProfile: z.string().min(1).optional(),
+  /** What this one holds and carries, when it is not their usual things. */
+  gear: GearSchema.optional(),
+  carries: z.array(CarriedSchema).optional(),
   col: z.number().int().nonnegative(),
   row: z.number().int().nonnegative(),
 });
@@ -396,6 +412,8 @@ export const ItemDefSchema = z.object({
     mp: z.number().int().optional(),
     healHp: z.number().int().optional(),
   }),
+  /** Only one in the whole game. It can't be sold or thrown away. */
+  oneOfAKind: z.boolean().optional(),
   upgradeTo: z
     .object({
       name: z.string().min(1),
@@ -628,6 +646,8 @@ export const GameSettingsSchema = z.object({
   promoteLevel: z.number().int().min(1).max(99),
   /** Herbs every hero has in each battle, on top of what is in the bag. */
   freeHerbs: z.number().int().min(0).max(9).default(2),
+  /** Sounds that replace the starter ones: which sound, and its file. */
+  sounds: z.record(z.string(), z.string()).optional(),
 });
 
 export type Palette = z.infer<typeof PaletteSchema>;

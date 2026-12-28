@@ -12,7 +12,7 @@ import {
   type TownState,
 } from '../engine/townEngine';
 import type { AssetManifestEntry, TileDef } from '../schemas/gameSchemas';
-import { followOnMap, useFullDetail } from './artStyleConfig';
+import { followOnMap, useFullDetail, SHARP_TEXT } from './artStyleConfig';
 import { loadPictures, type MapFigure } from './figures';
 import { createPerson, createThingSprite } from './thingArt';
 import { TileArt } from './tileArt';
@@ -387,7 +387,7 @@ export class TownScene extends Phaser.Scene {
     this.portalLabels = this.state.portals.map((p) => {
       const label = this.add
         .text(0, 0, `${p.locked ? 'LOCKED: ' : ''}${p.label}`.toUpperCase(), {
-          fontFamily: 'monospace',
+          ...SHARP_TEXT,
           fontSize: '8px',
           color: p.locked ? '#cfd8ee' : '#9efaff',
           backgroundColor: '#122140',
@@ -415,7 +415,7 @@ export class TownScene extends Phaser.Scene {
   private spawnFloatText(x: number, y: number, text: string, color: string) {
     const t = this.add
       .text(x, y, text, {
-        fontFamily: 'monospace',
+        ...SHARP_TEXT,
         fontSize: '9px',
         fontStyle: 'bold',
         color,

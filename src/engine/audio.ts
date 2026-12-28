@@ -1,5 +1,6 @@
 import { Howl, Howler } from 'howler';
 import { resolveAssetUrl } from './publish';
+import { soundFiles } from './sounds';
 import type { AudioTrack, BattleMusicMode } from '../schemas/gameSchemas';
 
 /**
@@ -64,6 +65,10 @@ export type SfxKind =
   | 'step'
   | 'windup'
   | 'swing'
+  | 'arrow'
+  | 'claw'
+  | 'bite'
+  | 'steal'
   | 'hit'
   | 'crit'
   | 'miss'
@@ -94,7 +99,7 @@ export interface BgmTrackConfig {
  */
 export class GameAudioManager {
   private bgmRegistry = new Map<string, Howl>();
-  private sfxRegistry = new Map<string, Howl>();
+  private sfxRegistry = new Map<SfxKind, { file: string; howl: Howl }>();
   private activeBgmId: string | null = null;
   private activeBgmHowl: Howl | null = null;
   private activeTrackId: string | null = null;
@@ -235,8 +240,23 @@ export class GameAudioManager {
     this.activeBgmId = null;
   }
 
-  registerSfx(kind: SfxKind, src: string, volume = 0.65): void {
-    this.sfxRegistry.set(kind, new Howl({ src: [src], volume }));
+  /** Gets every sound ready: the ones chosen in the Workbench, or the starter ones. */
+  useSounds(own?: Readonly<Record<string, string>>): void {
+    if (typeof window === 'undefined') return;
+    const files = soundFiles(own);
+    for (const [kind, { howl }] of this.sfxRegistry) {
+      if (files.some((f) => f.kind === kind)) continue;
+      howl.unload();
+      this.sfxRegistry.delete(kind);
+    }
+    for (const { kind, file } of files) {
+      const before = this.sfxRegistry.get(kind);
+      if (before?.file === file) continue;
+      before?.howl.unload();
+      // A file that can't be played leaves the simple tone in its place.
+      const howl = new Howl({ src: [resolveAssetUrl(file)], volume: 0.6, onloaderror: () => { if (this.sfxRegistry.get(kind)?.howl === howl) this.sfxRegistry.delete(kind); } });
+      this.sfxRegistry.set(kind, { file, howl });
+    }
   }
 
   setMuted(muted: boolean): void {
@@ -251,8 +271,9 @@ export class GameAudioManager {
   playSfx(kind: SfxKind): void {
     if (this.muted || typeof window === 'undefined') return;
     const registered = this.sfxRegistry.get(kind);
-    if (registered) {
-      registered.play();
+    // Until its file has arrived, the simple tone is better than a late sound.
+    if (registered?.howl.state() === 'loaded') {
+      registered.howl.play();
       return;
     }
     this.playRetroTone(kind);
@@ -331,6 +352,10 @@ export class GameAudioManager {
         notes([196, 247, 294], 0.06, 0.09, 'triangle', 0.05);
         break;
       case 'swing':
+      case 'arrow':
+      case 'claw':
+      case 'bite':
+      case 'steal':
         noise(0, 0.18, 600, 3200, 0.14);
         break;
       case 'hit':

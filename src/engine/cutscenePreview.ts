@@ -9,7 +9,7 @@ export function resolveCutsceneTiming(
   skills: ReadonlyMap<string, Skill>,
 ): CutsceneTiming {
   const own = payload.skillId ? skills.get(payload.skillId)?.cutsceneTiming : undefined;
-  return own ?? config[payload.kind === 'attack' ? 'attack' : payload.kind];
+  return own ?? config[payload.kind === 'steal' ? 'attack' : payload.kind];
 }
 
 export type PreviewOutcome = 'hit' | 'crit' | 'miss' | 'double' | 'ko';
@@ -58,6 +58,11 @@ export function buildPreviewCutscene(
       message: `${a.name} uses Healing Herb (+10 HP).`,
       after: [],
     };
+  }
+
+  if (skill?.effects.includes('steal')) {
+    const got = outcome !== 'miss';
+    return { kind: 'steal', skillId: skill.id, actionName: skill.name, thief: a, victim: t, itemName: 'Healing Herb', got, after: a.faction === 'player' ? [`${a.name} gains ${got ? 10 : 2} experience.`] : [] };
   }
 
   if (skill && !skill.effects.includes('dash_move')) {

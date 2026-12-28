@@ -9,6 +9,8 @@ export const PHASER_RENDER_CONFIG = {
 /** Scenes are laid out on a 480x270 grid of 32-unit squares and drawn at double that, so 64x64 art shows every pixel. */
 export const LAYOUT = { width: 480, height: 270, tile: 32 } as const;
 const DETAIL = 2;
+/** Words drawn at the size they are shown, so their edges are not doubled up into blocks. */
+export const SHARP_TEXT = { fontFamily: '"Inter", "Segoe UI", system-ui, sans-serif', resolution: DETAIL } as const;
 
 /** Call first in every scene's create(). */
 export function useFullDetail(scene: Phaser.Scene) {

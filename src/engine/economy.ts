@@ -1,4 +1,5 @@
 import type { CharacterDef, ItemDef } from '../schemas/gameSchemas';
+import { cantSell } from './carry';
 
 export interface InventoryItem {
   instanceId: string;
@@ -37,8 +38,12 @@ export function createInitialEconomyState(
   return herb ? addItem(state, herb) : state;
 }
 
-/** Puts an item in the bag. */
+/** There is only one, and the Force has it. */
+export const hasTheOnlyOne = (state: EconomyState, item: ItemDef) => Boolean(item.oneOfAKind) && state.inventory.some((i) => i.itemId === item.id);
+
+/** Puts an item in the bag. A second one of something that only exists once is never added. */
 export function addItem(state: EconomyState, itemDef: ItemDef): EconomyState {
+  if (hasTheOnlyOne(state, itemDef)) return state;
   return {
     ...state,
     inventory: [
@@ -61,7 +66,7 @@ export function giveStartingGear(state: EconomyState, hero: CharacterDef, items:
   let next = state;
   for (const [slot, id] of [['weapon', hero.gear?.weaponId], ['shield', hero.gear?.shieldId]] as const) {
     const def = items.find((i) => i.id === id);
-    if (!def) continue;
+    if (!def || hasTheOnlyOne(next, def)) continue;
     next = addItem(next, def);
     next = wearItem(next, hero.id, slot, next.inventory[next.inventory.length - 1].instanceId);
   }
@@ -96,6 +101,7 @@ export function gearBonus(state: EconomyState, heroId: string): { att: number; d
 }
 
 export function buyTownItem(state: EconomyState, itemDef: ItemDef): EconomyResult {
+  if (hasTheOnlyOne(state, itemDef)) return { state, ok: false, message: `There is only one ${itemDef.name}, and you have it.` };
   if (state.gold < itemDef.buyPrice) {
     return {
       state,
@@ -120,7 +126,7 @@ export function sellInventoryItem(
     return { state, ok: false, message: 'Item not found in inventory.' };
   }
   const def = items.find((d) => d.id === target.itemId);
-  if (def?.kind === 'story') {
+  if (cantSell(def)) {
     return { state, ok: false, message: `${target.name} is too important to sell.` };
   }
   const wearer = wearerOf(state, instanceId);

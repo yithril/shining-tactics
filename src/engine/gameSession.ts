@@ -4,7 +4,7 @@ import type { GameData } from '../data';
 import { sendsAway } from './storyCheck';
 import { audioManager } from './audio';
 import { BattleEngine } from './battleEngine';
-import { addItem, createInitialEconomyState, giveStartingGear, type EconomyState } from './economy';
+import { addItem, hasTheOnlyOne, createInitialEconomyState, giveStartingGear, type EconomyState } from './economy';
 import { battleProblems, buildForce, toCandidates } from './force';
 import { filterCampaignForRelease } from './publish';
 import { addGains } from './growth';
@@ -210,6 +210,7 @@ export class GameSession {
         this.data.settings.freeHerbs,
       );
       this.battle.bag = this.economy.inventory.map((i) => i.itemId).filter((id) => this.data.items.find((i) => i.id === id)?.kind === 'consumable');
+      this.battle.owned = this.economy.inventory.map((i) => i.itemId);
       this.battlesFought += 1;
       this.view = 'battle';
     } else if (town?.kind === 'hq') {
@@ -547,7 +548,7 @@ export class GameSession {
   }
 
   private giveItem(item: ItemDef | undefined) {
-    if (!item) return;
+    if (!item || hasTheOnlyOne(this.economy, item)) return;
     this.economy = addItem(this.economy, item);
     audioManager.playSfx('coin');
   }
@@ -658,7 +659,7 @@ export class GameSession {
       this.economy = { ...this.economy, gold: this.economy.gold + chest.gold };
       found.push(`${chest.gold} gold`);
     }
-    if (item) {
+    if (item && !hasTheOnlyOne(this.economy, item)) {
       this.economy = addItem(this.economy, item);
       found.push(item.name);
     }
@@ -711,6 +712,10 @@ export class GameSession {
       progress[u.characterId] = { level: u.level, exp: u.exp, gains: addGains(gains, u.gains) };
     }
     this.roster = { ...this.roster, progress };
+    for (const id of engine.found) {
+      const item = this.data.items.find((i) => i.id === id);
+      if (item) this.economy = addItem(this.economy, item);
+    }
     const inventory = [...this.economy.inventory];
     for (const id of engine.usedUp) {
       const at = inventory.findIndex((i) => i.itemId === id);
@@ -743,13 +748,15 @@ export class GameSession {
     const winFlag = engine.map.winFlag;
     if (winFlag) this.happen(winFlag);
     if (at >= 0) this.story = { ...this.story, stopId: this.stops[at].id };
-    this.play(link, () => {
+    const goOn = () => this.play(link, () => {
       const scene = at >= 0 ? this.sceneIsReady() : null;
       if (scene !== null) this.showScene(scene);
       else if (this.moved) this.settle();
       else if (at >= 0) this.goToStop(at + 1);
       else this.visitMap('@last');
     });
+    if (engine.leftBehind.length) this.speak('', '', `Found ${engine.leftBehind.map((i) => i.name).join(' and ')}!`, goOn);
+    else goOn();
   }
 
   private changed() {

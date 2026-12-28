@@ -1,4 +1,5 @@
 import type { GameData } from '../data';
+import { gearOf } from './carry';
 import { describeLink } from './storyCheck';
 import { everyStep } from './storyEngine';
 
@@ -24,7 +25,11 @@ export function usesOf(d: Omit<GameData, 'gameStyle'>, kind: UseKind, id: string
     uses = [
       ...d.townMaps.flatMap((t) => t.things.filter((x) => x.itemId === id).map((x) => `${t.name}: ${x.name}`)),
       ...d.townMaps.flatMap((t) => t.things.filter((x) => x.sells?.includes(id)).map((x) => `${t.name}: ${x.name} sells it`)),
-      ...d.characters.filter((c) => c.gear?.weaponId === id || c.gear?.shieldId === id).map((c) => `${c.name} starts with it`),
+      ...d.characters.filter((c) => c.gear?.weaponId === id || c.gear?.shieldId === id).map((c) => `${c.name} ${c.faction === 'enemy' ? 'holds' : 'starts with'} it`),
+      ...d.characters.filter((c) => c.carries?.some((x) => x.itemId === id)).map((c) => `${c.name} carries it`),
+      ...d.battleMaps.flatMap((m) => m.placements
+        .filter((p) => p.gear?.weaponId === id || p.gear?.shieldId === id || p.carries?.some((x) => x.itemId === id))
+        .map((p) => `${d.characters.find((c) => c.id === p.characterId)?.name ?? 'An enemy'} has it in ${m.name}`)),
       ...inLinks((s) => s.do === 'item' && s.itemId === id),
       ...d.storyLinks.filter((l) => l.itemId === id).map((l) => `Used in: ${describeLink(d, l)}`),
     ];
@@ -119,12 +124,18 @@ export function brokenPointers(d: Omit<GameData, 'gameStyle'>): string[] {
       needFlag(p.unlockFlag, `${m.name}, door "${p.label}"`);
     }
   }
+  for (const c of d.characters) {
+    if ([gearOf(c).weaponId, gearOf(c).shieldId, ...(c.carries ?? []).map((x) => x.itemId)].some((i) => i && !items.has(i))) out.push(`${c.name}: something they have was deleted.`);
+  }
   const lessons = new Set(d.disciplines.map((x) => x.id));
   for (const c of d.characters) {
     if (c.promotions?.some((p) => !lessons.has(p.disciplineId))) out.push(`${c.name}: a class they could be promoted to was deleted.`);
   }
   for (const m of d.battleMaps) {
-    for (const p of m.placements) if (!chars.has(p.characterId)) out.push(`${m.name}: an enemy was deleted.`);
+    for (const p of m.placements) {
+      if (!chars.has(p.characterId)) out.push(`${m.name}: an enemy was deleted.`);
+      if ([p.gear?.weaponId, p.gear?.shieldId, ...(p.carries ?? []).map((x) => x.itemId)].some((i) => i && !items.has(i))) out.push(`${m.name}: something an enemy has was deleted.`);
+    }
     needFlag(m.winFlag, m.name);
   }
   return [...new Set(out)];

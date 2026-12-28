@@ -121,6 +121,23 @@
     "description": "Reaction: deflect part of a melee strike once per turn cycle."
   },
   {
+    "id": "steal",
+    "name": "Steal",
+    "timing": "action",
+    "mpCost": 0,
+    "range": [
+      1,
+      1
+    ],
+    "shape": "single",
+    "element": "none",
+    "power": 0,
+    "effects": [
+      "steal"
+    ],
+    "description": "Takes something an enemy is carrying."
+  },
+  {
     "id": "egress",
     "name": "Egress",
     "timing": "action",

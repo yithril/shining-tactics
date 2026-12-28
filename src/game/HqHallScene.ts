@@ -9,7 +9,7 @@ import {
   type TownState,
 } from '../engine/townEngine';
 import type { AssetManifestEntry, TileDef } from '../schemas/gameSchemas';
-import { useFullDetail } from './artStyleConfig';
+import { useFullDetail, SHARP_TEXT } from './artStyleConfig';
 import { loadPictures, type MapFigure } from './figures';
 import { createPerson, createThingSprite } from './thingArt';
 import { TileArt } from './tileArt';
@@ -319,7 +319,7 @@ export class HqHallScene extends Phaser.Scene {
 
     const banner = this.add
       .text(sprite.x, baseY - 22, `${info.candidate.name.toUpperCase()} JOINED!`, {
-        fontFamily: 'monospace',
+        ...SHARP_TEXT,
         fontSize: '9px',
         fontStyle: 'bold',
         color: '#ffe875',
@@ -452,14 +452,14 @@ export class HqHallScene extends Phaser.Scene {
 
     const status = info.isActive ? 'ACTIVE FORCE' : `BOND ${bond}/${c.minBond}`;
     const hdr = this.add.text(104, 184, `${c.name.toUpperCase()} · ${titleStr.toUpperCase()} · ${status}`, {
-      fontFamily: 'monospace',
+      ...SHARP_TEXT,
       fontSize: '9px',
       color: '#ffe875',
       fontStyle: 'bold',
     });
 
     const quote = this.add.text(104, 203, c.quote.slice(0, 96), {
-      fontFamily: 'monospace',
+      ...SHARP_TEXT,
       fontSize: '9px',
       color: '#ffffff',
       wordWrap: { width: 344 },
@@ -468,7 +468,7 @@ export class HqHallScene extends Phaser.Scene {
 
     const hint = this.add
       .text(448, 244, 'USE BAR BELOW · ENTER ▼', {
-        fontFamily: 'monospace',
+        ...SHARP_TEXT,
         fontSize: '8px',
         color: '#9efaff',
       })

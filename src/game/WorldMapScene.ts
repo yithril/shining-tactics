@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { followOnMap, useFullDetail } from './artStyleConfig';
+import { followOnMap, useFullDetail, SHARP_TEXT } from './artStyleConfig';
 import { audioManager } from '../engine/audio';
 import type { Look } from '../engine/looks';
 import type { AssetManifestEntry } from '../schemas/gameSchemas';
@@ -208,7 +208,7 @@ export class WorldMapScene extends Phaser.Scene {
       const tag = unlocked ? p.label.toUpperCase() : `LOCKED: ${p.label.toUpperCase()}`;
       this.add
         .text(px, py - 16, tag, {
-          fontFamily: 'monospace',
+          ...SHARP_TEXT,
           fontSize: '8px',
           color: unlocked ? '#ffe875' : '#9aa6bd',
           backgroundColor: '#0e1933',
