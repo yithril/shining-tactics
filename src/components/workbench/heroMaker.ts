@@ -137,14 +137,12 @@ export async function makeFaces(c: CharacterDef, promotion: Promotion | undefine
   const out: string[] = [];
   const like = await facesToMatch(c.id);
   const who = samePerson && c.portraitAssetId ? await readySend(fileOf(c.portraitAssetId)) : undefined;
-  // With examples, several come back from one request.
-  if (like.length) count = 1;
   for (let n = 1; n <= count; n++) {
     say(`Drawing ${n} of ${count}…`);
     const wait = (sec: number) => say(`Drawing ${n} of ${count}… ${sec} seconds`);
     // A promotion starts from their first portrait, so it stays the same person.
     const r = promotion && c.portraitAssetId
-      ? changeRequest((await readySend(fileOf(c.portraitAssetId))).base64, `The same person, now: ${words}`)
+      ? changeRequest((await readySend(fileOf(c.portraitAssetId), 256, 4)).base64, `The same person, now: ${words}`)
       : faceRequest(style, words, { like, who, palette: palettePng(style.palette) }, seed());
     out.push(...await makePictures(r.path, promotion && c.portraitAssetId ? { ...r.body, no_background: false, seed: seed() } : r.body, wait));
   }

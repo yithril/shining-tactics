@@ -26,7 +26,7 @@ export interface SizedPicture { base64: string; w: number; h: number }
 
 /**
  * The portrait comes from words. Everything after it comes from pictures.
- * `like` are portraits that already look right, so new ones seem painted by the same artist. With them, several come back at once.
+ * `like` are portraits that already look right, so new ones seem painted by the same artist. At this size one picture comes back.
  * `who` is their old portrait, to paint the same person again.
  */
 export function faceRequest(style: GameStyle, words: string, pictures: { palette: string; like?: readonly SizedPicture[]; who?: SizedPicture }, seed?: number): PictureRequest {

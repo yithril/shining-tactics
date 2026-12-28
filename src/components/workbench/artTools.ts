@@ -39,17 +39,17 @@ export function toPng(pixels: Uint8ClampedArray, w: number, h: number, scale = 1
   return big.toDataURL('image/png').split(',')[1];
 }
 
-/** A picture ready to send as an example. Very big ones are made smaller first. */
-export async function readySend(src: string, most = 512): Promise<{ base64: string; w: number; h: number }> {
+/** A picture ready to send as an example. Very big ones are made smaller first. `step` is for makers that only take sides that divide by it. */
+export async function readySend(src: string, most = 512, step = 1): Promise<{ base64: string; w: number; h: number }> {
   const { w, h, pixels } = await readPixels(src);
   const k = Math.min(1, most / Math.max(w, h));
-  if (k === 1) return { base64: toPng(pixels, w, h), w, h };
+  if (k === 1 && w % step === 0 && h % step === 0) return { base64: toPng(pixels, w, h), w, h };
   const img = new Image();
   img.src = `data:image/png;base64,${toPng(pixels, w, h)}`;
   await img.decode();
   const c = document.createElement('canvas');
-  c.width = Math.round(w * k);
-  c.height = Math.round(h * k);
+  c.width = Math.max(step, Math.floor((w * k) / step) * step);
+  c.height = Math.max(step, Math.floor((h * k) / step) * step);
   const g = c.getContext('2d')!;
   g.imageSmoothingQuality = 'high';
   g.drawImage(img, 0, 0, c.width, c.height);
