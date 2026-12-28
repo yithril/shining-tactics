@@ -194,7 +194,7 @@ export function VillagerPictures({ mapId, thing, onChange }: { mapId: string; th
         </>
       ) : (
         <PictureMaker title="Who are they?" tip="Choose a face you like. How they walk is drawn from it." owner={thing.id} slot="face" category="portraits" prompt={said} plain kept={null} ownLabel="Use my own picture"
-          actions={[{ label: 'Draw 3 to choose from', main: true, off: !lab.ready || !said.trim(), run: (say) => makeFaces(villagerAsCast(thing), undefined, said, 3, say) }]}
+          actions={[{ label: 'Draw some to choose from', main: true, off: !lab.ready || !said.trim(), run: (say) => makeFaces(villagerAsCast(thing), undefined, said, 3, say) }]}
           onKeep={(portraitAssetId) => { onChange({ portraitAssetId, assetId: undefined, frontAssetId: undefined, backAssetId: undefined }); setAgain(false); }}>
           <TextField label="" aria="Who are they?" multiline value={thing.artWords ?? ''} placeholder="A cheerful shopkeeper with a gray beard and a leather apron" onDraft={setDraft} onCommit={(artWords) => { setDraft(null); onChange({ artWords }); }} />
         </PictureMaker>

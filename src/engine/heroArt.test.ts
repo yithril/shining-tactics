@@ -18,16 +18,28 @@ describe('making a hero', () => {
     expect([perRequest(64), perRequest(128)]).toEqual([16, 4]);
   });
 
-  it('asks for shoulders up, facing left, with or without a pose example', () => {
+  it('asks for bright portraits, shoulders up, facing left, that match the ones already there', () => {
     const style = gameData.gameStyle;
     const plain = faceRequest(style, 'A mouse knight', { palette: 'P' });
-    const posed = faceRequest(style, 'A mouse knight', { palette: 'P', example: { base64: 'SF', w: 48, h: 56 } });
+    const posed = faceRequest(style, 'A mouse knight', { palette: 'P', like: [{ base64: 'SF', w: 48, h: 56 }] });
     for (const r of [plain, posed]) expect(r.body.description).toMatch(/^A mouse knight\. .*shoulders up.*looking left/);
+    for (const r of [plain, posed]) {
+      expect(r.body.description).toMatch(/brightly and evenly lit/);
+      expect(r.body.description).not.toMatch(/deep shadow|bold shadow/i);
+      // Limiting them to the map's colours is what made them dull.
+      expect([r.body.color_image, r.body.target_palette, r.body.style_image]).toEqual([undefined, undefined, undefined]);
+    }
     expect(plain.body.reference_images).toBeUndefined();
     const [shown] = posed.body.reference_images as Array<{ image: { base64: string }; size: unknown; usage_description: string }>;
     expect([shown.image.base64, shown.size]).toEqual(['SF', { width: 48, height: 56 }]);
-    expect(shown.usage_description).toContain('Do not copy the face');
+    expect(shown.usage_description).toContain('Do not copy the species, face');
     expect(shown.usage_description.length).toBeLessThanOrEqual(500);
+  });
+
+  it('can paint the same person again, brighter', () => {
+    const r = faceRequest(gameData.gameStyle, 'A goblin', { palette: 'P', who: pic('OLD'), like: [pic('KAEL'), pic('LYRA')] });
+    expect(refs(r)).toEqual(['OLD', 'KAEL', 'LYRA']);
+    expect((r.body.reference_images as Array<{ usage_description: string }>)[0].usage_description).toContain('keep the same species');
   });
 
   it('always asks for empty hands, whatever was typed', () => {

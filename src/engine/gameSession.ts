@@ -199,6 +199,7 @@ export class GameSession {
         buildForce(this.data.characters, this.roster, this.economy, this.data.items),
         this.data.aiProfiles,
         this.data.items,
+        this.data.settings.freeHerbs,
       );
       this.battle.bag = this.economy.inventory.map((i) => i.itemId).filter((id) => this.data.items.find((i) => i.id === id)?.kind === 'consumable');
       this.battlesFought += 1;

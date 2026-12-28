@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadValidatedGameData } from '../data';
 import { useWorkbenchStore } from '../store/workbenchStore';
 import { heroesAt, playOnce, sumUp, verdict } from './difficulty';
+import { BattleEngine } from './battleEngine';
 import { boxOf, lift, press } from './stamps';
 import { copyTalk, firstStock, READY } from './villagers';
 
@@ -72,5 +73,14 @@ describe('how hard a battle is', () => {
   });
   it('puts it in words', () => {
     expect([20, 14, 6, 1, 0].map((won) => verdict({ won, played: 20 }))).toEqual(['Easy', 'About right', 'Hard', 'Very hard', 'Too hard']);
+  });
+});
+
+describe('free herbs', () => {
+  it('gives each hero as many as the Workbench says', () => {
+    const d = loadValidatedGameData();
+    const left = (n?: number) => new BattleEngine(d.battleMaps[0], d.tiles, d.characters, d.disciplines, d.comboTitles, d.skills, false, undefined, d.aiProfiles, d.items, n).units.map((u) => [u.faction, u.herbsLeft]);
+    expect(left(0).every(([, n]) => n === 0)).toBe(true);
+    expect(left().filter(([f]) => f === 'player').every(([, n]) => n === 2)).toBe(true);
   });
 });

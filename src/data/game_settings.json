@@ -1,5 +1,6 @@
 {
   "walkSpeed": 3.5,
   "textSpeed": 22,
-  "promoteLevel": 10
+  "promoteLevel": 10,
+  "freeHerbs": 2
 }

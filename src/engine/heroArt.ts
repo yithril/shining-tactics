@@ -18,18 +18,19 @@ const reference = (p: SizedPicture, usage_description: string) => ({ image: png(
 const UNARMED = 'Completely unarmed: empty hands, no sword, no weapon, no scabbard, no quiver, no shield, nothing carried on the back. No magic, no smoke, no effects.';
 const SAME = 'Keep the species, head, ears, hair, face, clothes, colours and any tail or wings exactly the same in every square.';
 const BACK_OF_HEAD = 'From behind, the head shows only the smooth, solid back of the hair, fur or helmet. No eyes, nose, mouth or other part of a face.';
-const POSE_ONLY = 'Use only as an example of pose and framing: how close the head and shoulders are, where the picture cuts them off, and which way they turn. This is a different person. Do not copy the face, hair, clothes, colours or anything they wear.';
+const SAME_ARTIST = 'Use as the example of how to paint: the brightness, the colours, the fine detail, the lighting, the framing and the way they turn. This is a different person. Do not copy the species, face, hair, clothes or anything they wear.';
+const SAME_PERSON = 'Who to draw: keep the same species, face, hair, horns, clothes and colours. Do not copy how it is painted. It is too dark and too rough: paint them again, brighter and finer, like the other pictures.';
 const colours = (style: GameStyle) => ({ colors: [...style.palette] });
 
 export interface SizedPicture { base64: string; w: number; h: number }
 
 /**
  * The portrait comes from words. Everything after it comes from pictures.
- * With an example, its pose and framing are copied but not the person in it, and four come back at once.
+ * `like` are portraits that already look right, so new ones seem painted by the same artist. With them, several come back at once.
+ * `who` is their old portrait, to paint the same person again.
  */
-export function faceRequest(style: GameStyle, words: string, pictures: { master?: SizedPicture; palette: string; example?: SizedPicture }, seed?: number): PictureRequest {
-  const { example, master } = pictures;
-  if (example) {
+export function faceRequest(style: GameStyle, words: string, pictures: { palette: string; like?: readonly SizedPicture[]; who?: SizedPicture }, seed?: number): PictureRequest {
+  if (pictures.like?.length) {
     const { w, h } = ART_KINDS.portraits;
     return {
       path: '/v2/generate-image-v2',
@@ -37,14 +38,12 @@ export function faceRequest(style: GameStyle, words: string, pictures: { master?
         description: buildPrompt(style, 'portraits', words),
         image_size: { width: w, height: h },
         no_background: false,
-        reference_images: [{ image: png(example.base64), size: { width: example.w, height: example.h }, usage_description: POSE_ONLY }],
-        ...(master ? { style_image: { image: png(master.base64), size: { width: master.w, height: master.h } }, style_options: { color_palette: false } } : {}),
-        target_palette: colours(style),
+        reference_images: [...(pictures.who ? [reference(pictures.who, SAME_PERSON)] : []), ...pictures.like.map((p) => reference(p, SAME_ARTIST))],
         ...(seed === undefined ? {} : { seed }),
       },
     };
   }
-  const { path, body } = buildArtRequest(style, 'portraits', words, { master: master?.base64, palette: pictures.palette }, seed);
+  const { path, body } = buildArtRequest(style, 'portraits', words, { palette: pictures.palette }, seed);
   return { path, body };
 }
 

@@ -8,7 +8,7 @@ export const ART_KINDS: Record<ArtKind, { label: string; w: number; h: number; c
   tiles: { label: 'Ground tile', w: 64, h: 64, cutOut: false, rules: 'Flat ground seen from above that fills the whole square evenly and repeats without visible edges, no objects, no borders, no shadows', example: 'mossy stone bricks' },
   props: { label: 'Furniture or prop', w: 64, h: 64, cutOut: true, rules: 'One single object at the same angle and scale as the characters, nothing behind it', example: 'old wooden bookshelf with a candle' },
   items: { label: 'Item', w: 32, h: 32, cutOut: true, rules: 'One single object, centered and easy to read when small, nothing behind it', example: 'silver sword with a blue gem' },
-  portraits: { label: 'Portrait', w: 96, h: 96, cutOut: false, rules: 'Close-up portrait from the shoulders up. The head is large and fills most of the picture, and the bottom edge cuts across the upper chest. The head and shoulders are turned a little toward the left side of the picture, looking left. No legs, no feet, no full body. No weapons anywhere, not even on the back. Behind them is one flat, bright colour and nothing else', example: 'cheerful fairy with short hair' },
+  portraits: { label: 'Portrait', w: 168, h: 224, cutOut: false, rules: 'Close-up portrait from the shoulders up. The head is large and fills most of the picture, and the bottom edge cuts across the upper chest. The head and shoulders are turned a little toward the left side of the picture, looking left. No legs, no feet, no full body. No weapons anywhere, not even on the back. Behind them is one flat, plain green and nothing else, or one flat, plain blue if they are green themselves', example: 'cheerful fairy with short hair' },
   scenes: { label: 'Story picture', w: 320, h: 180, cutOut: false, rules: 'Wide picture that fills the whole frame, main subject in the center, bottom quarter kept simple', example: 'a tiny glowing fairy sitting on an old storybook at night' },
 };
 
@@ -21,14 +21,27 @@ const OUTLINE_WORDS: Record<GameStyle['outline'], string> = {
 /** Only for people, so faces and hair never turn up in the grass. */
 const PEOPLE_WORDS = 'Drawn like a 1990s Japanese fantasy anime hero, remade today: expressive face, large sharp eyes, thick glossy hair or fur in big clumps with bright highlights, bold shadows, detailed fantasy clothes';
 
+/**
+ * Portraits are painted finer and brighter than anything on the map, so they get their own words.
+ * Asking for deep shadows here is what made the first monsters nearly black.
+ */
+const FACE_WORDS = [
+  'Bright, colourful character portrait for a fantasy game, finely painted with tiny crisp pixels and many smooth shades',
+  'Expressive face with large, clear, lively eyes. Every hair, scale, scar and piece of clothing is carefully detailed',
+  'The face is brightly and evenly lit from the front, with soft shadows and warm highlights along the edges',
+  'Rich, clean colours. Only the thin outlines are nearly black: dark hair, dark skin and dark clothes still show plenty of colour and detail',
+  'Villains and monsters are painted just as brightly and with just as much care as heroes. They look scary from their expression, not from darkness',
+];
+
 /** The part every picture shares. Built from the locked style, never typed. */
 export function styleWords(style: GameStyle, kind?: ArtKind): string {
+  if (kind === 'portraits') return `${FACE_WORDS.join('. ')}. Light from the ${style.light}.`;
   const parts = [style.look, OUTLINE_WORDS[style.outline], `Light from the ${style.light}`];
-  // A portrait or a story picture is not seen from above.
-  if (kind !== 'portraits' && kind !== 'scenes') {
+  // A story picture is not seen from above.
+  if (kind !== 'scenes') {
     parts.push(style.angle === 'tilted' ? 'Seen from above at a tilt' : 'Seen from straight above');
   }
-  if (kind === 'portraits' || kind === 'characters') parts.push(PEOPLE_WORDS);
+  if (kind === 'characters') parts.push(PEOPLE_WORDS);
   parts.push('Five or six shades per colour, stepped cleanly from deep shadow to bright highlight', 'Crisp pixels, no blur');
   return `${parts.join('. ')}.`;
 }
@@ -95,7 +108,8 @@ export function buildArtRequest(
     };
   }
   // The maker that copies a master picture only goes up to 200x200.
-  const copiesMaster = Boolean(pictures.master) && def.w * def.h <= 200 * 200;
+  // It is a small map figure, so portraits don't copy it, and they keep all their own colours.
+  const copiesMaster = kind !== 'portraits' && Boolean(pictures.master) && def.w * def.h <= 200 * 200;
   return {
     path: copiesMaster ? '/v1/generate-image-bitforge' : '/v1/generate-image-pixflux',
     tileset: false,
@@ -110,7 +124,7 @@ export function buildArtRequest(
       ...(kind === 'portraits' || kind === 'scenes'
         ? {}
         : { view: style.angle === 'tilted' ? 'low top-down' : 'high top-down' }),
-      color_image: image(pictures.palette),
+      ...(kind === 'portraits' ? {} : { color_image: image(pictures.palette) }),
       ...(copiesMaster ? { style_image: image(pictures.master!), style_strength: 50 } : {}),
       ...(seed === undefined ? {} : { seed }),
     },
@@ -171,7 +185,8 @@ export function checkArt(kind: ArtKind, w: number, h: number, pixels: Uint8Clamp
   }
   const checks = [
     { label: `Right size (${def.w} by ${def.h})`, ok: w === def.w && h === def.h },
-    { label: 'Only your colours', ok: onlyPalette },
+    // Portraits are painted with far more colours than the map.
+    ...(kind === 'portraits' ? [] : [{ label: 'Only your colours', ok: onlyPalette }]),
   ];
   if (def.cutOut) checks.push({ label: 'Nothing behind it', ok: cleanEdges && clear > (w * h) / 10 });
   else checks.push({ label: 'Fills the whole picture', ok: clear === 0 });

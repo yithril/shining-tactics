@@ -77,6 +77,7 @@ export function picturesNeeded(d: GameData): Array<{ who: string; id: string }> 
     [d.campaign.storyteller.name, d.campaign.storyteller.assetId],
     [d.campaign.storyteller.name, d.campaign.storyteller.portraitAssetId],
     ['Master picture', d.gameStyle.masterAssetId],
+    ['Portrait to match', d.gameStyle.faceAssetId],
   ];
   return all.flatMap(([who, id]) => (id ? [{ who, id }] : []));
 }

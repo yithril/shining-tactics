@@ -123,7 +123,7 @@ function Making({ c }: { c: CharacterDef }) {
             <PictureMaker
               title="Who are they?" tip="Choose a face you like. Their body, walking and fighting are all drawn from it."
               owner={c.id} slot="face" category="portraits" prompt={said} plain
-              actions={[{ label: 'Draw 3 to choose from', main: true, off: !lab.ready || !said.trim(), run: (say) => makeFaces(c, undefined, said, 3, say) }]}
+              actions={[{ label: 'Draw some to choose from', main: true, off: !lab.ready || !said.trim(), run: (say) => makeFaces(c, undefined, said, 3, say) }]}
               ownLabel="Use my own picture" kept={null}
               onKeep={(portraitAssetId) => { change(c.id, { portraitAssetId }); setAgain(false); }}
             >
@@ -194,16 +194,37 @@ function Finished({ c }: { c: CharacterDef }) {
 
 function RedoBox({ c, promotion, onDone }: { c: CharacterDef; promotion?: Promotion; onDone: () => void }) {
   const [words, setWords] = useState('');
-  const [what, setWhat] = useState<Redo>('battle');
+  const [what, setWhat] = useState<Redo | 'face'>('battle');
   const lab = usePixelLab();
+  const where = <Pick label="Where do you see it?" value={what} onChange={(v) => setWhat(v as Redo | 'face')} groups={[{ value: 'battle', label: 'When they fight or cast' }, { value: 'map', label: 'When they walk on the map' }, { value: 'hands', label: 'In how they hold their weapon' }, ...(promotion ? [] : [{ value: 'face', label: 'In their portrait' }]), { value: 'all', label: 'Everywhere' }]} />;
+  if (what === 'face') return <div className="notice calm">{where}<NewFace c={c} onDone={onDone} /></div>;
   const costs: Record<Redo, string> = { battle: 'About 25', map: 'About 20', hands: 'About 2', all: 'About 65' };
   return (
     <div className="notice calm">
       <TextField label="What's wrong?" value={words} placeholder="The tail is missing when they attack" onDraft={setWords} onCommit={setWords} />
-      <Pick label="Where do you see it?" value={what} onChange={(v) => setWhat(v as Redo)} groups={[{ value: 'battle', label: 'When they fight or cast' }, { value: 'map', label: 'When they walk on the map' }, { value: 'hands', label: 'In how they hold their weapon' }, { value: 'all', label: 'Everywhere' }]} />
+      {where}
       <div className="row"><button className="wb-btn wb-btn-primary" disabled={!lab.ready || (what !== 'hands' && !words.trim())} onClick={() => { void makeHero(c, promotion, { what, wrong: words }); onDone(); }}>Redo it</button>{lab.money && <small>{costs[what]} pictures' worth. You have {lab.money.left} left.</small>}</div>
       {lab.why && <span className="warn-text">{lab.why}</span>}
     </div>
+  );
+}
+
+/** The same person painted again, bright and fine like the heroes. Their body stays as it is. */
+function NewFace({ c, onDone }: { c: CharacterDef; onDone: () => void }) {
+  const lab = usePixelLab();
+  const [words, setWords] = useState<string | null>(null);
+  const said = words ?? c.artWords ?? '';
+  if (c.picturesLocked) return <small>Their pictures are locked. Unlock them under "Pictures, copy and delete".</small>;
+  return (
+    <>
+      <PictureMaker title="A new portrait" tip="Paints the same person again, to match your heroes' portraits. Their walking and fighting pictures stay as they are."
+        owner={c.id} slot="face" category="portraits" prompt={said} plain kept={null} ownLabel="Use my own picture"
+        actions={[{ label: 'Paint them again', main: true, off: !lab.ready || !said.trim(), run: (say) => makeFaces(c, undefined, said, 3, say, true) }]}
+        onKeep={(portraitAssetId) => { change(c.id, { portraitAssetId }); onDone(); }}>
+        <TextField label="Who are they?" multiline value={c.artWords ?? ''} onDraft={setWords} onCommit={(artWords) => { setWords(null); change(c.id, { artWords }); }} />
+      </PictureMaker>
+      {lab.why && <span className="warn-text">{lab.why}</span>}
+    </>
   );
 }
 
@@ -366,7 +387,7 @@ function PromotionCard({ c, p, free, onChange, onRemove }: { c: CharacterDef; p:
       <fieldset disabled={p.picturesLocked}><Colours value={p.palette} onChange={(palette) => onChange({ palette })} tip="Swaps the hero's own colors for these, with no new pictures." /></fieldset>
       {p.look === 'new' && !p.portraitAssetId && (
         <PictureMaker title="Their new face" tip="Starts from their first portrait, so it stays the same person." owner={owner} slot="face" category="portraits" prompt={said} plain kept={null} ownLabel="Use my own picture"
-          actions={[{ label: 'Draw 3 to choose from', main: true, off: !lab.ready || !said.trim(), run: (say) => makeFaces(c, p, said, 3, say) }]}
+          actions={[{ label: 'Draw some to choose from', main: true, off: !lab.ready || !said.trim(), run: (say) => makeFaces(c, p, said, 3, say) }]}
           onKeep={(portraitAssetId) => onChange({ portraitAssetId })}>{box}</PictureMaker>
       )}
       {p.look === 'extra' && !p.picturesLocked && box}

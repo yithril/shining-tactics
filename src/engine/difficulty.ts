@@ -105,7 +105,7 @@ function heroTurn(e: BattleEngine, rng: RngFn) {
 
 /** Plays the whole battle once, without showing it. */
 export function playOnce(data: Data, map: BattleMap, force: readonly Fighter[], rng: RngFn = Math.random): PlayedOnce {
-  const e = new BattleEngine(map, data.tiles, data.characters, data.disciplines, data.comboTitles, data.skills, false, force, data.aiProfiles, data.items);
+  const e = new BattleEngine(map, data.tiles, data.characters, data.disciplines, data.comboTitles, data.skills, false, force, data.aiProfiles, data.items, data.settings.freeHerbs);
   const heroes = e.units.filter((u) => u.faction === 'player');
   const health = () => heroes.reduce((n, u) => n + u.hp, 0);
   const harm: Record<string, number> = {};

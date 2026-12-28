@@ -42,6 +42,8 @@ export function Pace() {
       {speeds(settings.textSpeed, [[13, 'Slow'], [22, 'Steady'], [45, 'Quick']], (textSpeed) => setSettings({ textSpeed }))}
       <Heading tip="Heroes gain a level every 100 experience. Stronger enemies give more.">Levels</Heading>
       <div className="fields three"><NumberField label="Promotion from level" min={1} max={99} value={settings.promoteLevel} onCommit={(promoteLevel) => setSettings({ promoteLevel })} /></div>
+      <Heading tip="Every hero gets this many in each battle, on top of what you buy. Set it to 0 to make shops matter more.">Free herbs</Heading>
+      <div className="fields three"><NumberField label="Each hero, each battle" min={0} max={9} value={settings.freeHerbs} onCommit={(freeHerbs) => setSettings({ freeHerbs })} /></div>
     </section>
   );
 }

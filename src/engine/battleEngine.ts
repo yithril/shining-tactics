@@ -180,6 +180,7 @@ export class BattleEngine {
     force?: readonly Fighter[],
     aiProfiles: readonly AIProfileDef[] = [],
     items: readonly ItemDef[] = [],
+    private readonly freeHerbs = 2,
   ) {
     this.items = items;
     this.characters = characters;
@@ -254,7 +255,7 @@ export class BattleEngine {
       row,
       agiMod: 0,
       reactionReady: true,
-      herbsLeft: def.faction === 'player' ? 2 : 0,
+      herbsLeft: def.faction === 'player' ? this.freeHerbs : 0,
       alive: true,
       permadead: false,
       aiProfile: def.aiProfile,

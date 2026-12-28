@@ -459,6 +459,8 @@ export const GameStyleSchema = z.object({
   palette: z.array(z.string().regex(/^#[0-9a-f]{6}$/i)).min(2).max(64),
   /** Approved picture sent with every request. */
   masterAssetId: z.string().optional(),
+  /** The portrait every new one should look like. Left out, the heroes' own portraits. */
+  faceAssetId: z.string().optional(),
   /** "crisp" makes tiles at 64; "standard" makes them at 32 and doubles them. */
   tileMaker: z.enum(['crisp', 'standard']),
 });
@@ -540,6 +542,8 @@ export const GameSettingsSchema = z.object({
   /** Letters each second. */
   textSpeed: z.number().min(4).max(200),
   promoteLevel: z.number().int().min(1).max(99),
+  /** Herbs every hero has in each battle, on top of what is in the bag. */
+  freeHerbs: z.number().int().min(0).max(9).default(2),
 });
 
 export type Palette = z.infer<typeof PaletteSchema>;

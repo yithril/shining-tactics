@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { create } from 'zustand';
-import { backRequest, battleRequest, changeRequest, extraRequests, faceRequest, frontRequest, mapRequest, type PictureRequest } from '../../engine/heroArt';
+import { backRequest, battleRequest, changeRequest, extraRequests, faceRequest, frontRequest, mapRequest, type PictureRequest, type SizedPicture } from '../../engine/heroArt';
 import { BATTLE_COLS, BATTLE_FRAMES, BATTLE_SIZE, lookOf, mainColours, MAP_SIZE, weaponOf, type AttackMotion, type Look } from '../../engine/looks';
 import { fitHands } from '../../engine/grip';
 import { respectLock, respectPromotionLock } from '../../engine/pictureLock';
@@ -86,7 +86,6 @@ const fileOf = (id: string | undefined) => {
   if (!f) throw new Error('A picture it needs is missing. Make them again.');
   return f;
 };
-const sized = async (f: string) => { const p = await readPixels(f); return { base64: toPng(p.pixels, p.w, p.h), w: p.w, h: p.h }; };
 const asPicture = (guide: HTMLCanvasElement) => ({ base64: base64Of(guide), w: guide.width, h: guide.height });
 const poseGuide = (motion: Extra | null) => blank(guideCols(motion) * BATTLE_SIZE, guideCols(motion) * BATTLE_SIZE, (g) => drawPoseGuide(g, motion));
 
@@ -123,20 +122,30 @@ export function whatIsMissing(c: CharacterDef, promotion?: Promotion): boolean {
   return !own.frontAssetId || !own.backAssetId || !own.assetId || !own.battleArt || Boolean(attack && !own.battleArt.attacks?.[attack]);
 }
 
+/** Portraits a new one should look painted alongside: the one picked in Game style, then the heroes'. */
+export async function facesToMatch(notId?: string): Promise<SizedPicture[]> {
+  const { gameStyle, characters, approvedAssets } = now();
+  const heroes = characters.filter((x) => x.faction === 'player' && x.id !== notId).map((x) => x.portraitAssetId);
+  const files = [...new Set([gameStyle.faceAssetId, ...heroes])].map((id) => approvedAssets.find((a) => a.id === id)?.file).filter((f) => f !== undefined);
+  return Promise.all(files.slice(0, 3).map((f) => readySend(f)));
+}
+
 /** New portraits to choose from. */
-export async function makeFaces(c: CharacterDef, promotion: Promotion | undefined, words: string, count: number, say: (w: string) => void): Promise<string[]> {
+export async function makeFaces(c: CharacterDef, promotion: Promotion | undefined, words: string, count: number, say: (w: string) => void, samePerson = false): Promise<string[]> {
   if (!words.trim()) throw new Error('Describe them in the box first.');
   const style = now().gameStyle;
   const out: string[] = [];
-  const masterFile = now().approvedAssets.find((a) => a.id === style.masterAssetId)?.file;
-  const master = masterFile ? await sized(masterFile) : undefined;
+  const like = await facesToMatch(c.id);
+  const who = samePerson && c.portraitAssetId ? await readySend(fileOf(c.portraitAssetId)) : undefined;
+  // With examples, several come back from one request.
+  if (like.length) count = 1;
   for (let n = 1; n <= count; n++) {
     say(`Drawing ${n} of ${count}…`);
     const wait = (sec: number) => say(`Drawing ${n} of ${count}… ${sec} seconds`);
     // A promotion starts from their first portrait, so it stays the same person.
     const r = promotion && c.portraitAssetId
-      ? changeRequest((await sized(fileOf(c.portraitAssetId))).base64, `The same person, now: ${words}`)
-      : faceRequest(style, words, { master, palette: palettePng(style.palette) }, seed());
+      ? changeRequest((await readySend(fileOf(c.portraitAssetId))).base64, `The same person, now: ${words}`)
+      : faceRequest(style, words, { like, who, palette: palettePng(style.palette) }, seed());
     out.push(...await makePictures(r.path, promotion && c.portraitAssetId ? { ...r.body, no_background: false, seed: seed() } : r.body, wait));
   }
   return out;

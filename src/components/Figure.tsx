@@ -78,7 +78,7 @@ function cutPortrait(s: Sheet): Cut {
   const old = cuts.get(s);
   if (old) return old;
   // Small ones are pixel art, which must keep its exact pixels.
-  const painted = Math.max(s.width, s.height) > 256;
+  const painted = Math.max(s.width, s.height) > 128;
   const by = painted ? Math.min(1, PORTRAIT / Math.max(s.width, s.height)) : 1;
   const [w, h] = [Math.round(s.width * by), Math.round(s.height * by)];
   const c = canvas(w, h, (g) => {

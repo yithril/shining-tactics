@@ -75,7 +75,8 @@ export function PictureMaker({ title, tip, owner, slot, category = 'characters',
   };
   const run = (a: MakeAction) => attempt('Making…', async () => {
     const made = await a.run(setBusy);
-    for (const [n, b] of made.entries()) await stage(b, n, true);
+    // Portraits keep every colour they were painted with.
+    for (const [n, b] of made.entries()) await stage(b, n, category !== 'portraits');
   });
   const useOwn = (file: File) => attempt('Opening…', async () => {
     const url = URL.createObjectURL(file);

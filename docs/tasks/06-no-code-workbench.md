@@ -80,7 +80,7 @@ Worked top to bottom: each step uses the one before it. A box is only ticked onc
 - [x] Choose where the battle map's exit square is, or have none
 
 ## Found along the way, not done yet
-- [x] Herbs bought in the shop add to the herbs used in battle (every hero also has 2 of their own)
+- [x] Herbs bought in the shop add to the herbs used in battle (every hero also has 2 of their own; change it in Library, Pace)
 - [x] Levels gained in a battle carry over to the next one
 - [x] Each shop sells its own items
 - [ ] More kinds of ground on the world map (today five)
@@ -116,6 +116,7 @@ Until a picture is made, the game uses simple stand-in drawings in the same pose
 - [x] Weapons sit in the hand: hands are found by PixelLab, and fingers close over the handle
 - [x] Shields show on the other arm (not with a bow)
 - [ ] "Fix a spot" brush for small mistakes in a picture
+- [x] New portraits copy how the heroes' portraits are painted, bright and in full colour (covered by a test, not yet tried with the real PixelLab)
 - [ ] Not tried for real yet: enemies start to finish, bow and bare-hand sheets, promotion pictures
 
 ## Built around the map

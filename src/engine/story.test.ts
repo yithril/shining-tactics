@@ -256,7 +256,8 @@ describe('the locked art style', () => {
   it('puts the same style words in every prompt', () => {
     for (const kind of Object.keys(ART_KINDS) as Array<keyof typeof ART_KINDS>) {
       expect(buildPrompt(style, kind, 'a thing')).toContain(styleWords(style, kind));
-      expect(buildPrompt(style, kind, 'a thing')).toContain(style.look);
+      // Portraits are painted, not drawn like the map, so they have their own words.
+      if (kind !== 'portraits') expect(buildPrompt(style, kind, 'a thing')).toContain(style.look);
     }
   });
 

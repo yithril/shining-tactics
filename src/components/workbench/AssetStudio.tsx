@@ -5,7 +5,10 @@ import { pictureUses } from '../../engine/uses';
 import { slugifyGameId } from '../../engine/idRegistry';
 import { useWorkbenchStore } from '../../store/workbenchStore';
 import type { AssetManifestEntry, GameStyle } from '../../schemas/gameSchemas';
-import { call, fresh, isSet, palettePng, readPixels, toPng, whyFailed, type AssetsAnswer } from './artTools';
+import { FacePicture } from '../Figure';
+import { faceRequest } from '../../engine/heroArt';
+import { facesToMatch } from './heroMaker';
+import { call, fresh, isSet, makePictures, palettePng, readPixels, toPng, whyFailed, type AssetsAnswer } from './artTools';
 import { standsOnNote, standsOnOf } from '../../engine/ground';
 import { pixelsAt, waitForTile } from './tileMaker';
 import { MapGrid, ThingIcon, useTilePictures, type MapMark } from './MapGrid';
@@ -18,6 +21,7 @@ export function StyleScreen() {
   const s = useWorkbenchStore();
   const style = s.gameStyle;
   const master = s.approvedAssets.find((a) => a.id === style.masterAssetId);
+  const face = s.approvedAssets.find((a) => a.id === style.faceAssetId);
   const before = useRef<GameStyle | null>(null);
   const set = (patch: Partial<GameStyle>) => s.setGameStyle(patch);
   const lock = () => {
@@ -64,8 +68,13 @@ export function StyleScreen() {
           <fieldset disabled={style.locked}><PicturePick label="" kinds={KINDS} value={style.masterAssetId} onChange={(masterAssetId) => set({ masterAssetId })} /></fieldset>
         </section>
         <section className="wb-panel stack">
+          <Heading tip="New portraits copy how this one is painted: how bright, how detailed, how it is lit. If you pick none, your heroes' portraits are used.">Portraits should look like</Heading>
+          {face ? <span className="face big"><FacePicture look={{ portraitAssetId: face.id }} assets={s.approvedAssets} alt="Portrait to match" /></span> : <small>Your heroes' portraits.</small>}
+          <PicturePick label="" kinds={['portraits']} value={style.faceAssetId} onChange={(faceAssetId) => set({ faceAssetId })} />
+        </section>
+        <section className="wb-panel stack">
           <Pick label="PixelLab plan" value={style.tileMaker} groups={[{ value: 'crisp', label: 'Paid' }, { value: 'standard', label: 'Free trial' }]} onChange={(v) => set({ tileMaker: v as GameStyle['tileMaker'] })} />
-          <div className="row"><span className="wb-badge">{style.tileMaker === 'crisp' ? 'Tiles 64' : 'Tiles 32, doubled'}</span><span className="wb-badge">Heroes 64</span><span className="wb-badge">Faces 96</span><Tip>Full 64 by 64 tiles need a paid PixelLab plan. On the free trial they are made at 32 and doubled.</Tip></div>
+          <div className="row"><span className="wb-badge">{style.tileMaker === 'crisp' ? 'Tiles 64' : 'Tiles 32, doubled'}</span><span className="wb-badge">Heroes 64</span><Tip>Full 64 by 64 tiles need a paid PixelLab plan. On the free trial they are made at 32 and doubled.</Tip></div>
         </section>
       </div>
     </div>
@@ -132,6 +141,12 @@ export function MakeScreen({ configured }: { configured: boolean | null }) {
       const palette = palettePng(style.palette);
       for (let n = 1; n <= count; n++) {
         setBusy(`Making ${n} of ${count}…`);
+        if (kind === 'portraits') {
+          const req = faceRequest(style, subject, { like: await facesToMatch(), palette }, Math.floor(Math.random() * 1e9));
+          const made = await makePictures(req.path, req.body, (sec) => setBusy(`Making ${n} of ${count}… ${sec} seconds`));
+          for (const [i, b] of made.entries()) await stage(b, String(req.body.description), false, n * 10 + i);
+          continue;
+        }
         const req = buildArtRequest(style, ground ? 'props' : kind, subject, { master, palette }, Math.floor(Math.random() * 1e9));
         const { status, json } = await call<{ image?: { base64?: string }; tileset_id?: string }>(`/api/pixellab${req.path}`, req.body);
         if (status < 200 || status >= 300) throw new Error(whyFailed(status, json));
@@ -154,7 +169,7 @@ export function MakeScreen({ configured }: { configured: boolean | null }) {
       const url = URL.createObjectURL(file);
       const { w, h, pixels } = await readPixels(url);
       URL.revokeObjectURL(url);
-      await stage(toPng(pixels, w, h), `Own picture: ${subject || file.name}`, match, 0);
+      await stage(toPng(pixels, w, h), `Own picture: ${subject || file.name}`, match && kind !== 'portraits', 0);
     } catch {
       setError('That picture could not be opened.');
     }
@@ -200,11 +215,11 @@ export function MakeScreen({ configured }: { configured: boolean | null }) {
           </div>
           <div className="row">
             <button className="wb-btn" onClick={() => upload.current?.click()}>Upload my own picture</button>
-            <label className="check"><input type="checkbox" checked={match} onChange={(e) => setMatch(e.target.checked)} /> Match my palette</label>
+            {kind !== 'portraits' && <label className="check"><input type="checkbox" checked={match} onChange={(e) => setMatch(e.target.checked)} /> Match my palette</label>}
             <input ref={upload} type="file" accept="image/png,image/webp,image/gif" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void useOwn(f); }} />
           </div>
           {error && <div className="wb-subcard warn" role="alert">{error}</div>}
-          <details className="locked"><summary>Added for you</summary><p>{styleWords(style, kind)}</p><p>{ART_KINDS[ground ? 'props' : kind].rules}. {def.w} by {def.h} pixels.</p><p>Your palette{style.masterAssetId ? ' and master picture' : ''} go with it.</p></details>
+          <details className="locked"><summary>Added for you</summary><p>{styleWords(style, kind)}</p><p>{ART_KINDS[ground ? 'props' : kind].rules}. {def.w} by {def.h} pixels.</p><p>{kind === 'portraits' ? 'Your heroes\' portraits go with it as the example.' : `Your palette${style.masterAssetId ? ' and master picture' : ''} go with it.`}</p></details>
         </section>
         <section className="wb-panel stack">
           {kind === 'tiles' ? (
