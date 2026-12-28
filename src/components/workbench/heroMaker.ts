@@ -1,5 +1,5 @@
 import { CREATURE_POSES, furthest, reaches } from '../../engine/creature';
-import { followHand, guessHit, MOVE_SIZE } from '../../engine/signature';
+import { followHand, guessHit, MOVE_SIZE, type MoveSlot } from '../../engine/signature';
 import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { backRequest, battleRequest, changeRequest, extraRequests, faceRequest, frontRequest, mapRequest, moveRequest, type PictureRequest, type SizedPicture } from '../../engine/heroArt';
@@ -315,7 +315,7 @@ export async function makeHero(c: CharacterDef, promotion?: Promotion, redo?: { 
       saveArt();
     };
     const jobs: Array<Promise<unknown>> = [];
-    if (!had.assetId) jobs.push(sheet('walking', 'map', () => mapRequest(style, front, back, asPicture(mapGuide()), seed(), fix, creature), MAP_SIZE, 9, (b) => tidied(b, MAP_SIZE), (px) => sidesAgree(px, MAP_SIZE, creature ? 0.05 : 0)).then((assetId) => put({ assetId })));
+    if (!had.assetId) jobs.push(sheet('walking', 'map', () => mapRequest(style, front, back, asPicture(mapGuide()), seed(), fix, creature, c.movementClass === 'flyer'), MAP_SIZE, 9, (b) => tidied(b, MAP_SIZE), (px) => sidesAgree(px, MAP_SIZE, creature ? 0.05 : 0)).then((assetId) => put({ assetId })));
     if (!art && !putVillager) jobs.push(withHands(null, (a) => { art = { ...art, ...a }; }));
     if (ownAttack && !putVillager && !had.battleArt?.attacks?.[ownAttack]) jobs.push(withHands(ownAttack, (a) => { attack = a; }));
     const results = await Promise.allSettled(jobs);
@@ -364,9 +364,9 @@ export const makeVillager = (mapId: string, t: TownThing, redo?: { what: Redo; w
 
 // ---------- Signature moves ----------
 
-const moveOwner = (id: string) => `${id}_move`;
-export const useMoveJob = (id: string) => useJobs((s) => s.jobs[moveOwner(id)]);
-export const MOVE_SLOT = 'move';
+const moveOwner = (id: string, slot: MoveSlot) => `${id}_${slot === 'signature' ? 'move' : slot}`;
+export const useMoveJob = (id: string, slot: MoveSlot) => useJobs((s) => s.jobs[moveOwner(id, slot)]);
+const MOVE_KEY = 'move';
 /** Found once for each try, however often it is looked at. */
 const readings = new Map<string, Promise<MoveReading>>();
 export interface MoveReading { marks: Array<HandMark | null>; hit: number }
@@ -395,8 +395,8 @@ export function readMove(c: CharacterDef, asset: { id: string; file: string }): 
 }
 
 /** Draws a few tries of a move, starting from their own ready picture. They wait to be chosen, even if the page is left. */
-export async function makeMove(c: CharacterDef, words: string, fix = '', tries = 2): Promise<void> {
-  const owner = moveOwner(c.id);
+export async function makeMove(c: CharacterDef, slot: MoveSlot, words: string, fix = '', tries = 2): Promise<void> {
+  const owner = moveOwner(c.id, slot);
   if (isBusy(owner)) return;
   const tell = (doing: string | null, trouble: string[] = []) => tellJob(owner, c.name, { doing, trouble });
   tell('Getting ready');
@@ -412,10 +412,10 @@ export async function makeMove(c: CharacterDef, words: string, fix = '', tries =
     let done = 0;
     tell(`${tries} tries`);
     const results = await Promise.allSettled(Array.from({ length: tries }, async (_, n) => {
-      const r = moveRequest(words, ready, c.faction === 'player', fix, seed(), c.creature);
+      const r = moveRequest(words, ready, c.faction === 'player', fix, seed(), c.creature, slot);
       const made = await makePictures(r.path, r.body, () => undefined);
       if (made.length < 4) throw new Error('PixelLab sent too few pictures. Try again.');
-      const id = `${setKey(owner, MOVE_SLOT)}${stamp}${n}`;
+      const id = `${setKey(owner, MOVE_KEY)}${stamp}${n}`;
       const { staging } = await storePicture({ category: 'characters', id, base64: await joinUp(made, made.length, MOVE_SIZE), prompt: words, style: now().gameStyle, snap: true });
       const stored = staging?.find((a) => a.id === id);
       done += 1;
@@ -429,4 +429,4 @@ export async function makeMove(c: CharacterDef, words: string, fix = '', tries =
     tell(null, [...new Set(trouble)]);
   }
 }
-export const moveKey = (id: string) => setKey(moveOwner(id), MOVE_SLOT);
+export const moveKey = (id: string, slot: MoveSlot) => setKey(moveOwner(id, slot), MOVE_KEY);

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { cutBehind } from '../engine/portraitCut';
 import { FIST } from '../engine/grip';
-import { BATTLE_COLS, BATTLE_SIZE, IDLE_MS, MAP_SIZE, motionOf, POSES, recolor, stepShifts, walkFrame, walkSheet, type Facing, type Look, type Pose, type Weapon } from '../engine/looks';
+import { MOVE_SIZE, QUIET_BEAT, shownIn } from '../engine/signature';
+import { BATTLE_COLS, BATTLE_SIZE, hover, IDLE_MS, MAP_SIZE, motionOf, POSES, recolor, stepShifts, walkFrame, walkSheet, type Facing, type Look, type Pose, type Weapon } from '../engine/looks';
 import { resolveAssetUrl } from '../engine/publish';
 import { drawBattleSheet, drawMapSheet, drawShield, drawWeapon, sheetSize, SHIELD_GRIP, STAND_IN_GRIP, standInMarks } from '../game/standIns';
 import type { AssetManifestEntry, HandMark } from '../schemas/gameSchemas';
@@ -44,7 +45,7 @@ function picture(assets: Assets, id: string | undefined, look?: Look): Promise<S
 }
 
 /** Runs `paint` a few times a second while it is on screen. */
-function useCanvas(paint: ((g: CanvasRenderingContext2D, now: number) => void) | null, still: boolean) {
+function useCanvas(paint: ((g: CanvasRenderingContext2D, now: number) => void) | null, still: boolean, beat = IDLE_MS / 2) {
   const ref = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
     const g = ref.current?.getContext('2d');
@@ -56,9 +57,9 @@ function useCanvas(paint: ((g: CanvasRenderingContext2D, now: number) => void) |
     };
     draw();
     if (still) return;
-    const timer = window.setInterval(draw, IDLE_MS / 2);
+    const timer = window.setInterval(draw, beat);
     return () => window.clearInterval(timer);
-  }, [paint, still]);
+  }, [paint, still, beat]);
   return ref;
 }
 
@@ -160,7 +161,7 @@ export function BattlePicture({ look, assets, weapon: holds, hero, pose = 'ready
 }) {
   const weapon: Weapon = look.creature ? { kind: 'none' } : holds;
   const key = JSON.stringify([look, weapon]);
-  const [parts, setParts] = useState<{ base: Sheet; baseMarks: HandMark[]; attack: Sheet | null; attackMarks: HandMark[]; held: Sheet | null; shield: Sheet | null } | null>(null);
+  const [parts, setParts] = useState<{ base: Sheet; baseMarks: HandMark[]; attack: Sheet | null; attackMarks: HandMark[]; held: Sheet | null; shield: Sheet | null; rest: Sheet | null } | null>(null);
   useEffect(() => {
     let gone = false;
     const [l, w] = JSON.parse(key) as [Look, Weapon];
@@ -172,6 +173,7 @@ export function BattlePicture({ look, assets, weapon: holds, hero, pose = 'ready
       const drawn = (m: typeof motion | null) => { const s = sheetSize(m); return canvas(s.width, s.height, (g) => drawBattleSheet(g, l, hero, m)); };
       const held = (await (picture(assets, w.picture?.assetId) ?? null)?.catch(() => null)) ?? (w.kind === 'none' ? null : canvas(64, 64, (g) => drawWeapon(g, w.kind)));
       const shield = w.shield ? ((await (picture(assets, w.shield.picture?.assetId) ?? null)?.catch(() => null)) ?? canvas(64, 64, drawShield)) : null;
+      const rest = (await (picture(assets, l.moves?.rest?.assetId, l) ?? null)?.catch(() => null)) ?? null;
       if (gone) return;
       const useDrawnAttack = !art && motion !== 'swing';
       setParts({
@@ -181,6 +183,7 @@ export function BattlePicture({ look, assets, weapon: holds, hero, pose = 'ready
         attackMarks: ownArt ? own!.marks : useDrawnAttack ? standInMarks(l, hero, motion) : [],
         held,
         shield,
+        rest,
       });
     })();
     return () => { gone = true; };
@@ -192,17 +195,23 @@ export function BattlePicture({ look, assets, weapon: holds, hero, pose = 'ready
     const own = weapon.shield?.picture;
     const strap = own ? { x: own.gripX, y: own.gripY, angle: own.angle } : { ...SHIELD_GRIP, angle: 0 };
     setPaint(() => (g: CanvasRenderingContext2D, now: number) => {
+      g.save();
+      if (look.flies && frame === undefined && pose !== 'fallen') g.translate(0, hover(now, 14, 3));
+      const calm = pose === 'ready' && frame === undefined && !shownMarks && parts.rest ? look.moves?.rest : undefined;
       const n = frame ?? Math.floor(now / 380) % POSES[pose].count;
       const own = pose === 'attack' && parts.attack;
       const sheet = own || parts.base;
-      const at = own ? n : POSES[pose].from + n;
-      const mark = (shownMarks ?? (own ? parts.attackMarks : parts.baseMarks))[at];
+      const calmly = calm ? shownIn(calm) : [];
+      const at = calm ? calmly[Math.floor(now / QUIET_BEAT) % calmly.length] : own ? n : POSES[pose].from + n;
+      const size = calm ? MOVE_SIZE : BATTLE_SIZE;
+      const edge = 32 - (size - BATTLE_SIZE) / 2;
+      const mark = calm ? calm.marks[at] ?? undefined : (shownMarks ?? (own ? parts.attackMarks : parts.baseMarks))[at];
       const cell = sheet.width / (own ? 4 : BATTLE_COLS);
-      const body = () => g.drawImage(sheet, (at % BATTLE_COLS) * cell, Math.floor(at / BATTLE_COLS) * cell, cell, cell, 32, 32, BATTLE_SIZE, BATTLE_SIZE);
+      const body = () => calm ? g.drawImage(parts.rest!, (at * parts.rest!.width) / calm.pictures, 0, parts.rest!.height, parts.rest!.height, edge, edge, size, size) : g.drawImage(sheet, (at % BATTLE_COLS) * cell, Math.floor(at / BATTLE_COLS) * cell, cell, cell, 32, 32, BATTLE_SIZE, BATTLE_SIZE);
       const put = (thing: Sheet | null, spot: { x: number; y: number } | undefined, by: typeof grip, turn: number) => {
         if (!spot || !thing) return;
         g.save();
-        g.translate(32 + spot.x * BATTLE_SIZE, 32 + spot.y * BATTLE_SIZE);
+        g.translate(edge + spot.x * size, edge + spot.y * size);
         g.rotate(((turn + by.angle) * Math.PI) / 180);
         g.drawImage(thing, -by.x * 64, -by.y * 64, 64, 64);
         g.restore();
@@ -213,21 +222,22 @@ export function BattlePicture({ look, assets, weapon: holds, hero, pose = 'ready
         if (!mark || !parts.held) return;
         g.save();
         g.beginPath();
-        g.rect(32 + mark.x * BATTLE_SIZE - FIST, 32 + mark.y * BATTLE_SIZE - FIST, FIST * 2, FIST * 2);
+        g.rect(edge + mark.x * size - FIST, edge + mark.y * size - FIST, FIST * 2, FIST * 2);
         g.clip();
         body();
         g.restore();
       };
       if (mark?.behind) { hand(); body(); } else { body(); hand(); fist(); }
       put(parts.shield, mark?.shield, strap, 0);
+      g.restore();
       const dot = showMark === 'shield' ? mark?.shield : showMark && mark;
       if (dot) {
         g.fillStyle = '#ff3d8b';
         g.fillRect(32 + dot.x * BATTLE_SIZE - 4, 32 + dot.y * BATTLE_SIZE - 4, 8, 8);
       }
     });
-  }, [parts, pose, frame, shownMarks, showMark, weapon.picture, weapon.shield]);
-  const ref = useCanvas(paint, frame !== undefined);
+  }, [parts, pose, frame, shownMarks, showMark, weapon.picture, weapon.shield, look.flies, look.moves?.rest]);
+  const ref = useCanvas(paint, frame !== undefined, look.flies || look.moves?.rest ? QUIET_BEAT / 2 : undefined);
   // The canvas has room around the body so a long weapon is not cut off.
   return <canvas ref={ref} width={BATTLE_SIZE + 64} height={BATTLE_SIZE + 64} className="wb-pixel" style={{ width: size, height: size }} aria-hidden="true" />;
 }

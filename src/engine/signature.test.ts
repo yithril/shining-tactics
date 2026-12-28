@@ -3,7 +3,7 @@ import { loadValidatedGameData } from '../data';
 import type { Joint } from './grip';
 import { moveRequest } from './heroArt';
 import { lookOf } from './looks';
-import { beats, followHand, guessHit, movesFor } from './signature';
+import { beats, followHand, guessHit, HIT_LINES, MOVE_PICTURES, movesFor, shownIn, travelOf, type MoveSlot } from './signature';
 import { pictureUses } from './uses';
 
 const data = loadValidatedGameData();
@@ -60,4 +60,39 @@ it('asks PixelLab within its limits', () => {
   expect((body.action as string).length).toBeLessThanOrEqual(1000);
   expect(body.action).toContain('No weapon');
   expect(Number(body.frame_count) * 160 * 160).toBeLessThanOrEqual(524288);
+});
+
+describe('moments drawn only for them', () => {
+  const own = (assetId: string) => ({ words: assetId, assetId, pictures: 8, marks: [], hit: 4 });
+  const c = { ...kael, signature: move, moves: { rest: own('wings'), attack: own('slap'), cast: own('glow') } };
+  it('uses the signature move first, then their own usual one', () => {
+    expect(movesFor(c, { crit: true })?.assetId).toBe('kael_spin');
+    expect(movesFor(c, { crit: false })?.assetId).toBe('slap');
+    expect(movesFor(c, { spell: true, skillId: 'heal' })?.assetId).toBe('glow');
+    expect(movesFor({ moves: {} }, {})).toBeNull();
+    expect(shownIn({ pictures: 4, skip: [1] })).toEqual([0, 2, 3]);
+  });
+  it('keeps their pictures in the game, and drops them for a new look', () => {
+    expect(pictureUses({ ...data, characters: [c] }, 'wings')).toEqual(['Kael']);
+    const promotion = { disciplineId: 'mage', name: '', palette: c.spritePalette };
+    expect(lookOf(c, { ...promotion, look: 'colors' }).moves?.rest).toBeDefined();
+    expect(lookOf(c, { ...promotion, look: 'new', battleArt: c.battleArt }).moves).toBeUndefined();
+  });
+  it('gets there the usual way unless told otherwise', () => {
+    expect([travelOf({}), travelOf({ flies: true }), travelOf({ flies: true, travel: 'glide' })]).toEqual(['leap', 'swoop', 'glide']);
+    expect(travelOf({ travel: 'glide' }, { ...move, travel: 'charge' })).toBe('charge');
+    expect(travelOf({ travel: 'glide' }, own('slap'))).toBe('glide');
+  });
+  it('asks for each moment in its own words, and lets resting repeat', () => {
+    for (const slot of Object.keys(MOVE_PICTURES) as MoveSlot[]) {
+      const { body } = moveRequest('Wings flap. '.repeat(90), 'x', false, 'Too fast. '.repeat(50), 1, true, slot);
+      expect(String(body.action).length).toBeLessThanOrEqual(1000);
+      expect(MOVE_PICTURES[slot] % 2).toBe(0);
+      expect(Boolean(body.last_frame)).toBe(slot === 'rest');
+      expect(String(body.action).includes('The enemy is far')).toBe(slot === 'signature' || slot === 'attack');
+    }
+  });
+  it('has a mark for every kind of hit', () => {
+    for (const lines of Object.values(HIT_LINES)) for (const l of lines) expect(l.length).toBeGreaterThan(1);
+  });
 });

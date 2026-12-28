@@ -15,6 +15,9 @@ export interface Look {
   battleArt?: BattleArt;
   spellSpots?: CharacterDef['spellSpots'];
   signature?: CharacterDef['signature'];
+  moves?: CharacterDef['moves'];
+  travel?: CharacterDef['travel'];
+  hitLook?: CharacterDef['hitLook'];
   creature?: boolean;
   flies?: boolean;
 }
@@ -38,6 +41,9 @@ export function lookOf(c: CharacterDef, promotion?: Promotion): Look {
     battleArt: c.battleArt,
     spellSpots: c.spellSpots,
     signature: c.signature,
+    moves: c.moves,
+    travel: c.travel,
+    hitLook: c.hitLook,
     creature: c.creature,
     flies: c.movementClass === 'flyer' || undefined,
   };
@@ -53,6 +59,7 @@ export function lookOf(c: CharacterDef, promotion?: Promotion): Look {
     battleArt: promotion.battleArt ?? base.battleArt,
     // Drawn from how they looked before, so it would not match new fighting pictures.
     signature: promotion.battleArt ? undefined : base.signature,
+    moves: promotion.battleArt ? undefined : base.moves,
   };
 }
 
@@ -111,6 +118,9 @@ export function stepShifts(px: Uint8ClampedArray, width: number, size: number, r
     return own === null || standing === null ? 0 : Math.round(standing - own) || 0;
   });
 }
+
+/** How far up something that flies is right now, drifting slowly. */
+export const hover = (now: number, high: number, drift: number) => -high + Math.sin(now / 420) * drift;
 
 export type Pose = 'ready' | 'attack' | 'cast' | 'item' | 'hurt' | 'fallen';
 /** Where each pose starts on the battle sheet, and how many pictures it has. */

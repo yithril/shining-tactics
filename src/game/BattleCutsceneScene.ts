@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
 import { useFullDetail } from './artStyleConfig';
-import { beats, MOVE_BEAT, movesFor } from '../engine/signature';
+import { beats, HIT_LINES, MOVE_BEAT, movesFor, travelOf } from '../engine/signature';
 import { audioManager, type SfxKind } from '../engine/audio';
 import type { AttackCutscene, BattleCutscenePayload, CastCutscene, CutsceneUnit } from '../engine/battleEngine';
-import type { AssetManifestEntry, CutsceneTiming, ElementType } from '../schemas/gameSchemas';
+import type { AssetManifestEntry, CutsceneTiming, ElementType, HitLook, OwnMove, Travel } from '../schemas/gameSchemas';
 import { BACKDROP, placePicture, type FightPlace } from '../engine/backdrop';
 import { drawBackdrop } from './backdropArt';
 import { assetKey, BattleFigure, loadPictures, lookPictures } from './figures';
@@ -42,6 +42,8 @@ export const ENEMY_SPOT = { x: 126, y: 108, scale: 0.85 };
 export const HERO_SPOT = { x: 346, y: 142, scale: 1.15 };
 /** From the middle of a battle picture down to the feet. */
 const FEET = 58;
+/** How long each way of getting there takes, next to a leap. */
+const PACE: Record<Travel, number> = { leap: 1, swoop: 1.3, glide: 2, charge: 1, stay: 1.2 };
 const CLOSING_MS = 1500;
 
 const ELEMENT_FX: Record<ElementType, { color: number; sfx: SfxKind }> = {
@@ -198,15 +200,17 @@ export class BattleCutsceneScene extends Phaser.Scene {
 
       // Pull back before striking.
       this.sfx('windup');
-      const move = movesFor(p.attacker.look, { crit: strike.crit, skillId: p.skillId });
+      const move = this.ready(mover, movesFor(p.attacker.look, { crit: strike.crit, skillId: p.skillId }));
+      const travel = travelOf(p.attacker.look, move);
       const { before, after } = move ? beats(move) : { before: [], after: [] };
       // A long move takes the time it needs.
       const slow = Math.max(1, (before.length * MOVE_BEAT) / Math.max(1, t.windupMs + t.strikeMs));
-      const [windupMs, strikeMs] = [t.windupMs * slow, t.strikeMs * slow];
+      const [windupMs, strikeMs] = [t.windupMs * slow, t.strikeMs * slow * (p.ranged ? 1 : PACE[travel])];
       const step = (n: number) => { if (!move) mover.figure.pose('attack', n); };
-      if (move) this.playMove(mover, before, windupMs + strikeMs);
+      if (move) this.playMove(mover, move, before, windupMs + strikeMs);
       step(0);
-      await this.tween(mover.body, windupMs, { x: mover.x - dir * (p.isCharge ? 62 : 30), y: mover.y - dir * 4, ease: 'Sine.easeOut' });
+      if (travel === 'swoop' && !p.ranged) await this.fly(mover, { x: mover.x - dir * 24, y: mover.y, lift: Math.min(48, mover.y - 66) }, windupMs, 'Sine.easeOut');
+      else await this.tween(mover.body, windupMs, { x: mover.x - dir * (p.isCharge ? 62 : travel === 'glide' || travel === 'stay' ? 12 : 30), y: mover.y - dir * 4, ease: 'Sine.easeOut' });
 
       this.sfx('swing');
       step(1);
@@ -216,15 +220,17 @@ export class BattleCutsceneScene extends Phaser.Scene {
           this.tween(mover.body, strikeMs * 0.4, { x: mover.x + dir * 10, y: mover.y }),
           this.projectile(mover, victim, 0xe8f1ff, strikeMs),
         ]);
-      } else {
-        await this.leap(mover, victim.x - dir * 74, victim.y + (heroAttacks ? 20 : -14), p.isCharge ? 70 : 48, strikeMs);
-      }
+      } else await this.reach(mover, victim, dir, travel, strikeMs, p.isCharge ? 70 : 48, color);
       step(2);
       if (move) {
-        mover.figure.signature(before[before.length - 1]);
+        mover.figure.own(move, before[before.length - 1]);
         // Holds the blow for a moment, then follows through.
-        this.time.delayedCall(t.impactMs * 0.35, () => this.playMove(mover, after, Math.max(t.impactMs * 0.6, after.length * MOVE_BEAT)));
+        this.time.delayedCall(t.impactMs * 0.35, () => this.playMove(mover, move, after, Math.max(t.impactMs * 0.6, after.length * MOVE_BEAT)));
       }
+      // A swoop never stops: it goes on past them while the blow lands.
+      const past = travel === 'swoop' && !p.ranged
+        ? this.fly(mover, { x: dir > 0 ? 580 : -100, y: victim.y, lift: 96, tilt: -dir * 16 }, Math.max(320, t.impactMs), 'Sine.easeIn')
+        : null;
 
       hp = Math.max(0, hp - strike.damage);
       let words: Promise<void>;
@@ -243,7 +249,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
         words = this.say(`${strike.crit ? 'Critical hit! ' : ''}${foe} takes ${strike.damage} damage.`);
         this.cameras.main.shake(Math.min(400, t.impactMs), strike.crit ? 0.024 : 0.012);
         if (strike.crit) this.cameras.main.flash(120, 255, 255, 255);
-        this.slash(victim, color, dir);
+        this.hitMark(victim, color, dir, p.attacker.look.hitLook ?? 'slash');
         this.floatText(victim, `${strike.damage}`, strike.crit ? '#ffe875' : '#ffffff', t.impactMs);
         victimBox.setHp(hp, t.impactMs * 0.6);
         void this.tween(victim.body, t.impactMs * 0.25, { x: victim.x + dir * 14, yoyo: true });
@@ -254,8 +260,13 @@ export class BattleCutsceneScene extends Phaser.Scene {
       if (hp > 0) victim.figure.pose('ready');
       // What is left of the follow-through plays on the way back.
       if (!move) step(3);
-      if (p.ranged) await this.tween(mover.body, t.recoverMs, { x: mover.x, y: mover.y });
-      else await this.leap(mover, mover.x, mover.y, 30, t.recoverMs);
+      await past;
+      if (past) {
+        // Circles around and comes back in on its own side.
+        mover.body.setX(dir > 0 ? -100 : 580);
+        await this.fly(mover, { x: mover.x, y: mover.y, lift: 0 }, Math.max(450, t.recoverMs), 'Sine.easeOut');
+      } else if (p.ranged || travel === 'stay') await this.tween(mover.body, t.recoverMs, { x: mover.x, y: mover.y });
+      else await this.leap(mover, mover.x, mover.y, { leap: 30, swoop: 0, glide: 10, charge: 0 }[travel], t.recoverMs * (travel === 'glide' ? 1.6 : 1));
       this.settle(mover);
       await words;
       await this.pause();
@@ -285,10 +296,10 @@ export class BattleCutsceneScene extends Phaser.Scene {
     // Everyone casts in their own pictures: gather, hold, then let go.
     this.sfx(p.kind === 'item' ? 'item' : 'cast');
     let flying: Phaser.GameObjects.Graphics | null = null;
-    const move = p.kind === 'spell' ? movesFor(p.caster.look, { spell: true, skillId: p.skillId }) : null;
+    const move = p.kind === 'spell' ? this.ready(caster, movesFor(p.caster.look, { spell: true, skillId: p.skillId })) : null;
     const { before, after } = move ? beats(move) : { before: [], after: [] };
     const windupMs = Math.max(t.windupMs, before.length * MOVE_BEAT);
-    if (move) this.playMove(caster, before, windupMs);
+    if (move) this.playMove(caster, move, before, windupMs);
     else {
       caster.figure.pose(pose, 0);
       this.time.delayedCall(windupMs * 0.4, () => caster.figure.pose(pose, 1));
@@ -296,7 +307,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
     if (p.kind === 'item') await this.raiseItem(caster, windupMs);
     else if (bolt) flying = await formBolt(this, caster, dir, windupMs, missile);
     else await this.gather(caster, spotAt(caster, dir, spot), fx.color, windupMs);
-    if (move) this.playMove(caster, after, t.strikeMs + t.recoverMs);
+    if (move) this.playMove(caster, move, after, t.strikeMs + t.recoverMs);
     else caster.figure.pose(pose, 2);
     this.cameras.main.flash(Math.min(200, t.strikeMs), (fx.color >> 16) & 255, (fx.color >> 8) & 255, fx.color & 255);
     if (flying) {
@@ -430,10 +441,15 @@ export class BattleCutsceneScene extends Phaser.Scene {
     audioManager.playSfx(kind);
   }
 
-  /** Shows pictures of a signature move, spread evenly over the time. */
-  private playMove(actor: Actor, pictures: readonly number[], ms: number) {
+  /** A move whose pictures are here. Without them the regular one is shown. */
+  private ready<T extends OwnMove>(actor: Actor, move: T | null): T | null {
+    return move && actor.figure.has(move) ? move : null;
+  }
+
+  /** Shows pictures of a move of their own, spread evenly over the time. */
+  private playMove(actor: Actor, move: OwnMove, pictures: readonly number[], ms: number) {
     this.moving.forEach((timer) => timer.remove());
-    this.moving = pictures.map((n, i) => this.time.delayedCall((i / pictures.length) * ms, () => actor.figure.signature(n)));
+    this.moving = pictures.map((n, i) => this.time.delayedCall((i / pictures.length) * ms, () => actor.figure.own(move, n)));
   }
 
   /** Back to standing ready, with nothing left to play. */
@@ -464,6 +480,53 @@ export class BattleCutsceneScene extends Phaser.Scene {
     });
   }
 
+  /** Gets to the one they hit, each in their own way. */
+  private async reach(mover: Actor, victim: Actor, dir: number, travel: Travel, ms: number, height: number, color: number) {
+    const [x, y] = [victim.x - dir * 74, victim.y + (dir < 0 ? 20 : -14)];
+    if (travel === 'leap') return this.leap(mover, x, y, height, ms);
+    // Dives right at them, nose down.
+    if (travel === 'swoop') return this.fly(mover, { x: victim.x - dir * 34, y, lift: 6, tilt: dir * 20 }, ms, 'Quad.easeIn');
+    if (travel === 'stay') {
+      await Promise.all([this.tween(mover.body, ms, { x: mover.x + dir * 18, y: mover.y, ease: 'Quad.easeIn' }), this.lash(mover, victim, dir, ms, color)]);
+      return;
+    }
+    // Along the ground with quick steps, or drifting over in slow waves.
+    const [steps, high] = travel === 'charge' ? [4, 5] : [2, 9];
+    await this.fly(mover, { x, y, lift: 0 }, ms, travel === 'charge' ? 'Quad.easeIn' : 'Sine.easeInOut', (k) => Math.abs(Math.sin(k * Math.PI * steps)) * high);
+  }
+
+  /** Moves through the air from wherever they are. `lift` is how far above the ground, where the shadow stays. */
+  private fly(actor: Actor, to: { x: number; y: number; lift: number; tilt?: number }, ms: number, ease: string, bounce: (k: number) => number = () => 0) {
+    const from = { x: actor.body.x, y: actor.body.y + actor.lift, lift: actor.lift, tilt: actor.body.angle };
+    const progress = { t: 0 };
+    const mix = (a: number, b: number) => a + (b - a) * progress.t;
+    return this.tween(progress, ms, {
+      t: 1,
+      ease,
+      onUpdate: () => {
+        actor.lift = mix(from.lift, to.lift) + bounce(progress.t);
+        actor.body.setPosition(mix(from.x, to.x), mix(from.y, to.y) - actor.lift).setAngle(mix(from.tilt, to.tilt ?? 0));
+      },
+    });
+  }
+
+  /** Something long shoots out from where they stand, and snaps back. */
+  private async lash(from: Actor, to: Actor, dir: number, ms: number, color: number) {
+    const g = this.add.graphics();
+    const [ax, ay, bx, by] = [from.x + dir * 40, from.y - 6, to.x - dir * 14, to.y - 8];
+    const progress = { t: 0 };
+    const draw = () => {
+      g.clear();
+      const curve = new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(ax, ay), new Phaser.Math.Vector2((ax + bx) / 2, Math.min(ay, by) - 34), new Phaser.Math.Vector2(bx, by));
+      const points = Array.from({ length: 17 }, (_, i) => curve.getPoint((i / 16) * progress.t));
+      g.lineStyle(7, color, 0.8).strokePoints(points);
+      g.lineStyle(2, 0xffffff, 1).strokePoints(points);
+    };
+    await this.wait(ms * 0.45);
+    await this.tween(progress, ms * 0.55, { t: 1, ease: 'Quad.easeIn', onUpdate: draw });
+    void this.tween(progress, 200, { t: 0, onUpdate: draw }).then(() => g.destroy());
+  }
+
   private async projectile(from: Actor, to: Actor, color: number, ms: number) {
     const bolt = this.add.graphics();
     bolt.fillStyle(color, 1);
@@ -475,12 +538,12 @@ export class BattleCutsceneScene extends Phaser.Scene {
     bolt.destroy();
   }
 
-  private slash(at: Actor, color: number, dir: number) {
+  private hitMark(at: Actor, color: number, dir: number, kind: HitLook) {
     const g = this.add.graphics().setPosition(at.x, at.y - 10);
-    g.lineStyle(9, color, 0.9);
-    g.lineBetween(-34 * dir, -34, 34 * dir, 30);
-    g.lineStyle(3, 0xffffff, 1);
-    g.lineBetween(-34 * dir, -34, 34 * dir, 30);
+    for (const [wide, tint, alpha] of [[9, color, 0.9], [3, 0xffffff, 1]] as const) {
+      g.lineStyle(wide, tint, alpha);
+      for (const line of HIT_LINES[kind]) g.strokePoints(line.map(([x, y]) => new Phaser.Math.Vector2(x * dir, y)));
+    }
     void this.tween(g, 240, { alpha: 0, scale: 1.4 }).then(() => g.destroy());
   }
 

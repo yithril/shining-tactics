@@ -143,5 +143,8 @@ Until a picture is made, the game uses simple stand-in drawings in the same pose
 - [x] Fight backgrounds: each tile gives its own, landmarks on a battle map take over nearby, and each can be drawn or uploaded
 - [x] Where each spell appears: hand, above the head, ground or sky; a hero can have their own spot
 - [x] Signature moves: described in words, two tries to watch in a fight, bad pictures left out, used on critical hits, always, or for one spell
-- [ ] Try a signature move with a real PixelLab key: Kael spinning with the spear
+- [x] Creatures: drawn with their own kind of body, nothing put in their hands
+- [x] How they fight: leap, swoop, glide, charge or stay put; slash, claw, bite, slap or sting; flyers float
+- [x] Any moment of a fight can have its own pictures: resting, attacking, casting, getting hurt, falling
+- [ ] Try a signature move with a real PixelLab key: Kael spinning with the spear; a creature, and wings that flap at rest
 - [ ] Try drawing a fight background with a real PixelLab key

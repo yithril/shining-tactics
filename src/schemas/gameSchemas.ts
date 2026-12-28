@@ -171,8 +171,15 @@ export const BattleArtSchema = PoseSheetSchema.extend({
   attacks: z.object({ thrust: PoseSheetSchema.optional(), shoot: PoseSheetSchema.optional(), bare: PoseSheetSchema.optional() }).optional(),
 });
 
-/** Something only they do: a row of pictures played once. */
-export const SignatureSchema = z.object({
+/** How someone gets to the one they hit. The game moves them, so it needs no pictures. */
+export const TravelSchema = z.enum(['leap', 'swoop', 'glide', 'charge', 'stay']);
+export type Travel = z.infer<typeof TravelSchema>;
+/** The mark a hit leaves for a moment. */
+export const HitLookSchema = z.enum(['slash', 'claw', 'bite', 'slap', 'sting']);
+export type HitLook = z.infer<typeof HitLookSchema>;
+
+/** Something drawn only for them: a row of pictures. */
+export const OwnMoveSchema = z.object({
   words: z.string(),
   assetId: z.string().min(1),
   /** How many pictures are in the row. */
@@ -183,8 +190,14 @@ export const SignatureSchema = z.object({
   skip: z.array(z.number().int().nonnegative()).optional(),
   /** The picture in which the blow lands. */
   hit: z.number().int().nonnegative(),
+});
+export type OwnMove = z.infer<typeof OwnMoveSchema>;
+/** Their special one, used only now and then. */
+export const SignatureSchema = OwnMoveSchema.extend({
   /** `crit`, `always`, or the id of a spell. */
   when: z.string().min(1),
+  /** How they get there for this move, when it is not their usual way. */
+  travel: TravelSchema.optional(),
 });
 export type Signature = z.infer<typeof SignatureSchema>;
 
@@ -247,6 +260,10 @@ export const CharacterDefSchema = z.object({
   /** Creatures only: how a normal attack looks. */
   attackWords: z.string().optional(),
   signature: SignatureSchema.optional(),
+  /** Moments drawn only for them. Any that is missing is the regular one. */
+  moves: z.object({ rest: OwnMoveSchema, attack: OwnMoveSchema, cast: OwnMoveSchema, hurt: OwnMoveSchema, fallen: OwnMoveSchema }).partial().optional(),
+  travel: TravelSchema.optional(),
+  hitLook: HitLookSchema.optional(),
   /** Spells that appear somewhere else when this one casts them, by spell id. */
   spellSpots: z.record(z.string(), SpellSpotSchema).optional(),
 });

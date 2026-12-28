@@ -1,16 +1,23 @@
-import type { HandMark, Signature } from '../schemas/gameSchemas';
+import type { HandMark, HitLook, OwnMove, Signature, Travel } from '../schemas/gameSchemas';
 import { hidden, type Joint } from './grip';
 import type { Look } from './looks';
 
 /** Each picture of a signature move is a little bigger than other battle pictures, so a spin or a leap fits. */
 export const MOVE_SIZE = 160;
-export const MOVE_PICTURES = 12;
+/** The moments that can be drawn only for one character. */
+export type MoveSlot = 'signature' | 'rest' | 'attack' | 'cast' | 'hurt' | 'fallen';
+export const MOVE_PICTURES: Record<MoveSlot, number> = { signature: 12, attack: 12, cast: 12, rest: 8, hurt: 6, fallen: 8 };
+/** How long each picture shows while they rest, get hurt or fall. */
+export const QUIET_BEAT = 130;
 /** Shorter than this and the eye cannot follow. */
 export const MOVE_BEAT = 75;
 
-/** Whether this blow or spell is done as their signature move. */
-export function movesFor(look: Pick<Look, 'signature'>, now: { crit?: boolean; skillId?: string; spell?: boolean }): Signature | null {
-  const { signature: s } = look;
+/** What they do for this blow or spell, if it was drawn only for them: the signature move first, then their own usual one. */
+export function movesFor(look: Pick<Look, 'signature' | 'moves'>, now: { crit?: boolean; skillId?: string; spell?: boolean }): OwnMove | Signature | null {
+  return signatureFor(look, now) ?? (now.spell ? look.moves?.cast : look.moves?.attack) ?? null;
+}
+
+function signatureFor({ signature: s }: Pick<Look, 'signature'>, now: { crit?: boolean; skillId?: string; spell?: boolean }): Signature | null {
   if (!s) return null;
   if (s.when === 'crit') return now.crit && !now.spell ? s : null;
   if (s.when === 'always') return now.spell ? null : s;
@@ -18,7 +25,7 @@ export function movesFor(look: Pick<Look, 'signature'>, now: { crit?: boolean; s
 }
 
 /** The pictures up to the blow, and the ones after it, without those left out. */
-export function beats(s: Pick<Signature, 'pictures' | 'skip' | 'hit'>): { before: number[]; after: number[] } {
+export function beats(s: Pick<OwnMove, 'pictures' | 'skip' | 'hit'>): { before: number[]; after: number[] } {
   const shown = Array.from({ length: s.pictures }, (_, i) => i).filter((i) => !s.skip?.includes(i));
   const before = shown.filter((i) => i <= s.hit);
   // The blow needs a picture, even when its own was left out.
@@ -80,3 +87,24 @@ export function guessHit(marks: ReadonlyArray<HandMark | null>, hero: boolean): 
   });
   return best < 0 ? Math.max(0, Math.round(marks.length * 0.7) - 1) : best;
 }
+
+/** The pictures shown, in order, without those left out. */
+export const shownIn = (m: Pick<OwnMove, 'pictures' | 'skip'>) => Array.from({ length: m.pictures }, (_, i) => i).filter((i) => !m.skip?.includes(i));
+
+/** Anything that flies swoops, everyone else leaps, unless told otherwise. */
+export const usualTravel = (look: Pick<Look, 'flies'>): Travel => (look.flies ? 'swoop' : 'leap');
+export const travelOf = (look: Pick<Look, 'flies' | 'travel'>, move?: OwnMove | Signature | null): Travel =>
+  (move && 'travel' in move && move.travel) || look.travel || usualTravel(look);
+
+type Line = ReadonlyArray<readonly [number, number]>;
+const claw = (x: number): Line => [0, 0.25, 0.5, 0.75, 1].map((k) => [x + 26 * k * (2 - k), -36 + 72 * k] as const);
+const ray = (i: number): Line => [16, 32].map((r) => [Math.cos((i * Math.PI) / 4) * r, Math.sin((i * Math.PI) / 4) * r] as const);
+const teeth = (up: 1 | -1): Line => [0, 1, 2, 3, 4, 5, 6].map((i) => [-36 + i * 12, up * (i % 2 ? 4 : 28)] as const);
+/** The lines each mark is made of, around the middle of whoever is hit. The game and the Workbench draw the same ones. */
+export const HIT_LINES: Record<HitLook, readonly Line[]> = {
+  slash: [[[-34, -34], [34, 30]]],
+  claw: [claw(-34), claw(-12), claw(10)],
+  bite: [teeth(-1), teeth(1)],
+  slap: [0, 1, 2, 3, 4, 5, 6, 7].map(ray),
+  sting: [[[-40, 0], [4, 0]], [[12, -12], [28, 12]], [[28, -12], [12, 12]]],
+};

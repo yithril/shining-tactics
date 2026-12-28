@@ -8,7 +8,8 @@ import { useWorkbenchStore } from '../../store/workbenchStore';
 import { BattlePicture, FacePicture, MapPicture } from '../Figure';
 import { BattleStage, foeFor, usePreview } from './BattleStage';
 import { makeFaces, makeHero, ownerOf, useJobs, usePixelLab, whatIsMissing, type Redo } from './heroMaker';
-import { SignatureButton } from './SignaturePage';
+import { FightButton } from './HowTheyFight';
+import { SignatureButton } from './MovePage';
 import { SpotButton } from './SpellSpots';
 import { PictureMaker } from './PictureMaker';
 import { ThingIcon } from './MapGrid';
@@ -136,7 +137,7 @@ function Making({ c }: { c: CharacterDef }) {
           <Shape c={c} words={Boolean(face)} />
           {face && (
             <>
-              <TextField label="How do they cast? You can leave this empty." value={c.castWords ?? ''} placeholder="Raises an open hand, then pushes it forward" onCommit={(castWords) => change(c.id, { castWords })} />
+              <TextField label={`How ${c.creature ? 'does it' : 'do they'} cast? You can leave this empty.`} value={c.castWords ?? ''} placeholder={c.creature ? 'Glows and spreads its tentacles wide' : 'Raises an open hand, then pushes it forward'} onCommit={(castWords) => change(c.id, { castWords })} />
               <button className="wb-btn wb-btn-primary huge" disabled={!lab.ready || Boolean(job?.doing)} onClick={() => void makeHero(c)}>{job?.doing ? `Drawing ${job.doing}…` : c.frontAssetId ? 'Make the rest' : foe ? 'Make the whole monster' : 'Make the whole hero'}</button>
               {job?.doing
                 ? <span role="status">This takes a few minutes. You can go back and keep building.</span>
@@ -202,7 +203,7 @@ function Finished({ c }: { c: CharacterDef }) {
         <span className="push" />
         <button className="wb-btn plain" aria-expanded={wrong} onClick={() => setWrong(!wrong)}>Something looks wrong</button>
       </div>
-      <div className="row"><SignatureButton c={c} />{spell && <SpotButton skill={spell} who={c} back={c.name} />}</div>
+      <div className="row"><FightButton c={c} /><SignatureButton c={c} />{spell && <SpotButton skill={spell} who={c} back={c.name} />}</div>
       {wrong && <RedoBox c={c} onDone={() => setWrong(false)} />}
       <Trouble id={c.id} />
     </>
@@ -307,7 +308,7 @@ function Details({ c, onGone }: { c: CharacterDef; onGone: () => void }) {
       <details>
         <summary>Pictures, copy and delete</summary>
         <div className="stack">
-          <Shape c={c} words />
+          {!whatIsMissing(c) && <Shape c={c} words />}
           <TextField label="How they cast, for every spell. Used the next time they are drawn." value={c.castWords ?? ''} placeholder="Raises an open hand, then pushes it forward" onCommit={(castWords) => set({ castWords })} />
           <label className="check"><input type="checkbox" checked={Boolean(c.picturesLocked)} onChange={(e) => set({ picturesLocked: e.target.checked || undefined })} /> Lock their pictures, so nothing replaces them by accident</label>
           <fieldset disabled={c.picturesLocked} className="row">

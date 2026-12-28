@@ -1,5 +1,5 @@
 import { FACE_RULES, NOTHING_ADDED, OWN_BODY, SAME_CREATURE } from './creature';
-import { MOVE_PICTURES } from './signature';
+import { MOVE_PICTURES, type MoveSlot } from './signature';
 import { BACKDROP, backdropWords } from './backdrop';
 import type { GameStyle } from '../schemas/gameSchemas';
 import { ART_KINDS, buildArtRequest, buildPrompt, styleWords } from './artStyle';
@@ -86,18 +86,29 @@ export const backRequest = (style: GameStyle, front: SizedPicture, seed?: number
     seed,
   );
 
+/** What has to happen in each moment, whatever was typed. */
+const MOMENTS: Record<MoveSlot, (side: string) => string> = {
+  signature: (side) => `The enemy is far to the ${side}, and the blow goes that way. One clear, strong movement with the whole body, then back to the first pose. `,
+  attack: (side) => `The enemy is far to the ${side}, and the blow goes that way. One clear, strong movement with the whole body, then back to the first pose. `,
+  cast: (side) => `Gathers power, holds it, then lets it go toward the ${side}, then back to the first pose. `,
+  rest: () => 'A calm, slow movement while waiting on the same spot, that ends exactly where it began, so it can repeat without a jump. ',
+  hurt: (side) => `Hit hard by something from the ${side}, knocked back, and still in pain at the end. `,
+  fallen: () => 'Beaten: loses all strength, falls and stays lying on the ground, not moving at the end. ',
+};
+
 /** A move only they do, played from their own ready picture. */
-export const moveRequest = (words: string, ready: string, hero: boolean, fix = '', seed?: number, creature = false): PictureRequest => {
+export const moveRequest = (words: string, ready: string, hero: boolean, fix = '', seed?: number, creature = false, slot: MoveSlot = 'signature'): PictureRequest => {
   const clip = (t: string, most: number) => t.trim().replace(/\.$/, '').slice(0, most);
   return {
     path: '/v2/animate-with-text-v3',
     body: {
       first_frame: png(ready),
       action: `${clip(words, 420)}. ${fix.trim() ? `${clip(fix, 200)}. ` : ''}`
-        + `The enemy is far to the ${hero ? 'left' : 'right'}, and the blow goes that way. One clear, strong movement with the whole body, then back to the first pose. `
+        + MOMENTS[slot](hero ? 'left' : 'right')
         + (creature ? 'It keeps its own kind of body and never grows human arms or legs. ' : 'The front fist stays closed. ')
         + 'No weapon, no magic and no effects are drawn. The same face, clothes and colours all the time, the whole body inside the picture.',
-      frame_count: MOVE_PICTURES,
+      frame_count: MOVE_PICTURES[slot],
+      ...(slot === 'rest' ? { last_frame: png(ready) } : {}),
       no_background: true,
       write_out_short_action: false,
       ...(seed === undefined ? {} : { seed }),
@@ -135,10 +146,10 @@ const PLACE_ONLY = 'Only where each one goes and how big it is. The plain ovals 
 const GUIDE_ONLY = 'Only the layout: the pose, place and size of each figure, hands and feet included. Do not copy how these simple figures look.';
 
 /** All nine walking pictures as one sheet, so they are drawn together and match. */
-export const mapRequest = (style: GameStyle, front: SizedPicture, back: SizedPicture, guide: SizedPicture, seed?: number, fix = '', creature = false): PictureRequest =>
+export const mapRequest = (style: GameStyle, front: SizedPicture, back: SizedPicture, guide: SizedPicture, seed?: number, fix = '', creature = false, flies = false): PictureRequest =>
   fromPictures(
     style,
-    creature ? `Sprite sheet of this exact creature, small and simple for a map, 3 columns and 3 rows, one in each ${MAP_SIZE} by ${MAP_SIZE} square. Top row: facing the viewer. Middle row: side view, all three facing the right edge. Bottom row: seen from behind, moving away, no eyes or mouth. In each row, three moments of how it moves along: drawn in, at rest, stretched out. Same size and same height in every square. ${OWN_BODY} ${SAME_CREATURE} ${NOTHING_ADDED}${fixing(fix)}` : `Sprite sheet of this exact character as a small map character with a big head and short body, 3 columns and 3 rows, one figure in each ${MAP_SIZE} by ${MAP_SIZE} square. Top row: facing the viewer. Middle row: side view, all three facing the right edge. Bottom row: seen from behind, walking away. ${BACK_OF_HEAD.replace('From behind', 'In the bottom row')} In each row: left foot raised, standing still, right foot raised. Same size and same height in every square. ${SAME} ${UNARMED}${fixing(fix)}`,
+    creature ? `Sprite sheet of this exact creature, small and simple for a map, 3 columns and 3 rows, one in each ${MAP_SIZE} by ${MAP_SIZE} square. Top row: facing the viewer. Middle row: side view, all three facing the right edge. Bottom row: seen from behind, moving away, no eyes or mouth. In each row, three moments of how it moves along: ${flies ? 'wings, fins or limbs raised high, then level, then pressed down, always floating' : 'drawn in, at rest, stretched out'}. Same size and same height in every square. ${OWN_BODY} ${SAME_CREATURE} ${NOTHING_ADDED}${fixing(fix)}` : `Sprite sheet of this exact character as a small map character with a big head and short body, 3 columns and 3 rows, one figure in each ${MAP_SIZE} by ${MAP_SIZE} square. Top row: facing the viewer. Middle row: side view, all three facing the right edge. Bottom row: seen from behind, walking away. ${BACK_OF_HEAD.replace('From behind', 'In the bottom row')} In each row: ${flies ? 'floating with wings raised high, wings level, wings pressed down, feet always off the ground' : 'left foot raised, standing still, right foot raised'}. Same size and same height in every square. ${SAME} ${UNARMED}${fixing(fix)}`,
     guide.w,
     [reference(front, 'The character from the front. Copy exactly who this is.'), reference(back, 'The same character from behind.'), reference(guide, creature ? PLACE_ONLY : GUIDE_ONLY)],
     seed,

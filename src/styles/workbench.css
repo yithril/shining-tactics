@@ -389,3 +389,15 @@
 .move-strip button[aria-pressed='false'] { opacity: 0.4; }
 .move-strip i { display: block; aspect-ratio: 1; }
 .move-strip span { position: absolute; left: 6px; top: 3px; color: #fff; font-size: 13px; font-weight: 600; text-shadow: 0 1px 2px #000; }
+
+/* How someone fights: one line for each thing, and small pictures to choose from. */
+.fight-rows { display: grid; gap: 8px; }
+.fight-rows > div { display: grid; grid-template-columns: minmax(130px, 200px) 1fr auto; align-items: center; gap: 14px; padding: 10px 14px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; }
+.fight-rows span { color: var(--muted); }
+.fight-rows span.own { color: var(--gold); }
+details > .fight-rows { margin-top: 10px; }
+@media (max-width: 600px) { .fight-rows > div { grid-template-columns: 1fr; gap: 6px; } }
+.style-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 12px; }
+.style-grid button { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; }
+.style-grid svg { display: block; width: 100%; background: #33553c; border-radius: 8px; }
+.style-grid small { display: block; padding: 0 6px 6px; }

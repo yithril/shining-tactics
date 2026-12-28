@@ -1,9 +1,9 @@
 import type Phaser from 'phaser';
 import { FIST } from '../engine/grip';
-import { MOVE_SIZE } from '../engine/signature';
-import { BATTLE_COLS, BATTLE_SIZE, MAP_SIZE, motionOf, POSES, recolor, stepShifts, walkFrame, walkSheet, type AttackMotion, type Facing, type Look, type Pose, type Weapon } from '../engine/looks';
+import { MOVE_SIZE, QUIET_BEAT, shownIn } from '../engine/signature';
+import { BATTLE_COLS, BATTLE_SIZE, hover, MAP_SIZE, motionOf, POSES, recolor, stepShifts, walkFrame, walkSheet, type AttackMotion, type Facing, type Look, type Pose, type Weapon } from '../engine/looks';
 import { resolveAssetUrl } from '../engine/publish';
-import type { AssetManifestEntry, HandMark, HeldPicture } from '../schemas/gameSchemas';
+import type { AssetManifestEntry, HandMark, HeldPicture, OwnMove } from '../schemas/gameSchemas';
 import { drawBattleSheet, drawMapSheet, drawShield, drawWeapon, sheetSize, SHIELD_GRIP, STAND_IN_GRIP, standInMarks } from './standIns';
 
 export const assetKey = (id: string) => `asset_${id}`;
@@ -22,6 +22,7 @@ export const lookPictures = (l: Look) => [
   l.battleArt?.assetId,
   ...Object.values(l.battleArt?.attacks ?? {}).map((s) => s?.assetId),
   l.signature?.assetId,
+  ...Object.values(l.moves ?? {}).map((m) => m?.assetId),
 ];
 
 function canvasTexture(scene: Phaser.Scene, key: string, width: number, height: number, paint: (g: CanvasRenderingContext2D) => void) {
@@ -150,8 +151,7 @@ export class MapFigure {
   }
 }
 
-/** How far up something floats right now, drifting slowly. */
-const hover = (now: number, high: number, drift: number) => -high + Math.sin(now / 420) * drift;
+interface Row { key: string; marks: ReadonlyArray<HandMark | null>; size?: number }
 
 /** Someone in the battle close-up: poses, with whatever they are holding in their hand. */
 export class BattleFigure {
@@ -167,7 +167,12 @@ export class BattleFigure {
   private readonly shieldTurn: number;
   private readonly base: { key: string; marks: HandMark[] };
   private readonly attack: { key: string; marks: HandMark[] } | null;
-  private readonly move: { key: string; marks: Array<HandMark | null>; size: number } | null;
+  /** Rows drawn only for them, by picture id. */
+  private readonly rows = new Map<string, Row>();
+  private readonly look: Look;
+  private readonly scene: Phaser.Scene;
+  /** Pictures that change by themselves: resting, getting hurt, falling. */
+  private playing: { row: Row; list: number[]; beat: number; loops: boolean; since: number; shown: number } | null = null;
   private readonly held: { x: number; y: number; angle: number };
 
   constructor(scene: Phaser.Scene, look: Look, holds: Weapon, hero: boolean, x: number, y: number) {
@@ -176,9 +181,14 @@ export class BattleFigure {
     const motion = motionOf(weapon.kind);
     this.base = this.sheet(scene, look, hero, null)!;
     this.attack = motion === 'swing' ? null : this.sheet(scene, look, hero, motion);
-    const own = look.signature;
-    this.move = own && scene.textures.exists(assetKey(own.assetId)) ? { key: pictureKey(scene, own.assetId, look), marks: own.marks, size: MOVE_SIZE } : null;
-    if (this.move) cut(scene, this.move.key, own!.pictures, 1);
+    this.scene = scene;
+    this.look = look;
+    for (const m of [look.signature, ...Object.values(look.moves ?? {})]) {
+      if (!m || !scene.textures.exists(assetKey(m.assetId))) continue;
+      const key = pictureKey(scene, m.assetId, look);
+      cut(scene, key, m.pictures, 1);
+      this.rows.set(m.assetId, { key, marks: m.marks, size: MOVE_SIZE });
+    }
     this.image = scene.add.image(0, 0, this.base.key, '0').setDisplaySize(BATTLE_SIZE, BATTLE_SIZE);
     this.fist = scene.add.image(0, 0, this.base.key, '0').setDisplaySize(BATTLE_SIZE, BATTLE_SIZE);
     const ready = (p?: HeldPicture) => (p && scene.textures.exists(assetKey(p.assetId)) ? p : null);
@@ -198,11 +208,9 @@ export class BattleFigure {
     this.shieldTurn = shieldArt?.angle ?? 0;
     this.inner = scene.add.container(0, 0, [this.image, this.weapon, this.fist, this.shield].filter((i) => i !== null));
     this.body = scene.add.container(x, y, [this.inner]);
-    if (look.flies) {
-      const tick = () => { this.inner.y = this.down ? 0 : hover(scene.time.now, 9, 3); };
-      scene.events.on('update', tick);
-      this.inner.once('destroy', () => scene.events.off('update', tick));
-    }
+    const tick = () => this.tick();
+    scene.events.on('update', tick);
+    this.inner.once('destroy', () => scene.events.off('update', tick));
     this.pose('ready');
   }
 
@@ -226,18 +234,48 @@ export class BattleFigure {
 
   pose(name: Pose, step = 0) {
     this.down = name === 'fallen';
+    this.playing = null;
+    const quiet = name === 'ready' ? 'rest' : name === 'hurt' || name === 'fallen' ? name : null;
+    const move = quiet && this.look.moves?.[quiet];
+    const row = move && this.rows.get(move.assetId);
+    if (row) return this.start(row, shownIn(move), QUIET_BEAT, name === 'ready');
+    if (name === 'ready') return this.start(this.base, [0, 1], 380, true);
     const n = Math.min(step, POSES[name].count - 1);
     const own = name === 'attack' && this.attack;
     const sheet = own || this.base;
     this.show(sheet, own ? n : POSES[name].from + n);
   }
 
-  /** One picture of their signature move. */
-  signature(n: number) {
-    if (this.move) this.show(this.move, n);
+  has(move: OwnMove) {
+    return this.rows.has(move.assetId);
   }
 
-  private show(sheet: { key: string; marks: ReadonlyArray<HandMark | null>; size?: number }, frame: number) {
+  /** One picture of something drawn only for them. */
+  own(move: OwnMove, n: number) {
+    const row = this.rows.get(move.assetId);
+    if (!row) return;
+    this.playing = null;
+    this.show(row, n);
+  }
+
+  private start(row: Row, list: number[], beat: number, loops: boolean) {
+    this.playing = { row, list, beat, loops, since: this.scene.time.now, shown: 0 };
+    this.show(row, list[0]);
+  }
+
+  private tick() {
+    const { now } = this.scene.time;
+    if (this.look.flies) this.inner.y = this.down ? 0 : hover(now, 14, 3);
+    const p = this.playing;
+    if (!p) return;
+    const beats = Math.max(0, Math.floor((now - p.since) / p.beat));
+    const at = p.loops ? beats % p.list.length : Math.min(beats, p.list.length - 1);
+    if (at === p.shown) return;
+    p.shown = at;
+    this.show(p.row, p.list[at]);
+  }
+
+  private show(sheet: Row, frame: number) {
     const size = sheet.size ?? BATTLE_SIZE;
     this.image.setTexture(sheet.key, String(frame)).setDisplaySize(size, size);
     const mark = sheet.marks[frame];
