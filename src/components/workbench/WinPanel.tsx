@@ -120,6 +120,7 @@ function Afterwards({ battle, town }: { battle: BattleMap; town?: TownMapDef }) 
   };
   const people = place?.things.filter((t) => t.kind === 'person') ?? [];
   const shown = all ? people : [...people.filter((p) => after(p.id)), ...people.filter((p) => !after(p.id))].slice(0, SHOWN).sort((a, b) => people.indexOf(a) - people.indexOf(b));
+  const changed = flag ? s.storyLinks.filter((l) => l.when === 'talk' && l.onlyIf === flag).length : 0;
   const row = (p: TownThing) => {
     const own = after(p.id);
     const first = usual(p.id)?.steps.find((x) => x.do === 'say');
@@ -133,8 +134,9 @@ function Afterwards({ battle, town }: { battle: BattleMap; town?: TownMapDef }) 
     );
   };
   return (
-    <section className="stack" aria-label="What people say afterwards">
-      <div className="with-tip"><h2>What people say afterwards</h2><Tip>Leave someone empty and they keep saying what they always say.</Tip></div>
+    <section aria-label="What people say afterwards">
+      <details><summary>What people say afterwards{changed ? ` (${changed} changed)` : ''}</summary><div className="stack">
+      <small>Leave someone empty and they keep saying what they always say.</small>
       {towns.length > 1 && <Pick label="In" value={where} groups={toOptions(towns)} onChange={(v) => { setWhere(v); setAll(false); }} />}
       {place ? shown.map(row) : <span className="muted">No town has any people in it yet.</span>}
       {people.length > shown.length && <div><button className="wb-btn plain" onClick={() => setAll(true)}>Show all {people.length} people</button></div>}
@@ -142,6 +144,7 @@ function Afterwards({ battle, town }: { battle: BattleMap; town?: TownMapDef }) 
         <summary>Doors and scenes that wait for this</summary>
         <div className="with-tip"><MomentPick label="Winning means this has happened" none="Nothing" value={flag} onChange={(winFlag) => s.updateBattleMap(battle.id, { winFlag })} /><Tip>Choose the same words on a door, a scene or a person, and it waits until this battle is won.</Tip></div>
       </details>
+      </div></details>
     </section>
   );
 }

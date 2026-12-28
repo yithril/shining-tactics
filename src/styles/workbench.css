@@ -123,6 +123,9 @@
 
 .library { display: grid; grid-template-columns: 200px minmax(0, 1fr); }
 .library > nav { padding: 14px 10px; display: flex; flex-direction: column; gap: 2px; border-right: 1px solid var(--border); }
+.library > nav details { display: flex; flex-direction: column; }
+.library > nav details button { width: 100%; }
+.library > nav summary { padding-left: 12px !important; }
 .library > nav button { min-height: 44px; padding: 6px 12px; text-align: left; color: var(--text); background: none; border: 0; border-radius: 10px; }
 .library > nav button:hover { background: var(--surface); }
 .library > nav button[aria-current] { background: var(--surface); color: var(--gold); font-weight: 700; }

@@ -340,6 +340,7 @@ export function Items({ id, alone, done }: FormProps) {
           </>
         )}
         <Done done={done} />
+        <details><summary>More choices</summary><div className="stack">
         {i.kind !== 'story' && (
           <details>
             <summary>Exact numbers and prices</summary>
@@ -398,6 +399,7 @@ export function Items({ id, alone, done }: FormProps) {
           </details>
         )}
         {!done && <DeleteButton what="item" uses={uses} onDelete={() => s.removeEntity('items', i.id)} />}
+        </div></details>
       </section>
     </div>
   );

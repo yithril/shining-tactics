@@ -75,6 +75,8 @@ function Place({ id }: { id: string }) {
   const [onTop, setOnTop] = useState<OnTop>(null);
   const [preview, setPreview] = useState<{ code: string; url: string } | null>(null);
   const [openEvent, setOpenEvent] = useState<string | null>(null);
+  /** A tile fresh from the maker, so its colours are ready to adjust. */
+  const [justMade, setJustMade] = useState<string | null>(null);
   const [panning, setPanning] = useState(false);
   const [hover, setHover] = useState<{ col: number; row: number } | null>(null);
   /** Dragging a box around what becomes a stamp. */
@@ -284,6 +286,7 @@ function Place({ id }: { id: string }) {
     () => { if (!world && s.campaign.acts.some((a) => a.nodes.some((n) => n.refId === id && n.label === map.name))) s.setCampaign((c) => ({ ...c, acts: c.acts.map((a) => ({ ...a, nodes: a.nodes.map((n) => (n.refId === id && n.label === map.name ? { ...n, label: name } : n)) })) })); },
   );
 
+  const thingButton = (at: { col: number; row: number }) => (t: (typeof THINGS)[number]) => <button key={t.kind} className="wb-btn" onClick={() => addThing(t.kind, t.start, at)}>{t.label}</button>;
   const squarePanel = (at: { col: number; row: number }) => (
     <div className="stack">
       <h2>What goes here?</h2>
@@ -303,13 +306,16 @@ function Place({ id }: { id: string }) {
             {READY.map((v) => <button key={v.name} onClick={() => addReady(v, at)}><span className="face" style={{ width: 48, height: 48 }}><ThingIcon thing={{ kind: 'person', color: v.color, accent: v.accent }} /></span><span>{v.name}</span></button>)}
           </div>
           <button className="wb-btn" onClick={() => addThing('person', { name: 'Villager', color: '#2759c4', accent: '#f0c44d' }, at)}>+ Someone else</button>
-          <details><summary>Copy someone you already made</summary><VillagerPicker onPick={(from, x) => copyVillager(from, x, at)} /></details>
-          <details><summary>A hero or monster from the cast</summary><PersonPicker people={s.characters} onPick={(c) => addFromCast(c, at)} /></details>
           <div className="choice-list">
             <button className="wb-btn" onClick={() => addDoor(at)}>A door to another map</button>
-            {THINGS.map((t) => <button key={t.kind} className="wb-btn" onClick={() => addThing(t.kind, t.start, at)}>{t.label}</button>)}
-            <button className="wb-btn" onClick={() => { s.updateTownMap(id, { start: at }); set({ sel: { kind: 'player' } }); }}>The player starts here</button>
+            {THINGS.slice(0, 2).map(thingButton(at))}
           </div>
+          <details><summary>Copy someone you already made</summary><VillagerPicker onPick={(from, x) => copyVillager(from, x, at)} /></details>
+          <details><summary>A hero or monster from the cast</summary><PersonPicker people={s.characters} onPick={(c) => addFromCast(c, at)} /></details>
+          <details><summary>Furniture, crates and the starting square</summary><div className="choice-list">
+            {THINGS.slice(2).map(thingButton(at))}
+            <button className="wb-btn" onClick={() => { s.updateTownMap(id, { start: at }); set({ sel: { kind: 'player' } }); }}>The player starts here</button>
+          </div></details>
         </>
       )}
       {world && <div><button className="wb-btn wb-btn-primary" onClick={() => addDoor(at)}>+ A place to visit</button></div>}
@@ -380,7 +386,7 @@ function Place({ id }: { id: string }) {
             />
             <section className="brush stack" aria-label={brushTile.name}>
               <div className="between"><h2>{brushTile.name}</h2><button className="wb-btn" onClick={() => setOnTop({ kind: 'tile', id: brushTile.id })}>Edit</button></div>
-              {!world && <details open><summary>Colors</summary><TileColours key={brushTile.id} tile={brushTile} ground={brushTile.stands ? undefined : ground} onPreview={setPreview} /></details>}
+              {!world && <details key={brushTile.id} open={justMade === brushTile.code || undefined}><summary>Colors</summary><TileColours key={brushTile.id} tile={brushTile} ground={brushTile.stands ? undefined : ground} onPreview={setPreview} /></details>}
             </section>
           </>
         )}
@@ -408,7 +414,7 @@ function Place({ id }: { id: string }) {
 
       {onTop && (
         <Over title="Make something for this map" back={map.name} onClose={() => setOnTop(null)}>
-          {onTop.kind === 'newTile' && ground && <NewTile ground={ground} set={tileSet} onDone={(code) => { set({ layer: 'tiles', brush: code, tool: tool === 'box' ? tool : 'pencil' }); setOnTop(null); }} />}
+          {onTop.kind === 'newTile' && ground && <NewTile ground={ground} set={tileSet} onDone={(code) => { setJustMade(code); set({ layer: 'tiles', brush: code, tool: tool === 'box' ? tool : 'pencil' }); setOnTop(null); }} />}
           {onTop.kind === 'tile' && <div className="narrow"><Tiles id={onTop.id} alone /></div>}
           {onTop.kind === 'cast' && <div className="narrow"><CharacterPage id={onTop.id} onGone={() => setOnTop(null)} /></div>}
           {onTop.kind === 'item' && <div className="narrow"><Items id={onTop.id} alone done={{ label: !thing ? 'Done' : thing.kind === 'chest' ? 'Put it in the chest' : `Sell it at ${thing.name}'s shop`, run: () => setOnTop(null) }} /></div>}

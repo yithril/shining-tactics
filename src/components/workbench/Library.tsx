@@ -24,9 +24,11 @@ const DOCS = [
 ];
 
 const SHELVES = [
-  ['items', 'Items'], ['spells', 'Spells'], ['classes', 'Classes'], ['behaviour', 'How monsters act'], ['tiles', 'Tiles'], ['music', 'Music'],
-  ['pictures', 'Pictures'], ['moments', 'Story moments'], ['storyteller', 'Storyteller'], ['style', 'Art style'], ['pace', 'Pace'], ['timing', 'Battle timing'], ['kit', 'Game screens'], ['progress', 'Progress'],
+  ['items', 'Items'], ['spells', 'Spells'], ['classes', 'Classes'], ['tiles', 'Tiles'], ['music', 'Music'], ['pictures', 'Pictures'],
+  ['behaviour', 'How monsters act'], ['moments', 'Story moments'], ['storyteller', 'Storyteller'], ['style', 'Art style'], ['pace', 'Pace'], ['timing', 'Battle timing'], ['kit', 'Game screens'], ['progress', 'Progress'],
 ] as const;
+/** The rest is set once, or already right. */
+const EVERYDAY = 6;
 
 /** Everything the game is made of, each on its own shelf. */
 export function Library({ shelf = 'items', id, configured }: { shelf?: string; id?: string; configured: boolean | null }) {
@@ -37,9 +39,13 @@ export function Library({ shelf = 'items', id, configured }: { shelf?: string; i
     pictures: () => <Pictures configured={configured} />,
   };
   const at = SHELVES.find(([k]) => k === shelf) ?? SHELVES[0];
+  const shelfButton = ([k, label]: (typeof SHELVES)[number]) => <button key={k} aria-current={k === at[0] ? 'page' : undefined} onClick={() => go(`library/${k}`)}>{label}</button>;
   return (
     <main className="library">
-      <nav aria-label="Library">{SHELVES.map(([k, label]) => <button key={k} aria-current={k === at[0] ? 'page' : undefined} onClick={() => go(`library/${k}`)}>{label}</button>)}</nav>
+      <nav aria-label="Library">
+        {SHELVES.slice(0, EVERYDAY).map(shelfButton)}
+        <details open={SHELVES.indexOf(at) >= EVERYDAY || undefined}><summary>Settings and more</summary>{SHELVES.slice(EVERYDAY).map(shelfButton)}</details>
+      </nav>
       <section className="stack"><h1>{at[1]}</h1>{pages[at[0]]()}</section>
     </main>
   );

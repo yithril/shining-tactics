@@ -92,8 +92,8 @@ export function CharacterPage({ id, onGone }: { id: string; onGone: () => void }
   return (
     <section className="stack page" aria-label={c.name}>
       {made && !doing ? <Finished c={c} /> : <Making c={c} />}
-      <Choices c={c} />
-      <Details c={c} onGone={onGone} />
+      {/* Someone new only needs a face. The rest already has an answer that works. */}
+      {c.portraitAssetId || c.assetId ? <><Choices c={c} /><Details c={c} onGone={onGone} /></> : <details><summary>More choices</summary><div className="stack"><Choices c={c} /><Details c={c} onGone={onGone} /></div></details>}
     </section>
   );
 }

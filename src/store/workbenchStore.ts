@@ -333,7 +333,7 @@ export const useWorkbenchStore = create<WorkbenchStore>()(
           isLeader: false,
           isBoss: false,
           level: 1,
-          disciplines: [s.disciplines[0]?.id ?? 'warrior'],
+          disciplines: [(s.disciplines.find((d) => d.id === 'warrior') ?? s.disciplines[0])?.id ?? 'warrior'],
           movementClass: 'foot',
           weaponRange: [1, 1],
           stats: { hp: 18, mp: 6, att: 9, def: 6, agi: 7, mov: 5 },

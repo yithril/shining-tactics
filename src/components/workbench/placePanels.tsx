@@ -143,7 +143,7 @@ const NEW_ITEM = { options: [{ value: '+new', label: 'Make a new item…' }] };
 function Shop({ thing, everything, onChange, onItem }: { thing: TownThing; everything: boolean; onChange: (p: Partial<TownThing>) => void; onItem: (id: string) => void }) {
   const s = useWorkbenchStore();
   const { sells } = thing;
-  if (!sells) return <div className="stack">{everything && <span className="muted">Their shop sells every item in the game.</span>}<div><button className="wb-btn" onClick={() => onChange({ sells: everything ? s.items.filter((i) => i.kind !== 'story').map((i) => i.id) : [] })}>{everything ? 'Choose what they sell' : '+ They keep a shop'}</button></div></div>;
+  if (!sells) return <div className="stack">{everything && <div><button className="wb-btn wb-btn-primary" onClick={() => onItem(s.addItem('New item'))}>+ Make a new item</button></div>}{everything && <span className="muted">Their shop sells every item in the game.</span>}<div><button className="wb-btn" onClick={() => onChange({ sells: everything ? s.items.filter((i) => i.kind !== 'story').map((i) => i.id) : [] })}>{everything ? 'Choose what they sell' : '+ They keep a shop'}</button></div></div>;
   const rest = s.items.filter((i) => i.kind !== 'story' && !sells.includes(i.id));
   const make = () => {
     let id = '';
