@@ -100,7 +100,7 @@ export function createBattleWorld(
         classTitle,
         skills,
         weaponRange: [...def.weaponRange] as [number, number],
-        aiProfile: def.aiProfile ?? null,
+        aiProfile: placement.aiProfile ?? def.aiProfile ?? null,
       }),
     );
 

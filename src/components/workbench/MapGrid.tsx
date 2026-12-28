@@ -40,6 +40,9 @@ export interface MapMark {
   node?: ReactNode;
   /** Colours the square's edge. */
   ring?: string;
+  /** Lets the keyboard choose it too. */
+  onPick?: () => void;
+  name?: string;
 }
 
 /** Any map, with things on top. Reports the square under the pointer. */
@@ -92,6 +95,7 @@ export function MapGrid({ rows, marks = [], onDown, onDrag, onUp, pictures }: {
       {marks.map((m) => (
         <div key={m.key} className="map-mark" data-selected={m.selected} data-faded={m.faded} style={{ ...place(m.col, m.row), outlineColor: m.ring }} data-ring={Boolean(m.ring)}>
           {m.node}
+          {m.onPick && <button aria-label={m.name} onClick={(e) => { if (e.detail === 0) m.onPick!(); }} />}
           {m.label && <span>{m.label}</span>}
         </div>
       ))}

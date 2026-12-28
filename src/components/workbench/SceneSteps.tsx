@@ -7,7 +7,7 @@ import type { SceneStep, StoryLink } from '../../schemas/gameSchemas';
 import { MomentPick, NumberField, Pick, TextField, Tip, toOptions, type OptionGroup } from './ui';
 import { SquarePick } from './MapGrid';
 
-const STEP_NAMES: Record<SceneStep['do'], string> = {
+export const STEP_NAMES: Record<SceneStep['do'], string> = {
   say: 'Say',
   title: 'Title card',
   music: 'Music',
@@ -44,6 +44,29 @@ function whoGroups(s: WorkbenchStore, mapId: string): OptionGroup[] {
 
 const thingGroups = (s: WorkbenchStore, mapId: string): OptionGroup[] =>
   [...s.townMaps].sort((a, b) => Number(b.id === mapId) - Number(a.id === mapId)).map((t) => ({ name: t.name, options: toOptions(t.things.filter((x) => x.kind !== 'switch')) }));
+
+const speakerName = (s: WorkbenchStore, who: string) =>
+  who === 'storyteller' ? s.campaign.storyteller.name : ([...s.characters, ...s.townMaps.flatMap((t) => t.things)].find((x) => x.id === who)?.name ?? 'Choose');
+
+const listed = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : (names[0] ?? ''));
+
+/** A whole scene in a few words, such as "General Varn and Kael talk". */
+export function sceneWords(s: WorkbenchStore, steps: readonly SceneStep[]): string {
+  const talkers = [...new Set(steps.flatMap((x) => (x.do === 'say' ? [speakerName(s, x.who)] : [])))];
+  if (talkers.length) return `${listed(talkers)} ${talkers.length > 1 ? 'talk' : 'speaks'}`;
+  return steps.map((x) => `${STEP_NAMES[x.do]} ${stepLine(s, x)}`.trim()).join(', ') || 'Nothing yet';
+}
+
+/** When a scene happens, such as "On turn 3". */
+export function whenWords(s: WorkbenchStore, link: StoryLink): string {
+  const target = [...s.characters, ...s.townMaps.flatMap((t) => t.things)].find((x) => x.id === link.target)?.name ?? '?';
+  const words: Partial<Record<StoryLink['when'], string>> = {
+    turn: `On turn ${link.turn ?? 1}`, fall: `When ${target} falls`, win: 'After winning', lose: 'After losing', enter: 'On arriving',
+    step: 'Stepping on a square', use: `Using ${s.items.find((i) => i.id === link.itemId)?.name ?? 'an item'} on ${target}`,
+  };
+  const after = s.storyFlags.find((f) => f.id === link.onlyIf)?.label;
+  return `${words[link.when] ?? describeLink(s, link).replace(/ \([^)]*\)$/, '')}${after ? `, after "${after}"` : ''}`;
+}
 
 /** One step in plain words. */
 function stepLine(s: WorkbenchStore, step: SceneStep): string {
@@ -168,9 +191,16 @@ export function SceneSteps({ steps, mapId, speaker, onChange }: {
     <div className="steps">
       {steps.map((step, i) => (
         <div key={i}>
-          <button className="step-row" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>
-            <small>{i + 1}</small><b>{STEP_NAMES[step.do]}</b><span>{stepLine(s, step)}</span>
-          </button>
+          {step.do === 'say' && open !== i ? (
+            <div className="say-row">
+              <button aria-label={`Change this line by ${speakerName(s, step.who)}`} title={speakerName(s, step.who)} onClick={() => setOpen(i)}><TalkPicture data={s} assets={s.approvedAssets} who={step.who} /><small>{speakerName(s, step.who)}</small></button>
+              <TextField label="" aria={`${speakerName(s, step.who)} says`} multiline value={step.text} onCommit={(text) => onChange(steps.map((x, n) => (n === i ? { ...step, text } : x)))} />
+            </div>
+          ) : (
+            <button className="step-row" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>
+              <b>{STEP_NAMES[step.do]}</b><span>{stepLine(s, step)}</span>
+            </button>
+          )}
           {open === i && (
             <div className="step-open">
               <StepForm key={`${i}_${step.do}`} step={step} mapId={mapId} onChange={(next) => onChange(steps.map((x, n) => (n === i ? next : x)))} />
@@ -193,7 +223,7 @@ export function SceneSteps({ steps, mapId, speaker, onChange }: {
           setOpen(steps.length);
         }}
       >
-        <option value="">Add a step…</option>
+        <option value="">+ Add to this scene</option>
         {groups.map((g) => <optgroup key={g.name} label={g.name}>{g.kinds.map((k) => <option key={k} value={k}>{STEP_NAMES[k]}</option>)}</optgroup>)}
       </select>
     </div>
@@ -219,80 +249,63 @@ function targetsFor(s: WorkbenchStore, link: StoryLink): Array<{ value: string; 
   return toOptions(things.filter((t) => kinds[link.when]?.includes(t.kind)));
 }
 
-/** One link: when this happens, only if, then these steps. */
-export function LinkCard({ link, open, onToggle, title, fixedTarget }: {
-  link: StoryLink;
-  open: boolean;
-  onToggle: () => void;
-  title?: string;
-  /** Shown inside a person or thing, so "when" is already known. */
-  fixedTarget?: boolean;
-}) {
+/** One thing that happens: a line that opens into the words, with the "when" tucked away. */
+export function EventCard({ link, open, onToggle }: { link: StoryLink; open: boolean; onToggle: () => void }) {
   const s = useWorkbenchStore();
   const inBattle = s.battleMaps.some((b) => b.id === link.mapId);
   const save = (patch: Partial<StoryLink>) => s.saveLink({ ...link, ...patch });
-  const onlyIf = s.storyFlags.find((f) => f.id === link.onlyIf)?.label;
   const targets = targetsFor(s, link);
+  // Something new, or something with a gap, shows when it happens straight away.
+  const [asks] = useState(() => !link.steps.length || (link.when === 'step' && link.col === undefined));
   return (
-    <div>
-      <button className="step-row link-row" aria-expanded={open} onClick={onToggle}>
-        <span>{title ?? `${describeLink(s, link).replace(/ \([^)]*\)$/, '')}${onlyIf ? `, after "${onlyIf}"` : ''}`}</span>
-        <small>{link.steps.length} {link.steps.length === 1 ? 'step' : 'steps'}</small>
-      </button>
+    <div className="event" data-open={open}>
+      <button className="event-row" aria-expanded={open} onClick={onToggle}><small>{whenWords(s, link)}</small><span>{sceneWords(s, link.steps)}</span></button>
       {open && (
-        <div className="step-open">
-          {!fixedTarget && (
-            <Pick
-              label="When"
-              value={link.when}
-              groups={(inBattle ? BATTLE_WHENS : TOWN_WHENS).map(([value, label]) => ({ value, label }))}
-              onChange={(when) => {
-                const next: StoryLink = { id: link.id, mapId: link.mapId, when: when as StoryLink['when'], onlyIf: link.onlyIf, steps: link.steps };
-                if (when === 'turn') next.turn = 2;
-                else if (when === 'use') next.itemId = s.items[0]?.id;
-                next.target = targetsFor(s, next)[0]?.value;
-                s.saveLink(next);
-              }}
-            />
-          )}
-          {!fixedTarget && targets.length > 0 && <Pick label={link.when === 'fall' ? 'Who' : 'Who or what'} value={link.target ?? ''} groups={targets} onChange={(target) => save({ target })} />}
-          {!fixedTarget && !targets.length && ['talk', 'look', 'chest', 'crate', 'fall'].includes(link.when) && <small>There is nothing like that on this map yet.</small>}
-          {link.when === 'turn' && <NumberField label="Turn" min={1} value={link.turn ?? 1} onCommit={(turn) => save({ turn })} />}
-          {link.when === 'use' && <Pick label="Item" value={link.itemId ?? ''} groups={toOptions(s.items)} onChange={(itemId) => save({ itemId })} />}
-          {link.when === 'step' && <SquarePick label="Square" mapId={link.mapId} col={link.col} row={link.row} onChange={(sq) => save({ ...sq })} />}
-          <MomentPick label="Only if" value={link.onlyIf} onChange={(flag) => save({ onlyIf: flag })} />
-          <SceneSteps key={link.id} steps={link.steps} mapId={link.mapId} speaker={link.when === 'talk' ? link.target : undefined} onChange={(steps) => save({ steps })} />
-          <div className="row">
-            <button className="wb-btn" onClick={() => s.moveLink(link.id, -1)}>Earlier</button>
-            <button className="wb-btn" onClick={() => s.moveLink(link.id, 1)}>Later</button>
-            <button className="wb-btn wb-btn-danger" onClick={() => s.removeLink(link.id)}>Delete scene</button>
-          </div>
+        <div className="stack">
+          <SceneSteps key={link.id} steps={link.steps} mapId={link.mapId} onChange={(steps) => save({ steps })} />
+          <details open={asks || undefined}>
+            <summary>When it happens</summary>
+            <div className="stack">
+              <Pick
+                label="When"
+                value={link.when}
+                groups={(inBattle ? BATTLE_WHENS : TOWN_WHENS).map(([value, label]) => ({ value, label }))}
+                onChange={(when) => {
+                  const next: StoryLink = { id: link.id, mapId: link.mapId, when: when as StoryLink['when'], onlyIf: link.onlyIf, steps: link.steps };
+                  if (when === 'turn') next.turn = 2;
+                  else if (when === 'use') next.itemId = s.items[0]?.id;
+                  next.target = targetsFor(s, next)[0]?.value;
+                  s.saveLink(next);
+                }}
+              />
+              {targets.length > 0 && <Pick label={link.when === 'fall' ? 'Who' : 'Who or what'} value={link.target ?? ''} groups={targets} onChange={(target) => save({ target })} />}
+              {!targets.length && ['talk', 'look', 'chest', 'crate', 'fall', 'use'].includes(link.when) && <small>There is nothing like that on this map yet.</small>}
+              {link.when === 'turn' && <NumberField label="Turn" min={1} value={link.turn ?? 1} onCommit={(turn) => save({ turn })} />}
+              {link.when === 'use' && <Pick label="Item" value={link.itemId ?? ''} groups={toOptions(s.items)} onChange={(itemId) => save({ itemId })} />}
+              {link.when === 'step' && <SquarePick label="Square" mapId={link.mapId} col={link.col} row={link.row} onChange={(sq) => save({ ...sq })} />}
+              <OnlyAfter link={link} />
+            </div>
+          </details>
         </div>
       )}
     </div>
   );
 }
 
-/** Every link on one map. */
-export function LinksPanel({ mapId }: { mapId: string }) {
+/** Which part of the story a scene waits for, its place among the others, and taking it out. */
+export function OnlyAfter({ link }: { link: StoryLink }) {
   const s = useWorkbenchStore();
-  const [open, setOpen] = useState<string | null>(null);
-  const inBattle = s.battleMaps.some((b) => b.id === mapId);
-  const links = s.storyLinks.filter((l) => l.mapId === mapId);
-  const add = () => {
-    const base = { mapId, when: inBattle ? ('turn' as const) : ('step' as const), steps: [], ...(inBattle ? { turn: 2 } : {}) };
-    setOpen(s.addLink(base, `${mapId}_link`));
-  };
   return (
-    <section className="wb-panel stack">
-      <h3 className="heading">
-        {inBattle ? 'Events' : 'Links'}
-        <Tip>When this happens, do these steps. If several fit, the lowest one whose story moment has happened plays.</Tip>
-      </h3>
-      <div className="steps">
-        {links.map((l) => <LinkCard key={l.id} link={l} open={open === l.id} onToggle={() => setOpen(open === l.id ? null : l.id)} />)}
+    <>
+      <div className="with-tip">
+        <MomentPick label="Only after" none="Any time" value={link.onlyIf} onChange={(flag) => s.saveLink({ ...link, onlyIf: flag })} />
+        <Tip>If several scenes fit, the lowest one plays. Move this one with Up and Down.</Tip>
       </div>
-      <button className="wb-btn" onClick={add}>{inBattle ? 'Add event' : 'Add link'}</button>
-    </section>
+      <div className="row">
+        <button className="wb-btn" onClick={() => s.moveLink(link.id, -1)}>Up</button>
+        <button className="wb-btn" onClick={() => s.moveLink(link.id, 1)}>Down</button>
+        <button className="wb-btn wb-btn-danger" onClick={() => s.removeLink(link.id)}>Delete scene</button>
+      </div>
+    </>
   );
 }

@@ -215,6 +215,8 @@ export const CharacterDefSchema = z.object({
 
 export const BattlePlacementSchema = z.object({
   characterId: z.string().min(1),
+  /** How they act in this battle, when it is not their usual way. */
+  aiProfile: z.string().min(1).optional(),
   col: z.number().int().nonnegative(),
   row: z.number().int().nonnegative(),
 });

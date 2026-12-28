@@ -5,28 +5,15 @@ import { slugifyGameId } from '../../engine/idRegistry';
 import { useWorkbenchStore } from '../../store/workbenchStore';
 import type { AssetManifestEntry, GameStyle } from '../../schemas/gameSchemas';
 import { call, fresh, isSet, palettePng, readPixels, toPng, whyFailed, type AssetsAnswer } from './artTools';
+import { standsOnNote, standsOnOf } from '../../engine/ground';
+import { onGround, waitForTile } from './tileMaker';
 import { MapGrid, ThingIcon, useTilePictures, type MapMark } from './MapGrid';
-import { MusicStudio } from './MusicStudio';
 import { artName, AssetThumb, EntityList, Heading, Pick, PicturePick, Tabs, TextField, Tip } from './ui';
 
-type ArtTab = 'style' | 'make' | 'library' | 'music';
 const KINDS = Object.keys(ART_KINDS) as ArtKind[];
 
-export function AssetStudio({ configured }: { configured: boolean | null }) {
-  const [tab, setTab] = useState<ArtTab>('style');
-  return (
-    <main className="stack">
-      <Tabs tabs={[{ id: 'style', label: '1 Game style' }, { id: 'make', label: '2 Make art' }, { id: 'library', label: '3 Your art' }, { id: 'music', label: '4 Music' }]} value={tab} onChange={setTab} />
-      {tab === 'style' && <StyleScreen />}
-      {tab === 'make' && <MakeScreen configured={configured} />}
-      {tab === 'library' && <Library />}
-      {tab === 'music' && <MusicStudio />}
-    </main>
-  );
-}
-
 // ---------- 1 Game style ----------
-function StyleScreen() {
+export function StyleScreen() {
   const s = useWorkbenchStore();
   const style = s.gameStyle;
   const master = s.approvedAssets.find((a) => a.id === style.masterAssetId);
@@ -84,49 +71,8 @@ function StyleScreen() {
   );
 }
 
-interface TilesetAnswer {
-  tileset?: { tiles?: Array<{ corners?: Record<string, string>; image?: { base64?: string } }> };
-}
-
-/** Waits for a tileset and takes the tile that is plain ground on every corner. */
-async function waitForTile(id: string, onWait: (seconds: number) => void): Promise<string> {
-  for (let n = 1; n <= 60; n++) {
-    await new Promise((r) => window.setTimeout(r, 3000));
-    onWait(n * 3);
-    const { status, json } = await call<TilesetAnswer>(`/api/pixellab/v2/tilesets/${id}`);
-    if (status === 423) continue;
-    if (status !== 200) throw new Error(whyFailed(status, json));
-    const tiles = json?.tileset?.tiles ?? [];
-    const plain = tiles.find((t) => t.corners && Object.values(t.corners).every((c) => c === 'lower')) ?? tiles[0];
-    if (plain?.image?.base64) return plain.image.base64;
-    throw new Error('PixelLab finished but sent no picture.');
-  }
-  throw new Error('PixelLab is taking too long. Try again later.');
-}
-
-
 // ---------- 2 Make art ----------
-/** Tiles that show one thing remember what they stand on, so the preview can put the same ground around them. */
-const standsOnNote = (id: string) => ` [stands on ${id}]`;
-const standsOnOf = (a?: AssetManifestEntry) => a?.prompt.match(/ \[stands on (.+)\]$/)?.[1];
-
-/** Puts a picture with a clear background on top of a ground picture. */
-async function onGround(base64: string, ground: string, w: number, h: number): Promise<string> {
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  const g = c.getContext('2d')!;
-  g.imageSmoothingEnabled = false;
-  for (const src of [ground, `data:image/png;base64,${base64}`]) {
-    const img = new Image();
-    img.src = src;
-    await img.decode();
-    g.drawImage(img, 0, 0, w, h);
-  }
-  return c.toDataURL('image/png').split(',')[1];
-}
-
-function MakeScreen({ configured }: { configured: boolean | null }) {
+export function MakeScreen({ configured }: { configured: boolean | null }) {
   const s = useWorkbenchStore();
   const style = s.gameStyle;
   const [kind, setKind] = useState<ArtKind>('characters');
@@ -331,7 +277,7 @@ function SideBySide({ kind, asset }: { kind: ArtKind; asset?: AssetManifestEntry
 }
 
 // ---------- 3 Your art ----------
-function Library() {
+export function KeptPictures() {
   const s = useWorkbenchStore();
   const [id, setId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -342,7 +288,7 @@ function Library() {
   const sendBack = async () => {
     const { json } = await call<AssetsAnswer>('/api/workbench/assets/demote', { id: a.id });
     if (json?.approved) s.setApprovedAssets(json.approved);
-    setMessage(json?.ok ? 'Moved back to Make art.' : (json?.error ?? 'That did not work.'));
+    setMessage(json?.ok ? 'Moved back to New pictures.' : (json?.error ?? 'That did not work.'));
   };
   return (
     <div className="list-side">

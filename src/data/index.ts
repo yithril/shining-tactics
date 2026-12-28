@@ -40,25 +40,43 @@ const mapPaths = Object.keys(mapFiles).sort((a, b) =>
   a === FIRST_MAP ? -1 : b === FIRST_MAP ? 1 : a.localeCompare(b),
 );
 
-export function loadValidatedGameData() {
-  return {
-    disciplines: z.array(DisciplineSchema).parse(disciplinesRaw),
-    comboTitles: z.array(ComboTitleSchema).parse(comboTitlesRaw),
-    skills: z.array(SkillSchema).parse(skillsRaw),
-    tiles: z.array(TileDefSchema).parse(tilesRaw),
-    characters: z.array(CharacterDefSchema).parse(charactersRaw),
-    battleMaps: mapPaths.map((p) => BattleMapSchema.parse(mapFiles[p])),
-    cutsceneConfig: CutsceneConfigSchema.parse(cutsceneRaw),
-    aiProfiles: z.array(AIProfileDefSchema).parse(aiProfilesRaw),
-    townMaps: z.array(TownMapDefSchema).parse(townMapsRaw),
-    storyFlags: z.array(FlagDefSchema).parse(storyFlagsRaw),
-    campaign: CampaignSchema.parse(campaignRaw),
-    items: z.array(ItemDefSchema).parse(itemsRaw),
-    worldMap: WorldMapSchema.parse(worldMapRaw),
-    storyLinks: z.array(StoryLinkSchema).parse(storyLinksRaw),
-    gameStyle: GameStyleSchema.parse(gameStyleRaw),
-    settings: GameSettingsSchema.parse(settingsRaw),
-  };
-}
+export const GameDataSchema = z.object({
+  disciplines: z.array(DisciplineSchema),
+  comboTitles: z.array(ComboTitleSchema),
+  skills: z.array(SkillSchema),
+  tiles: z.array(TileDefSchema),
+  characters: z.array(CharacterDefSchema),
+  battleMaps: z.array(BattleMapSchema),
+  cutsceneConfig: CutsceneConfigSchema,
+  aiProfiles: z.array(AIProfileDefSchema),
+  townMaps: z.array(TownMapDefSchema),
+  storyFlags: z.array(FlagDefSchema),
+  campaign: CampaignSchema,
+  items: z.array(ItemDefSchema),
+  worldMap: WorldMapSchema,
+  storyLinks: z.array(StoryLinkSchema),
+  gameStyle: GameStyleSchema,
+  settings: GameSettingsSchema,
+});
 
-export type GameData = ReturnType<typeof loadValidatedGameData>;
+export type GameData = z.infer<typeof GameDataSchema>;
+
+export const loadValidatedGameData = (): GameData =>
+  GameDataSchema.parse({
+    disciplines: disciplinesRaw,
+    comboTitles: comboTitlesRaw,
+    skills: skillsRaw,
+    tiles: tilesRaw,
+    characters: charactersRaw,
+    battleMaps: mapPaths.map((p) => mapFiles[p]),
+    cutsceneConfig: cutsceneRaw,
+    aiProfiles: aiProfilesRaw,
+    townMaps: townMapsRaw,
+    storyFlags: storyFlagsRaw,
+    campaign: campaignRaw,
+    items: itemsRaw,
+    worldMap: worldMapRaw,
+    storyLinks: storyLinksRaw,
+    gameStyle: gameStyleRaw,
+    settings: settingsRaw,
+  });

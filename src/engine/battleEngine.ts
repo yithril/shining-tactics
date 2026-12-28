@@ -212,7 +212,7 @@ export class BattleEngine {
     });
     for (const p of map.placements) {
       const def = characters.find((c) => c.id === p.characterId);
-      if (def && !this.getUnitAt(p.col, p.row)) this.addUnit(def, p.col, p.row);
+      if (def && !this.getUnitAt(p.col, p.row)) this.addUnit(p.aiProfile ? { ...def, aiProfile: p.aiProfile } : def, p.col, p.row);
     }
 
     if (!this.units.length) throw new Error(`${map.name} has nobody on it.`);

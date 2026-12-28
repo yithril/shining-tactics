@@ -62,19 +62,22 @@ const fromPictures = (style: GameStyle, description: string, size: number, refer
   },
 });
 
-export const frontRequest = (style: GameStyle, face: SizedPicture, seed?: number): PictureRequest =>
+/** What went wrong last time, in the maker's own words. */
+const fixing = (note: string) => (note.trim() ? ` Most important, get this right, it was wrong before: ${note.trim().replace(/\.$/, '')}.` : '');
+
+export const frontRequest = (style: GameStyle, face: SizedPicture, seed?: number, fix = ''): PictureRequest =>
   fromPictures(
     style,
-    `Full body picture of this exact character for a character sheet, standing straight and facing directly at the viewer. Perfectly front-on: face, chest, hips and feet all point at the viewer, both eyes, both ears and both shoulders evenly visible, not turned to either side. Arms relaxed a little away from the body. ${UNARMED} The whole body from head to feet is in the picture.`,
+    `Full body picture of this exact character for a character sheet, standing straight and facing directly at the viewer. Perfectly front-on: face, chest, hips and feet all point at the viewer, both eyes, both ears and both shoulders evenly visible, not turned to either side. Arms relaxed a little away from the body. ${UNARMED} The whole body from head to feet is in the picture.${fixing(fix)}`,
     BODY_SIZE,
     [reference(face, 'Who the character is: copy the face, hair, clothes and colours exactly. This picture is turned to the side, but draw them facing straight forward. Leave out any weapon.')],
     seed,
   );
 
-export const backRequest = (style: GameStyle, front: SizedPicture, seed?: number): PictureRequest =>
+export const backRequest = (style: GameStyle, front: SizedPicture, seed?: number, fix = ''): PictureRequest =>
   fromPictures(
     style,
-    `Rear view of this exact character, standing straight, facing directly away from the viewer, not turned to either side. ${BACK_OF_HEAD} ${UNARMED} The whole body from head to feet is in the picture, the same size as in the reference.`,
+    `Rear view of this exact character, standing straight, facing directly away from the viewer, not turned to either side. ${BACK_OF_HEAD} ${UNARMED} The whole body from head to feet is in the picture, the same size as in the reference.${fixing(fix)}`,
     BODY_SIZE,
     [reference(front, 'The character seen from the front. Same person, clothes, colours, proportions and size, now facing away from the viewer. Leave out any weapon.')],
     seed,
@@ -94,10 +97,10 @@ const split = <T,>(list: readonly T[], n: number): T[][] => Array.from({ length:
 const GUIDE_ONLY = 'Only the layout: the pose, place and size of each figure, hands and feet included. Do not copy how these simple figures look.';
 
 /** All nine walking pictures as one sheet, so they are drawn together and match. */
-export const mapRequest = (style: GameStyle, front: SizedPicture, back: SizedPicture, guide: SizedPicture, seed?: number): PictureRequest =>
+export const mapRequest = (style: GameStyle, front: SizedPicture, back: SizedPicture, guide: SizedPicture, seed?: number, fix = ''): PictureRequest =>
   fromPictures(
     style,
-    `Sprite sheet of this exact character as a small map character with a big head and short body, 3 columns and 3 rows, one figure in each ${MAP_SIZE} by ${MAP_SIZE} square. Top row: facing the viewer. Middle row: side view, all three facing the right edge. Bottom row: seen from behind, walking away. ${BACK_OF_HEAD.replace('From behind', 'In the bottom row')} In each row: left foot raised, standing still, right foot raised. Same size and same height in every square. ${SAME} ${UNARMED}`,
+    `Sprite sheet of this exact character as a small map character with a big head and short body, 3 columns and 3 rows, one figure in each ${MAP_SIZE} by ${MAP_SIZE} square. Top row: facing the viewer. Middle row: side view, all three facing the right edge. Bottom row: seen from behind, walking away. ${BACK_OF_HEAD.replace('From behind', 'In the bottom row')} In each row: left foot raised, standing still, right foot raised. Same size and same height in every square. ${SAME} ${UNARMED}${fixing(fix)}`,
     guide.w,
     [reference(front, 'The character from the front. Copy exactly who this is.'), reference(back, 'The same character from behind.'), reference(guide, GUIDE_ONLY)],
     seed,
@@ -107,14 +110,14 @@ export const mapRequest = (style: GameStyle, front: SizedPicture, back: SizedPic
  * A square sheet of battle poses. Everyone is asked for facing right, because PixelLab is reliable that way round;
  * heroes are flipped afterwards. Heroes are seen from behind, enemies from the front.
  */
-export function battleRequest(style: GameStyle, hero: boolean, pictures: { front: SizedPicture; back: SizedPicture; guide: SizedPicture }, says: readonly string[], castWords = '', seed?: number): PictureRequest {
+export function battleRequest(style: GameStyle, hero: boolean, pictures: { front: SizedPicture; back: SizedPicture; guide: SizedPicture }, says: readonly string[], castWords = '', seed?: number, fix = ''): PictureRequest {
   const { front, back, guide } = pictures;
   const cols = guide.w / BATTLE_SIZE;
   const spare = cols * cols - says.length;
   const poses = says.map((s, i) => `${i + 1}) ${s}`).join('; ');
   return fromPictures(
     style,
-    `Sprite sheet of this exact character, ${cols} columns and ${cols} rows, one figure in each ${BATTLE_SIZE} by ${BATTLE_SIZE} square, the same size in every square. Every figure stays inside its own square with a clear empty gap around it; no hand, foot or tail reaches another square. ${hero ? 'Always seen from behind at an angle, back toward the viewer, facing toward the right side.' : 'Always seen from the front at an angle, face visible, facing toward the right side.'} Poses from left to right, top to bottom: ${poses}.${spare ? ` The last ${spare} squares are empty.` : ''}${castWords.trim() ? ` In pictures 7 to 9 they are casting, in their own way: ${castWords.trim()}.` : ''} ${SAME} ${UNARMED}`,
+    `Sprite sheet of this exact character, ${cols} columns and ${cols} rows, one figure in each ${BATTLE_SIZE} by ${BATTLE_SIZE} square, the same size in every square. Every figure stays inside its own square with a clear empty gap around it; no hand, foot or tail reaches another square. ${hero ? 'Always seen from behind at an angle, back toward the viewer, facing toward the right side.' : 'Always seen from the front at an angle, face visible, facing toward the right side.'} Poses from left to right, top to bottom: ${poses}.${spare ? ` The last ${spare} squares are empty.` : ''}${castWords.trim() ? ` In pictures 7 to 9 they are casting, in their own way: ${castWords.trim()}.` : ''} ${SAME} ${UNARMED}${fixing(fix)}`,
     guide.w,
     [reference(hero ? back : front, 'The character. Copy exactly who this is.'), reference(hero ? front : back, 'The same character from the other side.'), reference(guide, GUIDE_ONLY)],
     seed,

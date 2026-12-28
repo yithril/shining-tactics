@@ -85,34 +85,42 @@ export function Tabs<T extends string>({ tabs, value, onChange }: {
 }
 
 /** Typing is kept here until you leave the box, so one edit is one undo. */
-export function TextField({ label, value, onCommit, onDraft, multiline, placeholder }: {
+export function TextField({ label, value, onCommit, onDraft, multiline, placeholder, title, needed, aria }: {
   label: string;
   value: string;
   onCommit: (v: string) => void;
   onDraft?: (v: string) => void;
   multiline?: boolean;
   placeholder?: string;
+  /** Shows it as the heading of the page. */
+  title?: boolean;
+  /** Its name for screen readers, when no label is shown. */
+  aria?: string;
+  /** May not be left empty. */
+  needed?: boolean;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
   const commit = () => {
-    if (draft !== null && draft !== value) onCommit(draft);
+    if (draft !== null && draft !== value && (draft.trim() || !(needed || title))) onCommit(draft);
     setDraft(null);
   };
   const props = {
     className: 'wb-input',
     value: draft ?? value,
     placeholder,
+    'aria-label': aria,
     onChange: (e: { target: { value: string } }) => {
       setDraft(e.target.value);
       onDraft?.(e.target.value);
     },
     onBlur: commit,
   };
+  if (title) return <h1 className="title-field"><input {...props} aria-label={label} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} /></h1>;
   return (
     <label className="wb-label">
       {label}
       {multiline
-        ? <textarea rows={3} {...props} />
+        ? <textarea rows={label ? 3 : 2} {...props} />
         : <input {...props} onKeyDown={(e) => { if (e.key === 'Enter') commit(); }} />}
     </label>
   );
@@ -297,7 +305,7 @@ export function PicturePick({ label, kinds, value, onChange }: {
               <AssetThumb asset={a} />
             </button>
           ))}
-          {!assets.length && <small>Pictures you keep in Make art show up here.</small>}
+          {!assets.length && <small>Pictures you keep in the Library show up here.</small>}
         </div>
       </details>
     </div>

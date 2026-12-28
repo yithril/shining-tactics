@@ -34,7 +34,10 @@ export function usesOf(d: Omit<GameData, 'gameStyle'>, kind: UseKind, id: string
       ...d.items.filter((i) => i.usableBy?.includes(id)).map((i) => i.name),
     ];
   } else if (kind === 'aiProfiles') {
-    uses = d.characters.filter((c) => c.aiProfile === id).map((c) => c.name);
+    uses = [
+      ...d.characters.filter((c) => c.aiProfile === id).map((c) => c.name),
+      ...d.battleMaps.filter((m) => m.placements.some((p) => p.aiProfile === id)).map((m) => `An enemy in ${m.name}`),
+    ];
   } else if (kind === 'tiles') {
     const code = d.tiles.find((t) => t.id === id)?.code ?? '';
     uses = [
