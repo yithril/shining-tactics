@@ -21,7 +21,7 @@ export function checkProject(assetsRaw: unknown, audioRaw: unknown) {
   const shipped = filterCampaignForRelease(data.campaign, data.campaign.releaseScope).acts;
   const shippedMaps = new Set(shipped.flatMap((a) => a.nodes.map((n) => n.refId)));
   for (const m of data.battleMaps) {
-    if (shippedMaps.has(m.id)) errors.push(...battleProblems(m, data.characters).map((p) => `${m.name}: ${p}`));
+    if (shippedMaps.has(m.id)) errors.push(...battleProblems(m, data.characters, data.tiles).map((p) => `${m.name}: ${p}`));
   }
   const story = checkStory(data, new Set(shipped.map((a) => a.id)));
   for (const s of story) if (s.problem) errors.push(`The player gets stuck before "${s.stop.label}": ${s.problem}`);

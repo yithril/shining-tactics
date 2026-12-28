@@ -60,7 +60,9 @@ export function PersonPicker({ people, onPick, first = [] }: { people: readonly 
 /** The ground this map is mostly made of. */
 export function useMainGround(rows: readonly string[]): TileDef | undefined {
   const tiles = useWorkbenchStore((s) => s.tiles);
-  const code = mainTile(rows, (c) => { const t = tiles.find((x) => x.code === c); return Boolean(t && t.moveCosts.foot !== null); }) ?? 'G';
+  // A ground with a picture is better to match with than a simple drawing.
+  const most = (drawn: boolean) => mainTile(rows, (c) => { const t = tiles.find((x) => x.code === c); return Boolean(t && t.moveCosts.foot !== null && (t.assetId || !drawn)); });
+  const code = most(true) ?? most(false) ?? 'G';
   return tiles.find((t) => t.code === code);
 }
 

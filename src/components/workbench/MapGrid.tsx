@@ -1,7 +1,9 @@
 import { useMemo, useRef, type ReactNode } from 'react';
+import { lookOf } from '../../engine/looks';
 import { dressed } from '../../engine/townEngine';
 import { paintPlaceholderTile } from '../../game/tileArt';
 import { useWorkbenchStore } from '../../store/workbenchStore';
+import { MapPicture } from '../Figure';
 import { AssetThumb } from './ui';
 import type { TileDef, TownThing } from '../../schemas/gameSchemas';
 
@@ -103,7 +105,7 @@ export function MapGrid({ rows, marks = [], onDown, onDrag, onUp, onCopy, still,
         <div key={m.key} className="map-mark" data-selected={m.selected} data-faded={m.faded} style={{ ...place(m.col, m.row), outlineColor: m.ring }} data-ring={Boolean(m.ring)}>
           {m.node}
           {m.onPick && <button aria-label={m.name} onClick={(e) => { if (e.detail === 0) m.onPick!(); }} />}
-          {m.label && <span>{m.label}</span>}
+          {m.label && <span data-edge={m.col === 0 ? 'left' : m.col === cols - 1 ? 'right' : undefined} data-top={m.row === 0 || undefined}>{m.label}</span>}
         </div>
       ))}
     </div>
@@ -117,7 +119,10 @@ export function ThingIcon({ thing: own }: { thing: Pick<TownThing, 'kind' | 'loo
   const characters = useWorkbenchStore((s) => s.characters);
   const thing = dressed(own, characters);
   const asset = useWorkbenchStore((s) => s.approvedAssets.find((a) => a.id === thing.assetId));
+  const assets = useWorkbenchStore((s) => s.approvedAssets);
+  const cast = own.characterId ? characters.find((c) => c.id === own.characterId) : undefined;
   if (asset) return <AssetThumb asset={asset} />;
+  if (cast) return <MapPicture look={lookOf(cast)} assets={assets} still />;
   let art: ReactNode;
   if (thing.kind === 'person') {
     art = <><R x={8} y={13} w={16} h={14} c={thing.color ?? '#5a6378'} /><R x={12} y={14} w={8} h={12} c={thing.accent ?? '#f0c44d'} /><R x={10} y={4} w={12} h={10} c="#f2c39e" /><R x={9} y={2} w={14} h={4} c="#4a352a" /></>;

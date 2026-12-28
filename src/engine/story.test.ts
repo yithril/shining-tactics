@@ -193,7 +193,15 @@ describe('the Force', () => {
   });
 
   it('every battle in the game can be started', () => {
-    for (const m of data.battleMaps) expect(battleProblems(m, data.characters)).toEqual([]);
+    for (const m of data.battleMaps) expect(battleProblems(m, data.characters, data.tiles)).toEqual([]);
+  });
+
+  it('a monster left where it cannot stand is reported', () => {
+    const m = data.battleMaps[0];
+    const wall = data.tiles.find((t) => t.moveCosts[data.characters.find((c) => c.id === m.placements[0].characterId)!.movementClass] === null)!;
+    const p = m.placements[0];
+    const rowsData = m.rowsData.map((line, r) => (r === p.row ? line.slice(0, p.col) + wall.code + line.slice(p.col + 1) : line));
+    expect(battleProblems({ ...m, rowsData }, data.characters, data.tiles)[0]).toContain(wall.name);
   });
 });
 

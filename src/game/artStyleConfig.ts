@@ -42,12 +42,6 @@ export function followOnMap(scene: Phaser.Scene, cols: number, rows: number, at:
   scene.events.once('shutdown', () => scene.events.off('postupdate', step));
 }
 
-/** The part of the map on screen, in map units. */
-export function shownPart(scene: Phaser.Scene): { left: number; top: number; right: number; bottom: number } {
-  const { x, y } = scene.cameras.main.midPoint;
-  return { left: x - LAYOUT.width / 2, top: y - LAYOUT.height / 2, right: x + LAYOUT.width / 2, bottom: y + LAYOUT.height / 2 };
-}
-
 export function startGame(parent: HTMLElement, scenes: Phaser.Scene[]): Phaser.Game {
   return new Phaser.Game({
     type: Phaser.AUTO,

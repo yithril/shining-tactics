@@ -16,7 +16,7 @@
 ## Post-Demo Combat Polish Notes (Logged)
 - [ ] **Strict Unit Collision:** Characters cannot walk through *any* occupied tile (allies or enemies)—must route around each other
 - [ ] **Intervening Terrain Validation:** Kinetic movement skills like `Lance Charge` must check every tile along the line and reject charging across invalid terrain (e.g., water, pits, mountains unless transformed into ice/bridge or unit is a flyer)
-- [x] **Cutscene Timing:** Six editable beats (entrance, wind-up, strike, impact, recover, pause), previewed in the Workbench Cutscene Lab (replaces the unused VFX step list)
+- [x] **Cutscene Timing:** Six editable beats (entrance, wind-up, strike, impact, recover, pause), previewed in the Workbench under Library, Battle timing (replaces the unused VFX step list)
 - [ ] **Hand-drawn attack & spell animation frames:** Fighters are still posed placeholder shapes; frame animation approach to be decided
 - [x] **Spell & Item Cutscenes:** All spells and consumable items (Healing Herbs included) trigger cutscenes
 - [x] **Target Lock-On & Empty-Target Feedback:** Attacks and skills lock onto the nearest valid target, arrows cycle targets, and "Nothing in range" shows when there are none

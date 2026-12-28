@@ -1,4 +1,4 @@
-import type { BattleMap, CharacterDef, ItemDef } from '../schemas/gameSchemas';
+import type { BattleMap, CharacterDef, ItemDef, TileDef } from '../schemas/gameSchemas';
 import { gearBonus, type EconomyState, type GearSlot } from './economy';
 import { lookOf, weaponOf, type Look, type Weapon } from './looks';
 import { getMemberDisciplines, getMemberProgress, getMemberPromotion, type RecruitCandidate, type RosterState } from './roster';
@@ -76,7 +76,7 @@ export function canWear(item: ItemDef | undefined, disciplines: readonly string[
 }
 
 /** What stops a battle from being playable, in plain words. */
-export function battleProblems(map: BattleMap, characters: readonly CharacterDef[]): string[] {
+export function battleProblems(map: BattleMap, characters: readonly CharacterDef[], tiles: readonly TileDef[] = []): string[] {
   const out: string[] = [];
   if (map.startSquares.length === 0) out.push('Add at least one start square for the heroes.');
   const enemies = map.placements.filter((p) => characters.find((c) => c.id === p.characterId)?.faction === 'enemy');
@@ -84,5 +84,12 @@ export function battleProblems(map: BattleMap, characters: readonly CharacterDef
   if (map.win.kind === 'target' && !enemies.some((p) => p.characterId === map.win.characterId)) {
     out.push('Choose which enemy must fall, and place them on the map.');
   }
+  const tileAt = (p: { col: number; row: number }) => tiles.find((t) => t.code === map.rowsData[p.row]?.[p.col]);
+  for (const p of map.placements) {
+    const c = characters.find((x) => x.id === p.characterId);
+    const tile = tileAt(p);
+    if (c && tile && tile.moveCosts[c.movementClass] === null) out.push(`${c.name} can't stand on ${tile.name}. Move them to another square.`);
+  }
+  if (map.startSquares.some((p) => tileAt(p)?.moveCosts.foot === null)) out.push('A hero starts on a square that blocks the way. Move it.');
   return out;
 }

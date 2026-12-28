@@ -128,9 +128,18 @@ function Place({ id }: { id: string }) {
     if (town && at(town.start)) return { kind: 'player' };
     return { kind: 'square', col, row };
   };
+  /** Monsters and heroes can't be dropped where they could never stand, or on top of each other. */
+  const canStand = (what: Selection, col: number, row: number) => {
+    const way = what?.kind === 'foe' ? s.characters.find((c) => c.id === nowBattle().placements[what.at]?.characterId)?.movementClass
+      : what?.kind === 'start' || what?.kind === 'exit' || what?.kind === 'player' ? 'foot' : undefined;
+    if (!way) return true;
+    if (s.tiles.find((t) => t.code === rows[row]?.[col])?.moveCosts[way] === null) return false;
+    const there = whatIsAt(col, row);
+    return !(battle && (there?.kind === 'foe' || there?.kind === 'start'));
+  };
   const moveTo = (what: Selection, col: number, row: number) => {
     const to = { col, row };
-    if (!what) return;
+    if (!what || !canStand(what, col, row)) return;
     if (what.kind === 'thing') changeThing(what.id, to);
     else if (what.kind === 'door') setPortals(nowPortals().map((p) => (p.id === what.id ? { ...p, ...to } : p)));
     else if (what.kind === 'player') s.updateTownMap(id, { start: to });
@@ -247,7 +256,7 @@ function Place({ id }: { id: string }) {
   const nothingChosen = (
     <div className="stack">
       <p className="muted">{world ? 'Click an empty square to put a place there.' : battle ? 'Click an empty square to put a monster or a hero there.' : 'Click an empty square to put someone or something there.'} Click what is there to change it, or drag it to move it.</p>
-      {battle && battleProblems(battle, s.characters).map((p) => <span key={p} className="warn-text">{p}</span>)}
+      {battle && battleProblems(battle, s.characters, s.tiles).map((p) => <span key={p} className="warn-text">{p}</span>)}
       {!world && (
         <>
           <h2>What happens here</h2>
@@ -278,7 +287,7 @@ function Place({ id }: { id: string }) {
               <button className="wb-btn" aria-label="Bigger view" disabled={zoom >= 4} onClick={() => set({ zoom: Math.min(4, zoom + 0.5) })}>+</button>
             </div>
           )}
-          <button className="wb-btn touch-only" aria-pressed={panning} onClick={() => setPanning(!panning)}>Scroll the map</button>
+          {big && <button className="wb-btn touch-only" aria-pressed={panning} onClick={() => setPanning(!panning)}>Scroll the map</button>}
         </div>
         <div className="map-window">
           <div style={{ width: `${zoom * 100}%`, minWidth: map.cols * 22 }}>
@@ -313,7 +322,7 @@ function Place({ id }: { id: string }) {
                   <div className="stack"><h2>The way out</h2><p className="muted">Stepping here leaves the battle and goes back to town.</p><div><button className="wb-btn wb-btn-danger" onClick={() => { s.updateBattleMap(id, { exitSquare: undefined }); clear(); }}>Take it away</button></div></div>
                 ) : sel?.kind === 'player' && town ? (
                   <div className="stack"><h2>The player starts here</h2><p className="muted">Used when no door says where they arrive. Drag it to move it.</p></div>
-                ) : sel?.kind === 'square' ? squarePanel(sel) : nothingChosen
+                ) : sel?.kind === 'square' ? squarePanel({ col: sel.col, row: sel.row }) : nothingChosen
         )}
         {layer === 'people' && sel && <div><button className="wb-btn plain" onClick={clear}>{world ? 'Done' : 'Done, show what happens here'}</button></div>}
         {layer === 'settings' && <MapSettings id={id} fill={ground?.code ?? 'G'} />}

@@ -58,6 +58,9 @@ export function ThingPanel({ thing, mapId, onChange, onGone, onCast, onItem, onP
         </>
       )}
       {person && <Talk thing={thing} mapId={mapId} first={first} />}
+      {/* Above the parts that appear once they speak, so it never moves under the pointer. */}
+      {person && <Shop thing={thing} everything={links.some((l) => l.steps.some((x) => x.do === 'shop'))} onChange={onChange} onItem={onItem} />}
+      {person && first && <details><summary>{first.steps.length > 1 ? 'The whole talk' : 'Something more happens in this talk'}</summary><SceneSteps steps={first.steps} mapId={mapId} speaker={thing.id} onChange={(steps) => s.saveLink({ ...first, steps })} /></details>}
       {!person && when && (
         <>
           {links.map((l) => <EventCard key={l.id} link={l} open={open === l.id} onToggle={() => setOpen(open === l.id ? null : l.id)} />)}
@@ -66,7 +69,6 @@ export function ThingPanel({ thing, mapId, onChange, onGone, onCast, onItem, onP
       )}
       {person && links.filter((l) => l !== first).map((l) => <Later key={l.id} link={l} thing={thing} />)}
       {person && first && <AddLater thing={thing} mapId={mapId} />}
-      {person && <Shop thing={thing} onChange={onChange} onItem={onItem} />}
       <details>
         <summary>More</summary>
         <div className="stack">
@@ -92,15 +94,10 @@ function VillagerLook({ thing, onPictures }: { thing: TownThing; onPictures: () 
   return <div className="row">{show(thing.portraitAssetId)}{show(thing.assetId)}<button className="wb-btn" onClick={onPictures}>{doing ? 'Being drawn…' : thing.assetId || thing.portraitAssetId ? 'Change how they look' : 'Draw them'}</button></div>;
 }
 
-/** What someone says the first time, with the rest of the talk tucked away. */
+/** What someone says the first time. */
 function Talk({ thing, mapId, first }: { thing: TownThing; mapId: string; first?: StoryLink }) {
   const s = useWorkbenchStore();
-  return (
-    <>
-      <Line thing={thing} label="What do they say?" steps={first?.steps ?? []} onChange={(steps) => (first ? s.saveLink({ ...first, steps }) : s.addLink({ mapId, when: 'talk', target: thing.id, steps }, `${thing.id}_talk`))} />
-      {first && <details><summary>{first.steps.length > 1 ? 'The whole talk' : 'Something more happens in this talk'}</summary><SceneSteps steps={first.steps} mapId={mapId} speaker={thing.id} onChange={(steps) => s.saveLink({ ...first, steps })} /></details>}
-    </>
-  );
+  return <Line thing={thing} label="What do they say?" steps={first?.steps ?? []} onChange={(steps) => (first ? s.saveLink({ ...first, steps }) : s.addLink({ mapId, when: 'talk', target: thing.id, steps }, `${thing.id}_talk`))} />;
 }
 function Line({ thing, label, steps, onChange }: { thing: TownThing; label: string; steps: StoryLink['steps']; onChange: (steps: StoryLink['steps']) => void }) {
   const [head, ...rest] = steps;
@@ -138,10 +135,10 @@ const itemGroups = (items: readonly ItemDef[]) => {
 const NEW_ITEM = { options: [{ value: '+new', label: 'Make a new item…' }] };
 
 /** What a shopkeeper has for sale. */
-function Shop({ thing, onChange, onItem }: { thing: TownThing; onChange: (p: Partial<TownThing>) => void; onItem: (id: string) => void }) {
+function Shop({ thing, everything, onChange, onItem }: { thing: TownThing; everything: boolean; onChange: (p: Partial<TownThing>) => void; onItem: (id: string) => void }) {
   const s = useWorkbenchStore();
   const { sells } = thing;
-  if (!sells) return <div><button className="wb-btn" onClick={() => onChange({ sells: [] })}>+ They keep a shop</button></div>;
+  if (!sells) return <div className="stack">{everything && <span className="muted">Their shop sells every item in the game.</span>}<div><button className="wb-btn" onClick={() => onChange({ sells: everything ? s.items.filter((i) => i.kind !== 'story').map((i) => i.id) : [] })}>{everything ? 'Choose what they sell' : '+ They keep a shop'}</button></div></div>;
   const rest = s.items.filter((i) => i.kind !== 'story' && !sells.includes(i.id));
   const make = () => {
     let id = '';

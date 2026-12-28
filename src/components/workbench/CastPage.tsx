@@ -62,7 +62,7 @@ export function CastPage({ id }: { id?: string }) {
           {tab === 'town' ? (
             <>
               <p className="muted">Villagers belong to the town they stand in. Click one to go there.</p>
-              {towns.map(({ t, people }) => <details key={t.id} open={Boolean(q) || towns.length === 1 || undefined}><summary>{t.name} ({people.length})</summary>{people.slice(0, LISTED).map((x) => <button key={x.id} className="cast-row" onClick={() => openThing(t.id, x.id)}><span className="face" style={{ width: 40, height: 40 }}><ThingIcon thing={x} /></span><span>{x.name}</span></button>)}{people.length > LISTED && <span className="muted">{people.length - LISTED} more. Type a name to find them.</span>}</details>)}
+              {towns.map(({ t, people }) => <details key={t.id} open={Boolean(q) || towns.reduce((n, x) => n + x.people.length, 0) <= LISTED || undefined}><summary>{t.name} ({people.length})</summary>{people.slice(0, LISTED).map((x) => <button key={x.id} className="cast-row" onClick={() => openThing(t.id, x.id)}><span className="face" style={{ width: 40, height: 40 }}><ThingIcon thing={x} /></span><span>{x.name}</span></button>)}{people.length > LISTED && <span className="muted">{people.length - LISTED} more. Type a name to find them.</span>}</details>)}
               {!towns.length && <p className="muted">Nobody by that name.</p>}
             </>
           ) : (

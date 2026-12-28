@@ -117,3 +117,15 @@ Until a picture is made, the game uses simple stand-in drawings in the same pose
 - [x] Shields show on the other arm (not with a bow)
 - [ ] "Fix a spot" brush for small mistakes in a picture
 - [ ] Not tried for real yet: enemies start to finish, bow and bare-hand sheets, promotion pictures
+
+## Built around the map
+
+- [x] Opens on the last map worked on: maps on the left, map in the middle, tiles on the right
+- [x] Pencil, Box and Fill; right click copies a tile
+- [x] Towns and battles can be made bigger or smaller, and play scrolls on big ones
+- [x] Tiles, monsters and items are made from the map, then you land back on the same square
+- [x] Tile colors can be changed on the map, or matched to the ground in one click
+- [x] Villagers belong to their town; heroes and monsters have their own searchable lists
+- [x] Shopkeepers have their own stock
+- [x] Heroes can stand in a town without being in a battle
+- [ ] Not tried for real yet: new tiles, monsters and villagers drawn by PixelLab from the map

@@ -19,7 +19,7 @@ export function PublishView() {
   const problems = [
     ...brokenPointers(s),
     ...validateProjectIds(s).errors,
-    ...s.battleMaps.filter((m) => shippedMaps.has(m.id)).flatMap((m) => battleProblems(m, s.characters).map((p) => `${m.name}: ${p}`)),
+    ...s.battleMaps.filter((m) => shippedMaps.has(m.id)).flatMap((m) => battleProblems(m, s.characters, s.tiles).map((p) => `${m.name}: ${p}`)),
   ];
   const notes = unmadeMaps(s);
 
