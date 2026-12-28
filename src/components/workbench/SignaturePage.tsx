@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { guessHit } from '../../engine/signature';
-import type { AssetManifestEntry, CharacterDef, HandMark, Signature } from '../../schemas/gameSchemas';
+import type { AssetManifestEntry, CharacterDef, Signature } from '../../schemas/gameSchemas';
 import { useWorkbenchStore } from '../../store/workbenchStore';
 import { call, fresh, keepPicture, type AssetsAnswer } from './artTools';
 import { BattleStage, foeFor, usePreview } from './BattleStage';
-import { makeMove, moveHands, moveKey, useMoveJob, usePixelLab } from './heroMaker';
+import { makeMove, readMove, moveKey, useMoveJob, usePixelLab, type MoveReading } from './heroMaker';
 import { Over } from './placeTools';
 import { Pick, TextField, toOptions } from './ui';
 
@@ -32,7 +32,7 @@ function SignaturePage({ id }: { id: string }) {
   const [error, setError] = useState<string | null>(null);
   const busy = Boolean(job?.doing);
   const drew = useRef(false);
-  const said = words ?? c.signature?.words ?? tries?.[0]?.prompt ?? '';
+  const said = words ?? c.signature?.words ?? tries?.[0]?.prompt ?? c.attackWords ?? '';
 
   const take = (json: AssetsAnswer | null) => {
     if (json?.approved) setApprovedAssets(json.approved);
@@ -79,7 +79,7 @@ function SignaturePage({ id }: { id: string }) {
         <Choose c={c} tries={tries} onKeep={keep} onDrop={drop} onRedo={draw} ready={lab.ready} onWords={() => setView('words')} />
       ) : (
         <>
-          <TextField label="What do they do?" multiline value={said} placeholder="Spins around once, scarf flying, then stabs forward" onDraft={setWords} onCommit={setWords} />
+          <TextField label="What do they do?" multiline value={said} placeholder={c.creature ? 'Spins around, then slaps them with its tentacles' : 'Spins around once, scarf flying, then stabs forward'} onDraft={setWords} onCommit={setWords} />
           <div className="row">
             <button className="wb-btn wb-btn-primary huge" disabled={!lab.ready || !said.trim()} onClick={() => draw()}>Draw 2 to choose from</button>
             {(c.signature || Boolean(tries?.length)) && <button className="wb-btn plain" onClick={() => setView(tries?.length ? 'choose' : 'kept')}>Back to what I have</button>}
@@ -112,19 +112,19 @@ function Choose({ c, tries, ready, onKeep, onDrop, onRedo, onWords }: { c: Chara
     if (move) return;
     let live = true;
     const pictures = Math.max(1, Math.round((asset.width ?? 1) / (asset.height ?? 1)));
-    const use = (marks: Array<HandMark | null>) => live && setMoves((m) => ({ ...m, [asset.id]: { words: asset.prompt, assetId: asset.id, pictures, marks, hit: guessHit(marks, c.faction === 'player'), when: c.signature?.when ?? 'crit' } }));
-    moveHands(c, asset).then(use, () => use(Array(pictures).fill(null)));
+    const use = ({ marks, hit }: MoveReading) => live && setMoves((m) => ({ ...m, [asset.id]: { words: asset.prompt, assetId: asset.id, pictures, marks, hit, when: c.signature?.when ?? (c.creature ? 'always' : 'crit') } }));
+    readMove(c, asset).then(use, () => use({ marks: Array(pictures).fill(null), hit: guessHit(Array(pictures).fill(null), true) }));
     return () => { live = false; };
   }, [asset, move, c]);
   return (
     <>
       {tries.length > 1 && <div className="switch" role="group" aria-label="Tries">{tries.map((a, i) => <button key={a.id} aria-pressed={a.id === asset.id} onClick={() => setPicked(a.id)}>Try {i + 1}</button>)}</div>}
-      {move ? <Watch c={c} move={move} asset={asset} run={run} /> : <div className="backdrop-stage"><span role="status">Finding their hands…</span></div>}
+      {move ? <Watch c={c} move={move} asset={asset} run={run} /> : <div className="backdrop-stage"><span role="status">Getting it ready…</span></div>}
       <div className="row">
         <button className="wb-btn wb-btn-primary huge" disabled={!move} onClick={() => onKeep(asset, move)}>Keep this one</button>
         <button className="wb-btn" disabled={!move} onClick={() => setRun(run + 1)}>▶ Play again</button>
       </div>
-      {move && <Wrong key={asset.id} move={move} asset={asset} ready={ready} onChange={(m) => setMoves({ ...moves, [asset.id]: m })} onRedo={onRedo}>
+      {move && <Wrong key={asset.id} creature={c.creature} move={move} asset={asset} ready={ready} onChange={(m) => setMoves({ ...moves, [asset.id]: m })} onRedo={onRedo}>
         <button className="wb-btn plain" onClick={onWords}>Describe it differently</button>
         <button className="wb-btn plain" onClick={() => onDrop(asset)}>Throw this one away</button>
       </Wrong>}
@@ -144,7 +144,7 @@ function Kept({ c, asset, ready, others, onAgain, onRedo, onOthers }: { c: Chara
       <Watch c={c} move={move} asset={asset} run={run} />
       <div className="row"><button className="wb-btn" onClick={() => setRun(run + 1)}>▶ Play again</button><button className="wb-btn" onClick={onAgain}>Make a different one</button>{others > 0 && <button className="wb-btn plain" onClick={onOthers}>See the other tries ({others})</button>}</div>
       <Pick label="When do they use it?" value={move.when} groups={[{ options: [{ value: 'crit', label: 'On a critical hit' }, { value: 'always', label: 'Every time they attack' }] }, { name: 'For one spell', options: toOptions(spells) }]} onChange={(when) => set({ ...move, when })} />
-      <Wrong move={move} asset={asset} ready={ready} onChange={set} onRedo={onRedo}>
+      <Wrong creature={c.creature} move={move} asset={asset} ready={ready} onChange={set} onRedo={onRedo}>
         <button className="wb-btn wb-btn-danger" onClick={() => set(undefined)}>Take this move away</button>
       </Wrong>
     </>
@@ -152,7 +152,7 @@ function Kept({ c, asset, ready, others, onAgain, onRedo, onOthers }: { c: Chara
 }
 
 /** Tucked away: leave out bad pictures, move the blow, or have it drawn again. */
-function Wrong({ move, asset, ready, onChange, onRedo, children }: { move: Signature; asset: AssetManifestEntry; ready: boolean; onChange: (m: Signature) => void; onRedo: (fix: string) => void; children: ReactNode }) {
+function Wrong({ creature, move, asset, ready, onChange, onRedo, children }: { creature?: boolean; move: Signature; asset: AssetManifestEntry; ready: boolean; onChange: (m: Signature) => void; onRedo: (fix: string) => void; children: ReactNode }) {
   const [fix, setFix] = useState('');
   const skip = move.skip ?? [];
   const toggle = (i: number) => {
@@ -173,8 +173,8 @@ function Wrong({ move, asset, ready, onChange, onRedo, children }: { move: Signa
         </div>
         <small>Click a bad picture to leave it out. Click it again to put it back.</small>
         <Pick label="The blow lands in" value={String(move.hit)} groups={[{ options: Array.from({ length: move.pictures }, (_, i) => ({ value: String(i), label: `Picture ${i + 1}` })) }]} onChange={(v) => onChange({ ...move, hit: Number(v) })} />
-        {!move.marks.some(Boolean) && <span className="warn-text">Their hands could not be found, so no weapon is shown.</span>}
-        <TextField label="Or say what is wrong" value={fix} placeholder="The scarf turns blue halfway" onDraft={setFix} onCommit={setFix} />
+        {!creature && !move.marks.some(Boolean) && <span className="warn-text">Their hands could not be found, so no weapon is shown.</span>}
+        <TextField label="Or say what is wrong" value={fix} placeholder={creature ? 'It loses two of its tentacles' : 'The scarf turns blue halfway'} onDraft={setFix} onCommit={setFix} />
         <div className="row"><button className="wb-btn" disabled={!ready || !fix.trim()} onClick={() => onRedo(fix)}>Draw 2 more</button>{children}</div>
       </div>
     </details>

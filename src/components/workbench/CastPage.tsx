@@ -133,6 +133,7 @@ function Making({ c }: { c: CharacterDef }) {
             </PictureMaker>
           )}
           {again && <div><button className="wb-btn plain" onClick={() => setAgain(false)}>Keep the portrait I have</button></div>}
+          <Shape c={c} words={Boolean(face)} />
           {face && (
             <>
               <TextField label="How do they cast? You can leave this empty." value={c.castWords ?? ''} placeholder="Raises an open hand, then pushes it forward" onCommit={(castWords) => change(c.id, { castWords })} />
@@ -146,6 +147,17 @@ function Making({ c }: { c: CharacterDef }) {
           <Trouble id={c.id} />
         </div>
       </div>
+    </>
+  );
+}
+
+/** Most people leave this alone. Creatures get their own kind of body, and their own way to attack. */
+function Shape({ c, words }: { c: CharacterDef; words: boolean }) {
+  return (
+    <>
+      <label className="check" title="It is drawn with its own kind of body, and never shown holding anything"><input type="checkbox" checked={Boolean(c.creature)} onChange={(e) => change(c.id, { creature: e.target.checked || undefined })} /> Not shaped like a person (a jellyfish, a wolf, a slime)</label>
+      {c.creature && <label className="check"><input type="checkbox" checked={c.movementClass === 'flyer'} onChange={(e) => change(c.id, { movementClass: e.target.checked ? 'flyer' : 'foot' })} /> It flies or floats</label>}
+      {c.creature && words && <TextField label="How does it attack? You can leave this empty." value={c.attackWords ?? ''} placeholder="Spins around and slaps with its tentacles" onCommit={(attackWords) => change(c.id, { attackWords: attackWords.trim() || undefined })} />}
     </>
   );
 }
@@ -201,7 +213,7 @@ function RedoBox({ c, promotion, onDone }: { c: CharacterDef; promotion?: Promot
   const [words, setWords] = useState('');
   const [what, setWhat] = useState<Redo | 'face'>('battle');
   const lab = usePixelLab();
-  const where = <Pick label="Where do you see it?" value={what} onChange={(v) => setWhat(v as Redo | 'face')} groups={[{ value: 'battle', label: 'When they fight or cast' }, { value: 'map', label: 'When they walk on the map' }, { value: 'hands', label: 'In how they hold their weapon' }, ...(promotion ? [] : [{ value: 'face', label: 'In their portrait' }]), { value: 'all', label: 'Everywhere' }]} />;
+  const where = <Pick label="Where do you see it?" value={what} onChange={(v) => setWhat(v as Redo | 'face')} groups={[{ value: 'battle', label: 'When they fight or cast' }, { value: 'map', label: 'When they walk on the map' }, ...(c.creature ? [] : [{ value: 'hands', label: 'In how they hold their weapon' }]), ...(promotion ? [] : [{ value: 'face', label: 'In their portrait' }]), { value: 'all', label: 'Everywhere' }]} />;
   if (what === 'face') return <div className="notice calm">{where}<NewFace c={c} onDone={onDone} /></div>;
   const costs: Record<Redo, string> = { battle: 'About 25', map: 'About 20', hands: 'About 2', all: 'About 65' };
   return (
@@ -295,6 +307,7 @@ function Details({ c, onGone }: { c: CharacterDef; onGone: () => void }) {
       <details>
         <summary>Pictures, copy and delete</summary>
         <div className="stack">
+          <Shape c={c} words />
           <TextField label="How they cast, for every spell. Used the next time they are drawn." value={c.castWords ?? ''} placeholder="Raises an open hand, then pushes it forward" onCommit={(castWords) => set({ castWords })} />
           <label className="check"><input type="checkbox" checked={Boolean(c.picturesLocked)} onChange={(e) => set({ picturesLocked: e.target.checked || undefined })} /> Lock their pictures, so nothing replaces them by accident</label>
           <fieldset disabled={c.picturesLocked} className="row">

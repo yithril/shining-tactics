@@ -1,4 +1,5 @@
-import { followHand, MOVE_SIZE } from '../../engine/signature';
+import { CREATURE_POSES, furthest, reaches } from '../../engine/creature';
+import { followHand, guessHit, MOVE_SIZE } from '../../engine/signature';
 import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { backRequest, battleRequest, changeRequest, extraRequests, faceRequest, frontRequest, mapRequest, moveRequest, type PictureRequest, type SizedPicture } from '../../engine/heroArt';
@@ -88,6 +89,15 @@ const fileOf = (id: string | undefined) => {
   return f;
 };
 const asPicture = (guide: HTMLCanvasElement) => ({ base64: base64Of(guide), w: guide.width, h: guide.height });
+/** Shows only where each one goes, so a creature is not pulled into the shape of a person. */
+const ovals = (cols: number, cell: number, count: number) => blank(cols * cell, cols * cell, (g) => {
+  g.fillStyle = '#8a8f99';
+  for (let i = 0; i < count; i++) {
+    g.beginPath();
+    g.ellipse((i % cols + 0.5) * cell, (Math.floor(i / cols) + 0.54) * cell, cell * 0.32, cell * 0.4, 0, 0, Math.PI * 2);
+    g.fill();
+  }
+});
 const poseGuide = (motion: Extra | null) => blank(guideCols(motion) * BATTLE_SIZE, guideCols(motion) * BATTLE_SIZE, (g) => drawPoseGuide(g, motion));
 
 type Patch = Partial<Parts> & { spritePalette?: Palette };
@@ -113,6 +123,8 @@ const NO_HANDS = 'Their hands could not be found, so check how they hold things.
 
 /** Only the way of attacking that suits what they hold. A sword, axe or staff uses the main poses. */
 export function ownAttackOf(c: CharacterDef): Extra | null {
+  // A creature has nothing in its hands, so its one way of attacking is always right.
+  if (c.creature) return null;
   const kind = weaponOf(now().items.find((i) => i.id === c.gear?.weaponId)).kind;
   return ({ none: 'bare', spear: 'thrust', bow: 'shoot' } as const)[kind as 'none' | 'spear' | 'bow'] ?? null;
 }
@@ -144,7 +156,7 @@ export async function makeFaces(c: CharacterDef, promotion: Promotion | undefine
     // A promotion starts from their first portrait, so it stays the same person.
     const r = promotion && c.portraitAssetId
       ? changeRequest((await readySend(fileOf(c.portraitAssetId), 256, 4)).base64, `The same person, now: ${words}`)
-      : faceRequest(style, words, { like, who, palette: palettePng(style.palette) }, seed());
+      : faceRequest(style, words, { like, who, palette: palettePng(style.palette) }, seed(), c.creature);
     out.push(...await makePictures(r.path, promotion && c.portraitAssetId ? { ...r.body, no_background: false, seed: seed() } : r.body, wait));
   }
   return out;
@@ -174,9 +186,11 @@ export async function makeHero(c: CharacterDef, promotion?: Promotion, redo?: { 
   const wasLocked = Boolean(own.picturesLocked);
   if (wasLocked) put({ picturesLocked: undefined });
 
+  const { creature } = c;
+  const says = (motion: Extra | null): readonly string[] => (creature ? CREATURE_POSES : poseWords(motion));
   const guideLook: Look = { palette: lookOf(c, promotion).palette, mood: c.portraitMood, mounted: false };
-  const mapGuide = () => blank(MAP_SIZE * 3, MAP_SIZE * 3, (g) => drawMapSheet(g, guideLook));
-  const finishPoses = async (b: string, motion: Extra | null) => base64Of(layOut(await opened(await tidied(b, BATTLE_SIZE)), guideCols(motion), poseWords(motion).length, motion ? 4 : BATTLE_COLS, hero));
+  const mapGuide = () => creature ? ovals(3, MAP_SIZE, 9) : blank(MAP_SIZE * 3, MAP_SIZE * 3, (g) => drawMapSheet(g, guideLook));
+  const finishPoses = async (b: string, motion: Extra | null) => base64Of(layOut(await opened(await tidied(b, BATTLE_SIZE)), guideCols(motion), says(motion).length, motion ? 4 : BATTLE_COLS, hero));
 
   /** Saves every choice, keeps the best, and hands it back ready to be the example for the next step. */
   const settle = async (slot: string, pictures: string[], best: number) => {
@@ -270,16 +284,16 @@ export async function makeHero(c: CharacterDef, promotion?: Promotion, redo?: { 
     const had: Parts = what === 'all' ? {} : { ...own, ...(what === 'map' ? { assetId: undefined } : {}), ...(what === 'battle' ? { battleArt: undefined } : {}) };
     let { frontAssetId, backAssetId } = had;
     if (!frontAssetId) {
-      frontAssetId = await body('front', frontRequest(style, await kept(own.portraitAssetId ?? ''), seed(), fix));
+      frontAssetId = await body('front', frontRequest(style, await kept(own.portraitAssetId ?? ''), seed(), fix, creature));
       const colours = promotion ? undefined : mainColours((await readPixels(fileOf(frontAssetId))).pixels, c.spritePalette);
       put({ frontAssetId, ...(colours ? { spritePalette: colours } : {}) });
     }
     const front = await kept(frontAssetId);
-    if (!backAssetId) put({ backAssetId: (backAssetId = await body('back', backRequest(style, front, seed(), fix))) });
+    if (!backAssetId) put({ backAssetId: (backAssetId = await body('back', backRequest(style, front, seed(), fix, creature))) });
     const back = await kept(backAssetId);
     const poses = (motion: Extra | null) => sheet(motion ? ATTACK_NAMES[motion] : 'fighting and casting', motion ?? 'battle',
-      () => battleRequest(style, hero, { front, back, guide: asPicture(poseGuide(motion)) }, poseWords(motion), motion ? '' : c.castWords, seed(), fix),
-      BATTLE_SIZE, poseWords(motion).length, async (b) => finishPoses(b, motion));
+      () => battleRequest(style, hero, { front, back, guide: asPicture(creature ? ovals(guideCols(motion), BATTLE_SIZE, says(motion).length) : poseGuide(motion)) }, says(motion), motion ? '' : c.castWords, seed(), fix, creature ? { attackWords: c.attackWords } : undefined),
+      BATTLE_SIZE, says(motion).length, async (b) => finishPoses(b, motion));
     let art = had.battleArt;
     let attack: { assetId: string; marks: HandMark[] } | undefined;
     const saveArt = () => {
@@ -292,6 +306,7 @@ export async function makeHero(c: CharacterDef, promotion?: Promotion, redo?: { 
       const assetId = await poses(motion);
       take({ assetId, marks: guideMarks(hero, motion) });
       saveArt();
+      if (creature) return;
       show('how they hold things', true);
       const f = await findHands(hero, assetId, motion).catch(() => null);
       show('how they hold things', false);
@@ -300,7 +315,7 @@ export async function makeHero(c: CharacterDef, promotion?: Promotion, redo?: { 
       saveArt();
     };
     const jobs: Array<Promise<unknown>> = [];
-    if (!had.assetId) jobs.push(sheet('walking', 'map', () => mapRequest(style, front, back, asPicture(mapGuide()), seed(), fix), MAP_SIZE, 9, (b) => tidied(b, MAP_SIZE), (px) => sidesAgree(px, MAP_SIZE)).then((assetId) => put({ assetId })));
+    if (!had.assetId) jobs.push(sheet('walking', 'map', () => mapRequest(style, front, back, asPicture(mapGuide()), seed(), fix, creature), MAP_SIZE, 9, (b) => tidied(b, MAP_SIZE), (px) => sidesAgree(px, MAP_SIZE, creature ? 0.05 : 0)).then((assetId) => put({ assetId })));
     if (!art && !putVillager) jobs.push(withHands(null, (a) => { art = { ...art, ...a }; }));
     if (ownAttack && !putVillager && !had.battleArt?.attacks?.[ownAttack]) jobs.push(withHands(ownAttack, (a) => { attack = a; }));
     const results = await Promise.allSettled(jobs);
@@ -353,25 +368,29 @@ const moveOwner = (id: string) => `${id}_move`;
 export const useMoveJob = (id: string) => useJobs((s) => s.jobs[moveOwner(id)]);
 export const MOVE_SLOT = 'move';
 /** Found once for each try, however often it is looked at. */
-const hands = new Map<string, Promise<Array<HandMark | null>>>();
+const readings = new Map<string, Promise<MoveReading>>();
+export interface MoveReading { marks: Array<HandMark | null>; hit: number }
 
-/** Where the weapon goes in each picture of a try. Empty places where no hand was seen. */
-export function moveHands(c: CharacterDef, asset: { id: string; file: string }): Promise<Array<HandMark | null>> {
-  const old = hands.get(asset.id);
+/** Where the weapon goes in each picture of a try, and when the blow lands. Empty places where no hand was seen. */
+export function readMove(c: CharacterDef, asset: { id: string; file: string }): Promise<MoveReading> {
+  const key = `${asset.id}${c.creature ? ' creature' : ''}`;
+  const old = readings.get(key);
   if (old) return old;
-  const looking = (async () => {
+  const looking = (async (): Promise<MoveReading> => {
     const p = await readPixels(asset.file);
     const row = blank(p.w, p.h, (g) => g.putImageData(new ImageData(new Uint8ClampedArray(p.pixels), p.w, p.h), 0, 0));
     const count = Math.round(p.w / p.h);
     const hero = c.faction === 'player';
+    if (c.creature) return { marks: Array(count).fill(null), hit: furthest(reaches(p.pixels, p.w, p.h, count, hero)) };
     const ready = c.battleArt?.marks[0] ?? guideMarks(hero)[0];
     // The ready picture sits in the middle of a bigger square here.
     const wider = (v: number) => (v * BATTLE_SIZE + (MOVE_SIZE - BATTLE_SIZE) / 2) / MOVE_SIZE;
-    return followHand(await findJoints(cutUp(row, count, count, MOVE_SIZE)), { ...ready, x: wider(ready.x), y: wider(ready.y) }, hero);
+    const marks = followHand(await findJoints(cutUp(row, count, count, MOVE_SIZE)), { ...ready, x: wider(ready.x), y: wider(ready.y) }, hero);
+    return { marks, hit: guessHit(marks, hero) };
   })();
-  hands.set(asset.id, looking);
+  readings.set(key, looking);
   // A lost connection may work the next time.
-  looking.then((m) => { if (!m.some(Boolean)) hands.delete(asset.id); }, () => hands.delete(asset.id));
+  looking.then((m) => { if (!c.creature && !m.marks.some(Boolean)) readings.delete(key); }, () => readings.delete(key));
   return looking;
 }
 
@@ -393,15 +412,15 @@ export async function makeMove(c: CharacterDef, words: string, fix = '', tries =
     let done = 0;
     tell(`${tries} tries`);
     const results = await Promise.allSettled(Array.from({ length: tries }, async (_, n) => {
-      const r = moveRequest(words, ready, c.faction === 'player', fix, seed());
+      const r = moveRequest(words, ready, c.faction === 'player', fix, seed(), c.creature);
       const made = await makePictures(r.path, r.body, () => undefined);
       if (made.length < 4) throw new Error('PixelLab sent too few pictures. Try again.');
       const id = `${setKey(owner, MOVE_SLOT)}${stamp}${n}`;
       const { staging } = await storePicture({ category: 'characters', id, base64: await joinUp(made, made.length, MOVE_SIZE), prompt: words, style: now().gameStyle, snap: true });
       const stored = staging?.find((a) => a.id === id);
       done += 1;
-      tell(done < tries ? `${tries} tries, ${done} ready` : 'Finding their hands');
-      if (stored) await moveHands(c, stored).catch(() => undefined);
+      tell(done < tries ? `${tries} tries, ${done} ready` : c.creature ? 'the last of it' : 'how they hold things');
+      if (stored) await readMove(c, stored).catch(() => undefined);
     }));
     for (const r of results) if (r.status === 'rejected') trouble.push(r.reason instanceof Error ? r.reason.message : 'One try could not be made.');
   } catch (err) {

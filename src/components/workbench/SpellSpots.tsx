@@ -10,7 +10,7 @@ import { BattleStage, foeFor, usePreview } from './BattleStage';
 import { Over } from './placeTools';
 
 const SPOTS: Array<[SpellSpot, string]> = [['hand', 'In their hand'], ['head', 'Above their head'], ['ground', 'Out of the ground'], ['sky', 'Down from the sky']];
-const nameOf = (spot: SpellSpot) => SPOTS.find(([v]) => v === spot)![1];
+const nameOf = (spot: SpellSpot, who?: CharacterDef) => (spot === 'hand' && who?.creature ? 'In front of them' : SPOTS.find(([v]) => v === spot)![1]);
 const GLOW: Record<ElementType, string> = { none: '#ffffff', ice: '#74d4ff', fire: '#ff8a3c', earth: '#c99a5b', holy: '#ffe875', lightning: '#d7b8ff' };
 const EMPTY = { kind: 'none' as const };
 
@@ -20,7 +20,7 @@ export function SpotButton({ skill, who, back }: { skill: Skill; who?: Character
   const spot = spotFor(who ?? {}, skill);
   return (
     <div>
-      <button className="wb-btn" onClick={() => setOpen(true)}>{who ? `Where ${skill.name} appears` : 'Where it appears'}: {nameOf(spot).toLowerCase()}</button>
+      <button className="wb-btn" onClick={() => setOpen(true)}>{who ? `Where ${skill.name} appears` : 'Where it appears'}: {nameOf(spot, who).toLowerCase()}</button>
       {open && <Over title="Where it appears" back={back} onClose={() => setOpen(false)}><div className="narrow"><SpotPage skillId={skill.id} whoId={who?.id} /></div></Over>}
     </div>
   );
@@ -56,7 +56,7 @@ function SpotPage({ skillId, whoId }: { skillId: string; whoId?: string }) {
       {playing && <div className="backdrop-stage"><BattleStage payload={shown} timing={timing} run={run} onDone={() => setPlaying(false)} /></div>}
       <h2>Where does it appear?</h2>
       <div className="spot-grid">
-        {SPOTS.map(([spot, label]) => {
+        {SPOTS.map(([spot]) => {
           const falls = spot === 'sky';
           const one = falls ? target : caster;
           const hero = one.faction === 'player';
@@ -76,13 +76,13 @@ function SpotPage({ skillId, whoId }: { skillId: string; whoId?: string }) {
                     : <><circle r="24" fill={GLOW[skill.element]} opacity="0.35" /><circle r="14" fill={GLOW[skill.element]} /><circle r="7" cx="-3" cy="-3" fill="#fff" opacity="0.8" /></>}
                 </g></svg>
               </span>
-              <b>{label}</b>
+              <b>{nameOf(spot, who)}</b>
             </button>
           );
         })}
       </div>
       {who && (who.spellSpots?.[skillId]
-        ? <div><button className="wb-btn plain" onClick={() => pick(undefined)}>Same as everyone else ({nameOf(spotFor({}, skill)).toLowerCase()})</button></div>
+        ? <div><button className="wb-btn plain" onClick={() => pick(undefined)}>Same as everyone else ({nameOf(spotFor({}, skill), who).toLowerCase()})</button></div>
         : <span className="muted">Same as everyone else. Pick another to make {who.name} different.</span>)}
     </section>
   );

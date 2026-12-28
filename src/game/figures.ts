@@ -74,6 +74,7 @@ export class MapFigure {
   readonly image: Phaser.GameObjects.Image;
   private readonly scene: Phaser.Scene;
   private readonly rows: 0 | 1 | 3;
+  private readonly flies: boolean;
   private facing: Facing = 'front';
   private shifts: number[] = [];
   /** Squares walked so far, so the feet carry on where they stopped. */
@@ -84,6 +85,7 @@ export class MapFigure {
 
   constructor(scene: Phaser.Scene, look: Look) {
     this.scene = scene;
+    this.flies = Boolean(look.flies);
     let key: string;
     let rows: 0 | 1 | 3 = 3;
     if (look.assetId && scene.textures.exists(assetKey(look.assetId))) {
@@ -134,9 +136,10 @@ export class MapFigure {
     const walking = this.moved();
     if (!walking) this.walked = Math.round(this.walked) % 2;
     const pace = walking ? this.walked : null;
+    if (this.flies) this.image.y = hover(now, 4, 1.5);
     if (!this.rows) {
       // One still picture: the best it can do is bounce.
-      this.image.y = walkFrame('front', now, pace) === 1 ? -2 : -4;
+      if (!this.flies) this.image.y = walkFrame('front', now, pace) === 1 ? -2 : -4;
       return;
     }
     const frame = walkFrame(this.facing, now, pace);
@@ -147,9 +150,15 @@ export class MapFigure {
   }
 }
 
+/** How far up something floats right now, drifting slowly. */
+const hover = (now: number, high: number, drift: number) => -high + Math.sin(now / 420) * drift;
+
 /** Someone in the battle close-up: poses, with whatever they are holding in their hand. */
 export class BattleFigure {
   readonly body: Phaser.GameObjects.Container;
+  /** Moves on its own inside the body, so floating never gets in the way of leaps and blows. */
+  private readonly inner: Phaser.GameObjects.Container;
+  private down = false;
   private readonly image: Phaser.GameObjects.Image;
   private readonly weapon: Phaser.GameObjects.Image | null;
   /** The same picture as the body, showing only the hand, so fingers close over the handle. */
@@ -161,7 +170,9 @@ export class BattleFigure {
   private readonly move: { key: string; marks: Array<HandMark | null>; size: number } | null;
   private readonly held: { x: number; y: number; angle: number };
 
-  constructor(scene: Phaser.Scene, look: Look, weapon: Weapon, hero: boolean, x: number, y: number) {
+  constructor(scene: Phaser.Scene, look: Look, holds: Weapon, hero: boolean, x: number, y: number) {
+    // Nothing is put in the hands of something that has none.
+    const weapon: Weapon = look.creature ? { kind: 'none' } : holds;
     const motion = motionOf(weapon.kind);
     this.base = this.sheet(scene, look, hero, null)!;
     this.attack = motion === 'swing' ? null : this.sheet(scene, look, hero, motion);
@@ -185,7 +196,13 @@ export class BattleFigure {
       ? scene.add.image(0, 0, shieldArt ? assetKey(shieldArt.assetId) : 'shield').setDisplaySize(64, 64).setOrigin(shieldArt?.gripX ?? SHIELD_GRIP.x, shieldArt?.gripY ?? SHIELD_GRIP.y)
       : null;
     this.shieldTurn = shieldArt?.angle ?? 0;
-    this.body = scene.add.container(x, y, [this.image, this.weapon, this.fist, this.shield].filter((i) => i !== null));
+    this.inner = scene.add.container(0, 0, [this.image, this.weapon, this.fist, this.shield].filter((i) => i !== null));
+    this.body = scene.add.container(x, y, [this.inner]);
+    if (look.flies) {
+      const tick = () => { this.inner.y = this.down ? 0 : hover(scene.time.now, 9, 3); };
+      scene.events.on('update', tick);
+      this.inner.once('destroy', () => scene.events.off('update', tick));
+    }
     this.pose('ready');
   }
 
@@ -208,6 +225,7 @@ export class BattleFigure {
   }
 
   pose(name: Pose, step = 0) {
+    this.down = name === 'fallen';
     const n = Math.min(step, POSES[name].count - 1);
     const own = name === 'attack' && this.attack;
     const sheet = own || this.base;
@@ -229,13 +247,13 @@ export class BattleFigure {
     this.weapon?.setVisible(Boolean(mark));
     if (!this.weapon || !mark) return;
     this.weapon.setPosition((mark.x - 0.5) * size, (mark.y - 0.5) * size).setAngle(mark.angle + this.held.angle);
-    if (mark.behind) this.body.sendToBack(this.weapon);
+    if (mark.behind) this.inner.sendToBack(this.weapon);
     else {
       this.fist.setTexture(sheet.key, String(frame)).setDisplaySize(size, size);
       const k = this.fist.frame.width / size;
       this.fist.setCrop((mark.x * size - FIST) * k, (mark.y * size - FIST) * k, FIST * 2 * k, FIST * 2 * k);
-      this.body.bringToTop(this.weapon).bringToTop(this.fist);
+      this.inner.bringToTop(this.weapon).bringToTop(this.fist);
     }
-    if (this.shield) this.body.bringToTop(this.shield);
+    if (this.shield) this.inner.bringToTop(this.shield);
   }
 }

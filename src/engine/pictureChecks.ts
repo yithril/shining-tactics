@@ -27,8 +27,8 @@ export function evenness(px: Uint8ClampedArray, w: number, h: number): number {
   return best;
 }
 
-/** Whether the three side views on a walking sheet all face the same way. */
-export function sidesAgree(px: Uint8ClampedArray, cell: number): boolean {
+/** Whether the three side views on a walking sheet all face the same way. `slack` lets through round things that look the same both ways. */
+export function sidesAgree(px: Uint8ClampedArray, cell: number, slack = 0): boolean {
   const w = cell * 3;
   const at = (n: number, x: number, y: number) => ((cell + y) * w + n * cell + x) * 4;
   const alike = (n: number, mirrored: boolean) => {
@@ -46,5 +46,5 @@ export function sidesAgree(px: Uint8ClampedArray, cell: number): boolean {
     }
     return best;
   };
-  return [0, 2].every((n) => alike(n, false) >= alike(n, true));
+  return [0, 2].every((n) => alike(n, false) >= alike(n, true) * (1 - slack));
 }

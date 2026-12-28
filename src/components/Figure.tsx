@@ -145,7 +145,7 @@ export function MapPicture({ look, assets, facing = 'front', frame, size = 64, s
 }
 
 /** A character in one battle pose, holding their weapon. */
-export function BattlePicture({ look, assets, weapon, hero, pose = 'ready', frame, size = 128, marks: shownMarks, showMark }: {
+export function BattlePicture({ look, assets, weapon: holds, hero, pose = 'ready', frame, size = 128, marks: shownMarks, showMark }: {
   look: Look;
   assets: Assets;
   weapon: Weapon;
@@ -158,6 +158,7 @@ export function BattlePicture({ look, assets, weapon, hero, pose = 'ready', fram
   /** Shows a dot on what is being moved. */
   showMark?: 'weapon' | 'shield';
 }) {
+  const weapon: Weapon = look.creature ? { kind: 'none' } : holds;
   const key = JSON.stringify([look, weapon]);
   const [parts, setParts] = useState<{ base: Sheet; baseMarks: HandMark[]; attack: Sheet | null; attackMarks: HandMark[]; held: Sheet | null; shield: Sheet | null } | null>(null);
   useEffect(() => {

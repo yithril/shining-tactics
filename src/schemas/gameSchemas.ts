@@ -242,6 +242,10 @@ export const CharacterDefSchema = z.object({
   /** Finished pictures that nothing may replace until they are unlocked. */
   picturesLocked: z.boolean().optional(),
   castWords: z.string().optional(),
+  /** Not shaped like a person: drawn with its own kind of body, and nothing is put in its hands. */
+  creature: z.boolean().optional(),
+  /** Creatures only: how a normal attack looks. */
+  attackWords: z.string().optional(),
   signature: SignatureSchema.optional(),
   /** Spells that appear somewhere else when this one casts them, by spell id. */
   spellSpots: z.record(z.string(), SpellSpotSchema).optional(),
