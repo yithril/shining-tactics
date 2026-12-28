@@ -2,11 +2,12 @@ import Phaser from 'phaser';
 import { audioManager } from '../engine/audio';
 import type { BattleCutscenePayload, BattleEngine, BattleUnitState } from '../engine/battleEngine';
 import { resolveCutsceneTiming } from '../engine/cutscenePreview';
-import { drawMenuIcon, type MenuIconKind } from './menuIcons';
+import { drawMenuIcon, spellIcon, type MenuIconKind } from './menuIcons';
 import type { GameEventBus } from '../engine/events';
 import { tileKey, type GridCoord } from '../engine/pathfinding';
 import { getSkillAffectedTiles, getSkillAimTiles, getWeaponTargetTiles } from '../engine/targeting';
 import { useFullDetail } from './artStyleConfig';
+import { spinAndBurst } from './defeatFx';
 import { TileArt } from './tileArt';
 import { loadPictures, type MapFigure } from './figures';
 import { createPerson } from './thingArt';
@@ -65,8 +66,10 @@ export class BattleScene extends Phaser.Scene {
   private lockIdx = 0;
   private menuIcons: Array<{ gfx: Phaser.GameObjects.Graphics; kind: MenuIconKind; idx: number }> = [];
   private menuFrame = 0;
-  /** Which spell is picked while the spell list is open, or null when it is closed. */
+  /** Which square is picked while the spells are showing, or null when the main menu is. */
   private spellIdx: number | null = null;
+  /** Only used by someone who knows more spells than there are squares. */
+  private spellPage = 0;
   private hoverCoord: GridCoord = { col: 4, row: 3 };
   private menuIdx = 0; // 0=Attack(top), 1=Skill(left), 2=Herb(right), 3=Stay(bottom)
   private activeMove: ActiveBattleMove | null = null;
@@ -137,7 +140,7 @@ export class BattleScene extends Phaser.Scene {
         if (this.isDestroyed || !this.menuContainer.visible) return;
         this.menuFrame += 1;
         for (const icon of this.menuIcons) {
-          drawMenuIcon(icon.gfx, icon.kind, icon.idx === this.menuIdx ? this.menuFrame : 0);
+          drawMenuIcon(icon.gfx, icon.kind, icon.idx === (this.spellIdx ?? this.menuIdx) ? this.menuFrame : 0);
         }
       },
     });
@@ -346,13 +349,6 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private handleDirection(dx: number, dy: number) {
-    if (this.phase === 'menu' && this.spellIdx !== null) {
-      const count = this.spellChoices().length;
-      this.spellIdx = (this.spellIdx + (dx > 0 || dy > 0 ? 1 : -1) + count) % count;
-      audioManager.playSfx('ui_move');
-      this.drawCrossMenu();
-      return;
-    }
     if (this.phase === 'menu') {
       this.selectMenu(dy < 0 ? 0 : dx < 0 ? 1 : dx > 0 ? 2 : 3);
       return;
@@ -368,8 +364,10 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private selectMenu(idx: number) {
-    if (idx === this.menuIdx) return;
-    this.menuIdx = idx;
+    if (idx === (this.spellIdx ?? this.menuIdx)) return;
+    if (this.spellIdx === null) this.menuIdx = idx;
+    else if (this.spellSquares()[idx]) this.spellIdx = idx;
+    else return; // An empty square.
     audioManager.playSfx('ui_move');
     this.drawCrossMenu();
   }
@@ -508,7 +506,7 @@ export class BattleScene extends Phaser.Scene {
     }
 
     if (this.phase === 'menu') {
-      if (this.spellIdx !== null) this.enterSkillMode(this.spellChoices()[this.spellIdx].id);
+      if (this.spellIdx !== null) this.chooseSpell(this.spellIdx);
       else if (this.menuIdx === 0) this.enterAttackMode();
       else if (this.menuIdx === 1) this.openMagic();
       else if (this.menuIdx === 2) this.execHerb();
@@ -821,7 +819,7 @@ export class BattleScene extends Phaser.Scene {
     bus.emit('state:changed', undefined);
     this.phase = 'busy';
     this.placeCursor();
-    this.beat({ turn: res.newTurn ? engine.turnNumber : undefined, fallen: engine.takeFallen() });
+    this.playDefeats(() => this.beat({ turn: res.newTurn ? engine.turnNumber : undefined, fallen: engine.takeFallen() }));
   }
 
   /** Lets the story play a scene, then carries on with the battle. */
@@ -900,118 +898,105 @@ export class BattleScene extends Phaser.Scene {
   private openMagic() {
     const spells = this.spellChoices();
     if (spells.length === 0) this.showRefusal('NO SPELLS');
-    else if (spells.length === 1) this.enterSkillMode(spells[0].id);
     else {
       audioManager.playSfx('ui_confirm');
       this.spellIdx = 0;
+      this.spellPage = 0;
       this.drawCrossMenu();
     }
   }
 
-  private drawSpellList() {
-    const active = this.cfg.engine.getActiveUnit();
+  /** What is in each of the four squares: top, left, right, bottom. */
+  private spellSquares() {
     const spells = this.spellChoices();
-    const w = 150;
-    const rowH = 17;
-    const h = spells.length * rowH + 8;
-    // Beside the unit, on whichever side has room.
-    const right = active.col * 32 + 40;
-    const x = right + w <= 476 ? right : Math.max(4, active.col * 32 - 8 - w);
-    const y = Math.max(4, Math.min(266 - h, active.row * 32 + 16 - h / 2));
-    this.menuContainer.setPosition(x, y);
-    const box = this.add.graphics();
-    box.fillStyle(0xc8daf7, 1).fillRect(0, 0, w, h);
-    box.fillStyle(0x15295e, 1).fillRect(2, 2, w - 4, h - 4);
-    this.menuContainer.add(box);
-    spells.forEach((s, i) => {
-      const sel = i === this.spellIdx;
-      const top = 4 + i * rowH;
-      if (sel) box.fillStyle(0x264b9e, 1).fillRect(3, top, w - 6, rowH);
-      const color = active.mp < s.mpCost ? '#8794b8' : sel ? '#ffe875' : '#ffffff';
-      const style = { fontFamily: 'monospace', fontSize: '10px', fontStyle: 'bold', color };
-      const name = this.add.text(8, top + rowH / 2, s.name, style).setOrigin(0, 0.5);
-      const cost = this.add.text(w - 8, top + rowH / 2, String(s.mpCost), style).setOrigin(1, 0.5);
-      const zone = this.add.zone(0, top, w, rowH).setOrigin(0).setInteractive({ useHandCursor: true });
-      zone.on('pointerover', () => {
-        if (this.spellIdx === i) return;
-        this.spellIdx = i;
-        audioManager.playSfx('ui_move');
-        this.drawCrossMenu();
-      });
-      zone.on('pointerdown', (_p: unknown, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => {
-        ev.stopPropagation();
-        this.enterSkillMode(s.id);
-      });
-      this.menuContainer.add([name, cost, zone]);
-    });
+    if (spells.length <= 4) return [0, 1, 2, 3].map((i) => spells[i] ?? null);
+    const from = this.spellPage * 3;
+    return [spells[from] ?? null, spells[from + 1] ?? null, spells[from + 2] ?? null, 'more' as const];
   }
 
+  private chooseSpell(idx: number) {
+    const picked = this.spellSquares()[idx];
+    if (!picked) return;
+    if (picked !== 'more') {
+      this.enterSkillMode(picked.id);
+      return;
+    }
+    audioManager.playSfx('ui_confirm');
+    this.spellPage = (this.spellPage + 1) % Math.ceil(this.spellChoices().length / 3);
+    this.spellIdx = 0;
+    this.drawCrossMenu();
+  }
+
+  /** The four squares around whoever is acting: the main choices, or their spells. */
   private drawCrossMenu() {
     const active = this.cfg.engine.getActiveUnit();
     this.menuContainer.removeAll(true);
     this.menuContainer.setVisible(true);
     this.menuIcons = [];
-    if (this.spellIdx !== null) {
-      this.placeCursor();
-      this.drawSpellList();
-      return;
-    }
 
     const cx = Math.max(52, Math.min(428, active.col * 32 + 16));
     const cy = Math.max(50, Math.min(204, active.row * 32 + 16));
     this.menuContainer.setPosition(cx, cy);
 
-    const slots: Array<{ dx: number; dy: number; label: string; kind: MenuIconKind; idx: number; action: () => void }> = [
-      { dx: 0, dy: -31, label: 'ATTACK', kind: 'attack', idx: 0, action: () => this.enterAttackMode() },
-      {
-        dx: -31,
-        dy: 0,
-        label: 'MAGIC',
-        kind: 'magic',
-        idx: 1,
-        action: () => this.openMagic(),
-      },
-      { dx: 31, dy: 0, label: 'ITEM', kind: 'item', idx: 2, action: () => this.execHerb() },
-      { dx: 0, dy: 31, label: 'STAY', kind: 'stay', idx: 3, action: () => this.finishUnitTurn() },
-    ];
+    type Square = { label: string; kind: MenuIconKind; action: () => void; tooDear?: boolean } | null;
+    const squares: Square[] =
+      this.spellIdx === null
+        ? [
+            { label: 'ATTACK', kind: 'attack', action: () => this.enterAttackMode() },
+            { label: 'MAGIC', kind: 'magic', action: () => this.openMagic() },
+            { label: 'ITEM', kind: 'item', action: () => this.execHerb() },
+            { label: 'STAY', kind: 'stay', action: () => this.finishUnitTurn() },
+          ]
+        : this.spellSquares().map((s, i) => {
+            if (!s) return null;
+            const action = () => this.chooseSpell(i);
+            if (s === 'more') return { label: 'MORE', kind: 'more', action };
+            return { label: `${s.name.toUpperCase()}  ${s.mpCost} MP`, kind: spellIcon(s), action, tooDear: active.mp < s.mpCost };
+          });
+    const places = [[0, -31], [-31, 0], [31, 0], [0, 31]];
 
-    for (const s of slots) {
-      const sel = this.menuIdx === s.idx;
+    squares.forEach((s, idx) => {
+      const [dx, dy] = places[idx];
+      const sel = idx === (this.spellIdx ?? this.menuIdx);
       const box = this.add.graphics();
       box.fillStyle(0x070e26, 1);
-      box.fillRect(s.dx - 15, s.dy - 15, 30, 30);
-      box.fillStyle(sel ? 0xffe875 : 0xc8daf7, 1);
-      box.fillRect(s.dx - 14, s.dy - 14, 28, 28);
+      box.fillRect(dx - 15, dy - 15, 30, 30);
+      box.fillStyle(sel ? 0xffe875 : s ? 0xc8daf7 : 0x55648c, 1);
+      box.fillRect(dx - 14, dy - 14, 28, 28);
       box.fillStyle(sel ? 0x264b9e : 0x15295e, 1);
-      box.fillRect(s.dx - 12, s.dy - 12, 24, 24);
+      box.fillRect(dx - 12, dy - 12, 24, 24);
 
-      const icon = this.add.graphics().setPosition(s.dx, s.dy);
-      drawMenuIcon(icon, s.kind, sel ? this.menuFrame : 0);
-      this.menuIcons.push({ gfx: icon, kind: s.kind, idx: s.idx });
-
-      const zone = this.add.zone(s.dx, s.dy, 30, 30).setInteractive({ useHandCursor: true });
-      zone.on('pointerover', () => this.selectMenu(s.idx));
+      const zone = this.add.zone(dx, dy, 30, 30).setInteractive({ useHandCursor: Boolean(s) });
+      zone.on('pointerover', () => this.selectMenu(idx));
       zone.on('pointerdown', (_p: unknown, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => {
         // Keep this click from also landing on the map tile underneath the menu.
         ev.stopPropagation();
-        s.action();
+        s?.action();
       });
+      this.menuContainer.add([box, zone]);
+      if (!s) return;
 
-      this.menuContainer.add([box, icon, zone]);
+      const icon = this.add.graphics().setPosition(dx, dy).setAlpha(s.tooDear ? 0.4 : 1);
+      drawMenuIcon(icon, s.kind, sel ? this.menuFrame : 0);
+      this.menuIcons.push({ gfx: icon, kind: s.kind, idx });
+      this.menuContainer.add(icon);
       if (sel) {
         const txt = this.add
           .text(0, 54, s.label, {
             fontFamily: 'monospace',
             fontSize: '9px',
             fontStyle: 'bold',
-            color: '#ffe875',
+            color: s.tooDear ? '#ff99a2' : '#ffe875',
             backgroundColor: '#070e26',
             padding: { x: 4, y: 1 },
           })
           .setOrigin(0.5);
+        // Long names stay on the screen at the edges of the map.
+        const half = txt.width / 2 + 2;
+        txt.x = Math.max(half - cx, Math.min(480 - half - cx, 0));
         this.menuContainer.add(txt);
       }
-    }
+    });
     this.placeCursor();
   }
 
@@ -1059,10 +1044,8 @@ export class BattleScene extends Phaser.Scene {
   /** The square sits on whatever is being chosen: a menu picture while the menu is open, otherwise a square on the map. */
   private placeCursor() {
     if (this.phase === 'menu') {
-      const icon = this.menuIcons.find((i) => i.idx === this.menuIdx);
-      // The spell list marks its own line.
-      if (this.spellIdx !== null || !icon) this.cursorContainer.setPosition(-100, -100);
-      else this.cursorContainer.setPosition(this.menuContainer.x + icon.gfx.x - 16, this.menuContainer.y + icon.gfx.y - 16).setDepth(25);
+      const icon = this.menuIcons.find((i) => i.idx === (this.spellIdx ?? this.menuIdx));
+      if (icon) this.cursorContainer.setPosition(this.menuContainer.x + icon.gfx.x - 16, this.menuContainer.y + icon.gfx.y - 16).setDepth(25);
       return;
     }
     this.cursorContainer.setPosition(this.hoverCoord.col * 32, this.hoverCoord.row * 32).setDepth(15);
@@ -1119,14 +1102,8 @@ export class BattleScene extends Phaser.Scene {
     const { engine } = this.cfg;
     for (const u of engine.units) {
       let c = this.unitContainers.get(u.id);
-      if (!u.alive) {
-        if (c) {
-          c.destroy();
-          this.unitContainers.delete(u.id);
-          this.figures.delete(u.id);
-        }
-        continue;
-      }
+      // The defeated stay where they are until playDefeats sends them off.
+      if (!u.alive) continue;
       if (!c) {
         c = this.createUnitSprite(u);
         this.unitContainers.set(u.id, c);
@@ -1135,6 +1112,28 @@ export class BattleScene extends Phaser.Scene {
         this.redrawUnitBar(c, u);
       }
     }
+  }
+
+  /** Everyone who has just been defeated spins and bursts together before the battle goes on. */
+  private playDefeats(done: () => void) {
+    const gone = this.cfg.engine.units.flatMap((u) => {
+      const container = this.unitContainers.get(u.id);
+      return !u.alive && container ? [{ id: u.id, container, figure: this.figures.get(u.id) }] : [];
+    });
+    if (gone.length === 0) {
+      done();
+      return;
+    }
+    for (const { id } of gone) {
+      this.unitContainers.delete(id);
+      this.figures.delete(id);
+    }
+    // Keeps the yellow square out of the way.
+    this.seeking = true;
+    this.cursorContainer.setVisible(false);
+    spinAndBurst(this, gone, () => {
+      if (!this.isDestroyed) done();
+    });
   }
 
   private createUnitSprite(u: BattleUnitState): Phaser.GameObjects.Container {

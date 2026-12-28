@@ -69,6 +69,8 @@ export type SfxKind =
   | 'miss'
   | 'guard'
   | 'ko'
+  | 'spin'
+  | 'burst'
   | 'cast'
   | 'ice'
   | 'fire'
@@ -348,6 +350,16 @@ export class GameAudioManager {
         break;
       case 'ko':
         notes([392, 311, 247, 165], 0.09, 0.16, 'square', 0.05);
+        break;
+      case 'spin':
+        // One whirl, played once per turn, so it quickens along with the spinning.
+        notes([622, 784, 988, 784], 0.035, 0.05, 'square', 0.04);
+        noise(0, 0.14, 900, 2600, 0.06);
+        break;
+      case 'burst':
+        noise(0, 0.09, 4200, 1200, 0.24);
+        noise(0.03, 0.5, 900, 70, 0.32);
+        schedule(74, 0, 0.4, 'triangle', 0.16);
         break;
       case 'cast':
         notes([330, 440, 554, 659, 880], 0.08, 0.14, 'triangle', 0.05);
