@@ -19,6 +19,7 @@ export type GameEvents = {
     | { type: 'mode_attack' }
     | { type: 'mode_skill'; skillId: string }
     | { type: 'use_herb' }
+    | { type: 'use_item'; itemId: string }
     | { type: 'stay' }
     | { type: 'undo_move' }
     | { type: 'reset'; permadeath: boolean }

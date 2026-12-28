@@ -31,7 +31,7 @@ export function ShopForgeView({
     if (att) parts.push(`+${att} ATT`);
     if (def) parts.push(`+${def} DEF`);
     if (mp) parts.push(`+${mp} MP`);
-    if (healHp) parts.push(`+${healHp} HP`);
+    if (healHp) parts.push(`Heals ${healHp}`);
     return parts.join(' · ') || 'Consumable';
   };
 

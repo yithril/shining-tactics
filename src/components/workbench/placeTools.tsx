@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { guessEdge } from '../../engine/edges';
 import { EMPTY, setOf } from '../../engine/layers';
 import { mainTile } from '../../engine/resize';
@@ -22,7 +23,8 @@ export function Over({ title, back, onClose, children }: { title: string; back: 
     const before = document.activeElement as HTMLElement | null;
     box.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      // Only the one on top closes.
+      if (e.key !== 'Escape' || e.defaultPrevented || [...document.querySelectorAll('.over')].pop() !== box.current) return;
       // Leaving a text box stores what was typed in it.
       (document.activeElement as HTMLElement | null)?.blur();
       close.current();
@@ -30,11 +32,12 @@ export function Over({ title, back, onClose, children }: { title: string; back: 
     window.addEventListener('keydown', onKey);
     return () => { window.removeEventListener('keydown', onKey); before?.focus?.(); };
   }, []);
-  return (
+  return createPortal(
     <div className="over" role="dialog" aria-modal="true" aria-label={title} ref={box} tabIndex={-1}>
       <div className="over-bar"><button className="wb-btn wb-btn-primary" onClick={onClose}>‹ Back to {back}</button></div>
       <div className="over-body">{children}</div>
-    </div>
+    </div>,
+    document.querySelector('.wb-app') ?? document.body,
   );
 }
 

@@ -163,6 +163,10 @@ export class BattleEngine {
   /** Gold found on fallen enemies so far. */
   goldFound = 0;
   private readonly items: readonly ItemDef[];
+  /** What the Force carries that can be used up, one entry each. */
+  bag: string[] = [];
+  /** What was used in this battle, so it can leave the bag for good. */
+  usedUp: string[] = [];
 
   constructor(
     map: BattleMap,
@@ -842,6 +846,42 @@ export class BattleEngine {
       element: 'holy',
       caster: toCutsceneUnit(u),
       targets: [this.castTarget(u, before, `+${u.hp - before}`, `${u.name} recovers ${u.hp - before} health.`)],
+      message,
+      after: [],
+    };
+  }
+
+  /** Different things in the bag, with how many there are of each. */
+  bagChoices(): Array<{ item: ItemDef; count: number }> {
+    return [...new Set(this.bag)].flatMap((id) => {
+      const item = this.items.find((i) => i.id === id);
+      return item?.kind === 'consumable' ? [{ item, count: this.bag.filter((x) => x === id).length }] : [];
+    });
+  }
+
+  /** Uses something from the bag on whoever is acting. Returns nothing, and spends nothing, if it would not help. */
+  performItem(itemId: string): CastCutscene | null {
+    const u = this.getActiveUnit();
+    const at = this.bag.indexOf(itemId);
+    const item = this.items.find((i) => i.id === itemId);
+    if (at < 0 || !item) return null;
+    const before = u.hp;
+    const hp = Math.min(u.stats.hp - u.hp, item.statBonus.healHp ?? 0);
+    const mp = Math.min(u.stats.mp - u.mp, item.statBonus.mp ?? 0);
+    if (hp <= 0 && mp <= 0) return null;
+    this.bag.splice(at, 1);
+    this.usedUp.push(itemId);
+    u.hp += Math.max(0, hp);
+    u.mp += Math.max(0, mp);
+    const gains = [hp > 0 ? `${hp} health` : '', mp > 0 ? `${mp} magic` : ''].filter(Boolean).join(' and ');
+    const message = `${u.name} uses ${item.name}.`;
+    this.pushLog(`${u.name} uses ${item.name} (+${gains}).`);
+    return {
+      kind: 'item',
+      actionName: item.name,
+      element: 'holy',
+      caster: toCutsceneUnit(u),
+      targets: [this.castTarget(u, before, hp > 0 ? `+${hp}` : `+${mp} MP`, `${u.name} recovers ${gains}.`)],
       message,
       after: [],
     };

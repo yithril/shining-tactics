@@ -415,6 +415,27 @@ describe('every kind of link', () => {
   });
 });
 
+describe('things from the bag', () => {
+  it('heal in battle, are gone afterwards, and are kept when they would not help', () => {
+    const own = structuredClone(data);
+    own.items.push({ id: 'elixir', name: 'Elixir', kind: 'consumable', buyPrice: 1, sellPrice: 0, statBonus: { healHp: 7, mp: 2 } });
+    const g = new GameSession(own, { testing: true });
+    g.economy = { ...g.economy, inventory: [...g.economy.inventory, { instanceId: 'a', itemId: 'elixir', name: 'Elixir', tier: 0, bonusAtt: 0, bonusDef: 0, bonusMp: 2 }] };
+    g.goTo('ch1_frozen_bridge');
+    const hero = g.battle!.units.find((u) => u.faction === 'player')!;
+    g.battle!.activeUnitId = hero.id;
+    expect(g.battle!.performItem('elixir')).toBeNull();
+    hero.hp = 3;
+    expect(g.battle!.performItem('elixir')).toMatchObject({ actionName: 'Elixir' });
+    expect(hero.hp).toBe(10);
+    expect(g.battle!.performItem('elixir')).toBeNull();
+    g.battle!.outcome = 'victory';
+    g.battleOver();
+    expect(g.economy.inventory.some((i) => i.itemId === 'elixir')).toBe(false);
+    expect(g.economy.inventory.some((i) => i.itemId === 'healing_herb')).toBe(true);
+  });
+});
+
 describe('winning a battle', () => {
   const sent = () => {
     const own = structuredClone(data);

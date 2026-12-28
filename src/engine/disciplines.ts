@@ -21,14 +21,21 @@ export function resolveClassTitle(
 
   if (exactMatch) return exactMatch.title;
 
+  // Between single classes, the one they started with counts.
   const partialMatch = [...comboTitles]
-    .sort((a, b) => b.disciplines.length - a.disciplines.length)
+    .sort((a, b) => b.disciplines.length - a.disciplines.length || activeDisciplines.indexOf(a.disciplines[0]) - activeDisciplines.indexOf(b.disciplines[0]))
     .find((combo) => combo.disciplines.every((id) => activeSet.has(id)));
 
   if (partialMatch) return partialMatch.title;
 
   const first = activeDisciplines[0] ?? 'Adventurer';
   return first.charAt(0).toUpperCase() + first.slice(1);
+}
+
+/** The titles plus each class's own name, so a class without a special title is called what you named it. */
+export function withPlainNames(titles: readonly ComboTitle[], disciplines: readonly Discipline[]): ComboTitle[] {
+  const plain = disciplines.filter((d) => !titles.some((t) => t.disciplines.length === 1 && t.disciplines[0] === d.id));
+  return [...titles, ...plain.map((d) => ({ disciplines: [d.id], title: d.name }))];
 }
 
 /**

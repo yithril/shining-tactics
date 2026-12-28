@@ -1,3 +1,4 @@
+import { withPlainNames } from './disciplines';
 import type { BattleMap, ItemDef, SceneStep, StoryLink, TownMapDef } from '../schemas/gameSchemas';
 import type { GameData } from '../data';
 import { sendsAway } from './storyCheck';
@@ -88,7 +89,7 @@ export class GameSession {
   private waiting: (() => void) | null = null;
 
   constructor(data: GameData, opts: GameSessionOptions = {}) {
-    this.data = { ...data, townMaps: data.townMaps.map((m) => ({ ...m, things: m.things.map((t) => dressed(t, data.characters)) })) };
+    this.data = { ...data, comboTitles: withPlainNames(data.comboTitles, data.disciplines), townMaps: data.townMaps.map((m) => ({ ...m, things: m.things.map((t) => dressed(t, data.characters)) })) };
     this.testing = opts.testing ?? false;
     this.onChange = opts.onChange ?? (() => undefined);
     const campaign = this.testing ? data.campaign : filterCampaignForRelease(data.campaign, data.campaign.releaseScope);
@@ -199,6 +200,7 @@ export class GameSession {
         this.data.aiProfiles,
         this.data.items,
       );
+      this.battle.bag = this.economy.inventory.map((i) => i.itemId).filter((id) => this.data.items.find((i) => i.id === id)?.kind === 'consumable');
       this.battlesFought += 1;
       this.view = 'battle';
     } else if (town?.kind === 'hq') {
@@ -667,7 +669,12 @@ export class GameSession {
       progress[u.characterId] = { level: u.level, exp: u.exp, gains: addGains(gains, u.gains) };
     }
     this.roster = { ...this.roster, progress };
-    this.economy = { ...this.economy, gold: this.economy.gold + engine.goldFound };
+    const inventory = [...this.economy.inventory];
+    for (const id of engine.usedUp) {
+      const at = inventory.findIndex((i) => i.itemId === id);
+      if (at >= 0) inventory.splice(at, 1);
+    }
+    this.economy = { ...this.economy, gold: this.economy.gold + engine.goldFound, inventory };
   }
 
   battleOver() {

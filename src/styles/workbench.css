@@ -292,3 +292,12 @@
 .tile-preview img, .tile-nine { display: block; width: 192px; height: 192px; margin-bottom: 4px; }
 .tile-nine { display: grid; grid-template-columns: repeat(3, 1fr); }
 .tile-nine i { background-size: 100% 100%; }
+
+/* Classes and items */
+.grades { display: grid; grid-template-columns: 1fr 64px 64px; gap: 8px 10px; align-items: center; }
+.grade { grid-column: 1 / -1; display: grid; grid-template-columns: 84px 1fr 64px 64px; gap: 10px; align-items: center; }
+.held-by { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+.held-by strong { flex: 1; }
+.held-by b[data-up='true'] { color: #7ee08c; }
+.held-by b[data-down='true'] { color: #ff9d8a; }
+@media (max-width: 640px) { .grade { grid-template-columns: 1fr 40px 40px; } .grade .switch { grid-column: 1 / -1; grid-row: 2; } .grades { grid-template-columns: 1fr 40px 40px; } }

@@ -8,7 +8,7 @@ import { BattleEngine } from './battleEngine';
 import { battleTurnMachine } from './battleMachine';
 import { resolveBasicAttack, rollLevelUpStats } from './combat';
 import { selectBattleTrack } from './audio';
-import { getUnlockedSkillIds, resolveClassTitle } from './disciplines';
+import { getUnlockedSkillIds, resolveClassTitle, withPlainNames } from './disciplines';
 import { makeUniqueId, slugifyGameId, validateProjectIds } from './idRegistry';
 import { useWorkbenchStore } from '../store/workbenchStore';
 import {
@@ -57,6 +57,8 @@ describe('Pure Engine Functions', () => {
     expect(resolveClassTitle(['centaur', 'mage'], data.comboTitles)).toBe('Spellrider');
     expect(resolveClassTitle(['healer', 'mage'], data.comboTitles)).toBe('Oracle');
     expect(resolveClassTitle(['healer'], data.comboTitles)).toBe('Cleric');
+    const own = withPlainNames(data.comboTitles, [...data.disciplines, { ...data.disciplines[0], id: 'new_class', name: 'Sea Witch' }]);
+    expect([resolveClassTitle(['new_class'], own), resolveClassTitle(['new_class', 'healer'], own), resolveClassTitle(['healer'], own)]).toEqual(['Sea Witch', 'Sea Witch', 'Cleric']);
   });
 
   it('collects unlocked skills across disciplines using one shared character level', () => {

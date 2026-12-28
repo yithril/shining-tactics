@@ -137,5 +137,5 @@ Until a picture is made, the game uses simple stand-in drawings in the same pose
 - [ ] Stamps: save a house and place it whole
 - [ ] Copy a villager, or start from a ready-made one
 - [ ] Battle difficulty check at a chosen hero level
-- [ ] Classes and items as easy to make as in RPG Maker
+- [x] Classes and items as easy to make as in RPG Maker
 - [ ] Cut the green out from behind the portraits

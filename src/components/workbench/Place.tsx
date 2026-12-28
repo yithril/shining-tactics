@@ -362,7 +362,7 @@ function Place({ id }: { id: string }) {
           {onTop.kind === 'newTile' && ground && <NewTile ground={ground} set={tileSet} onDone={(code) => { set({ layer: 'tiles', brush: code, tool: tool === 'box' ? tool : 'pencil' }); setOnTop(null); }} />}
           {onTop.kind === 'tile' && <div className="narrow"><Tiles id={onTop.id} alone /></div>}
           {onTop.kind === 'cast' && <div className="narrow"><CharacterPage id={onTop.id} onGone={() => setOnTop(null)} /></div>}
-          {onTop.kind === 'item' && <div className="narrow"><Items id={onTop.id} alone /></div>}
+          {onTop.kind === 'item' && <div className="narrow"><Items id={onTop.id} alone done={{ label: !thing ? 'Done' : thing.kind === 'chest' ? 'Put it in the chest' : `Sell it at ${thing.name}'s shop`, run: () => setOnTop(null) }} /></div>}
           {onTop.kind === 'villager' && town?.things.some((t) => t.id === onTop.id) && <div className="narrow"><VillagerPictures mapId={id} thing={town.things.find((t) => t.id === onTop.id)!} onChange={(p) => changeThing(onTop.id, p)} /></div>}
         </Over>
       )}

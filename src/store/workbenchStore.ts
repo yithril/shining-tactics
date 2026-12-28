@@ -3,6 +3,7 @@ import { EMPTY, layDown, rowsOf, setOf, standUp, topsOf } from '../engine/layers
 import { create } from 'zustand';
 import { temporal } from 'zundo';
 import { loadValidatedGameData } from '../data';
+import { itemAs } from '../engine/makers';
 import { makeUniqueId } from '../engine/idRegistry';
 import type {
   AIProfileDef,
@@ -457,10 +458,7 @@ export const useWorkbenchStore = create<WorkbenchStore>()(
         const newItem: ItemDef = {
           id,
           name,
-          kind: 'weapon',
-          buyPrice: 100,
-          sellPrice: 50,
-          statBonus: { att: 2 },
+          ...itemAs('Sword', 'Starter'),
         };
         set({ items: [...s.items, newItem] });
         return id;

@@ -45,6 +45,8 @@ interface ActiveBattleMove {
 
 type Direction = 'left' | 'right' | 'up' | 'down';
 
+interface MenuChoice { label: string; kind: MenuIconKind; action: () => void; tooDear?: boolean }
+
 export class BattleScene extends Phaser.Scene {
   private static readonly DIR_INITIAL_DELAY_SEC = 0.24;
   private static readonly DIR_REPEAT_SEC = 0.13;
@@ -68,6 +70,8 @@ export class BattleScene extends Phaser.Scene {
   private menuFrame = 0;
   /** Which square is picked while the spells are showing, or null when the main menu is. */
   private spellIdx: number | null = null;
+  /** The small menu shows things to use instead of spells. */
+  private showsItems = false;
   /** Only used by someone who knows more spells than there are squares. */
   private spellPage = 0;
   private hoverCoord: GridCoord = { col: 4, row: 3 };
@@ -211,7 +215,7 @@ export class BattleScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown', onKeyDown);
 
     // React UI command bridge
-    const onUiCmd = (cmd: { type: string; skillId?: string; permadeath?: boolean }) => {
+    const onUiCmd = (cmd: { type: string; skillId?: string; itemId?: string; permadeath?: boolean }) => {
       if (this.isDestroyed) return;
       if (cmd.type === 'reset') {
         this.scene.restart();
@@ -228,7 +232,8 @@ export class BattleScene extends Phaser.Scene {
 
       if (cmd.type === 'mode_attack') this.enterAttackMode();
       else if (cmd.type === 'mode_skill' && cmd.skillId) this.enterSkillMode(cmd.skillId);
-      else if (cmd.type === 'use_herb') this.execHerb();
+      else if (cmd.type === 'use_herb') this.useSomething(() => engine.performHerb());
+      else if (cmd.type === 'use_item' && cmd.itemId) this.useSomething(() => engine.performItem(cmd.itemId!));
       else if (cmd.type === 'stay') this.finishUnitTurn();
       else if (cmd.type === 'undo_move') this.handleCancel();
     };
@@ -515,7 +520,7 @@ export class BattleScene extends Phaser.Scene {
       if (this.spellIdx !== null) this.chooseSpell(this.spellIdx);
       else if (this.menuIdx === 0) this.enterAttackMode();
       else if (this.menuIdx === 1) this.openMagic();
-      else if (this.menuIdx === 2) this.execHerb();
+      else if (this.menuIdx === 2) this.openItems();
       else this.finishUnitTurn();
       return;
     }
@@ -796,15 +801,16 @@ export class BattleScene extends Phaser.Scene {
     this.lockOn(lock);
   }
 
-  private execHerb() {
+  /** Uses a herb or something from the bag, if it would help. */
+  private useSomething(use: () => BattleCutscenePayload | null) {
     const { engine, bus } = this.cfg;
     if (!engine.canStopActiveUnitHere()) {
       this.showRefusal('OCCUPIED');
       return;
     }
-    const cutscene = engine.performHerb();
+    const cutscene = use();
     if (!cutscene) {
-      this.showRefusal(engine.getActiveUnit().herbsLeft <= 0 ? 'NO HERBS' : 'HP IS FULL');
+      this.showRefusal('NO NEED');
       return;
     }
     this.phase = 'busy';
@@ -902,9 +908,23 @@ export class BattleScene extends Phaser.Scene {
     });
   }
 
-  private openMagic() {
-    const spells = this.spellChoices();
-    if (spells.length === 0) this.showRefusal('NO SPELLS');
+  /** What the small menu shows: spells, or what can be used up. */
+  private choices(): MenuChoice[] {
+    const { engine } = this.cfg;
+    const active = engine.getActiveUnit();
+    if (!this.showsItems) return this.spellChoices().map((s) => ({ label: `${s.name.toUpperCase()}  ${s.mpCost} MP`, kind: spellIcon(s), tooDear: active.mp < s.mpCost, action: () => this.enterSkillMode(s.id) }));
+    return [
+      ...(active.herbsLeft > 0 ? [{ label: `HERB  ${active.herbsLeft}`, kind: 'heal' as const, action: () => this.useSomething(() => engine.performHerb()) }] : []),
+      ...engine.bagChoices().map(({ item, count }) => ({ label: `${item.name.toUpperCase()}  ${count}`, kind: 'item' as const, action: () => this.useSomething(() => engine.performItem(item.id)) })),
+    ];
+  }
+
+  private openMagic() { this.openChoices(false); }
+  private openItems() { this.openChoices(true); }
+
+  private openChoices(items: boolean) {
+    this.showsItems = items;
+    if (this.choices().length === 0) this.showRefusal(items ? 'NO ITEMS' : 'NO SPELLS');
     else {
       audioManager.playSfx('ui_confirm');
       this.spellIdx = 0;
@@ -915,21 +935,21 @@ export class BattleScene extends Phaser.Scene {
 
   /** What is in each of the four squares: top, left, right, bottom. */
   private spellSquares() {
-    const spells = this.spellChoices();
-    if (spells.length <= 4) return [0, 1, 2, 3].map((i) => spells[i] ?? null);
+    const all = this.choices();
+    if (all.length <= 4) return [0, 1, 2, 3].map((i) => all[i] ?? null);
     const from = this.spellPage * 3;
-    return [spells[from] ?? null, spells[from + 1] ?? null, spells[from + 2] ?? null, 'more' as const];
+    return [all[from] ?? null, all[from + 1] ?? null, all[from + 2] ?? null, 'more' as const];
   }
 
   private chooseSpell(idx: number) {
     const picked = this.spellSquares()[idx];
     if (!picked) return;
     if (picked !== 'more') {
-      this.enterSkillMode(picked.id);
+      picked.action();
       return;
     }
     audioManager.playSfx('ui_confirm');
-    this.spellPage = (this.spellPage + 1) % Math.ceil(this.spellChoices().length / 3);
+    this.spellPage = (this.spellPage + 1) % Math.ceil(this.choices().length / 3);
     this.spellIdx = 0;
     this.drawCrossMenu();
   }
@@ -951,14 +971,14 @@ export class BattleScene extends Phaser.Scene {
         ? [
             { label: 'ATTACK', kind: 'attack', action: () => this.enterAttackMode() },
             { label: 'MAGIC', kind: 'magic', action: () => this.openMagic() },
-            { label: 'ITEM', kind: 'item', action: () => this.execHerb() },
+            { label: 'ITEM', kind: 'item', action: () => this.openItems() },
             { label: 'STAY', kind: 'stay', action: () => this.finishUnitTurn() },
           ]
         : this.spellSquares().map((s, i) => {
             if (!s) return null;
             const action = () => this.chooseSpell(i);
             if (s === 'more') return { label: 'MORE', kind: 'more', action };
-            return { label: `${s.name.toUpperCase()}  ${s.mpCost} MP`, kind: spellIcon(s), action, tooDear: active.mp < s.mpCost };
+            return { ...s, action };
           });
     const places = [[0, -31], [-31, 0], [31, 0], [0, 31]];
 

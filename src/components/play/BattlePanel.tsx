@@ -43,6 +43,7 @@ export function BattlePanel({ engine, bus, skills, selectedId, onSelect }: {
           <button className="wb-btn wb-btn-primary" onClick={() => bus.emit('ui:command', { type: 'mode_attack' })}>Attack</button>
           <button className="wb-btn" onClick={() => bus.emit('ui:command', { type: 'stay' })}>Stay</button>
           <button className="wb-btn" disabled={active.herbsLeft <= 0} onClick={() => bus.emit('ui:command', { type: 'use_herb' })}>Herb ({active.herbsLeft})</button>
+          {engine.bagChoices().map(({ item, count }) => <button key={item.id} className="wb-btn" onClick={() => bus.emit('ui:command', { type: 'use_item', itemId: item.id })}>{item.name} ({count})</button>)}
           <button className="wb-btn" disabled={!engine.hasMovedThisTurn} onClick={() => bus.emit('ui:command', { type: 'undo_move' })}>Undo move</button>
           {active.skills.map((id) => {
             const sk = skills.find((s) => s.id === id);

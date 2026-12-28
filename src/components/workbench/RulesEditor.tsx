@@ -8,13 +8,26 @@ import { lookOf, weaponOf } from '../../engine/looks';
 import { BattlePicture } from '../Figure';
 import { makePictures, palettePng } from './artTools';
 import { PictureMaker } from './PictureMaker';
-import { MOVEMENT, STAT_NAMES } from './CastPage';
+import { canWear } from '../../engine/force';
+import { gradeOf, gradesFor, growthFor, ifHeld, itemAs, ITEM_STARTS, startOf, statAt, STATS, tierOf, TIERS, type ItemStart, type Stat, type Tier } from '../../engine/makers';
+import { Face, MOVEMENT, STAT_NAMES } from './CastPage';
 import { useTilePictures } from './MapGrid';
 import { go } from './routes';
 import { DeleteButton, EntityList, Heading, NumberField, Pick, PicturePick, TextField, Tip, toOptions } from './ui';
 
 /** Opened from a map to change one thing: no list, just that thing. */
-interface FormProps { id?: string | null; alone?: boolean }
+interface FormProps {
+  id?: string | null;
+  alone?: boolean;
+  /** Finishes, and goes back to where it was needed. */
+  done?: { label: string; run: () => void };
+}
+const Done = ({ done }: { done?: FormProps['done'] }) => (done ? <div><button className="wb-btn wb-btn-primary huge" onClick={done.run}>{done.label}</button></div> : null);
+
+/** A row of words where one is chosen. */
+function Words<T extends string>({ label, of, now, onPick }: { label: string; of: readonly T[]; now: T; onPick: (v: T) => void }) {
+  return <div className="switch" role="group" aria-label={label}>{of.map((x) => <button key={x} aria-pressed={x === now} onClick={() => x !== now && onPick(x)}>{x}</button>)}</div>;
+}
 
 export function Pace() {
   const { settings, setSettings } = useWorkbenchStore();
@@ -185,13 +198,18 @@ export function Spells({ id, alone }: FormProps) {
   );
 }
 
-export function Classes({ id, alone }: FormProps) {
+export function Classes({ id, alone, done }: FormProps) {
   const s = useWorkbenchStore();
   const [d, select] = useSelected(s.disciplines, id);
   const [mix, setMix] = useState<string[]>([]);
+  const [spell, setSpell] = useState<string | null>(null);
   const name = (id: string) => s.disciplines.find((x) => x.id === id)?.name ?? id;
   const titles = s.comboTitles.filter((c) => c.disciplines.includes(d.id));
   const missing = s.skills.filter((k) => !d.unlocks.some((u) => u.skillId === k.id));
+  const heroes = s.characters.filter((c) => c.faction === 'player');
+  const example = heroes.find((c) => c.disciplines[0] === d.id) ?? heroes.find((c) => c.isLeader) ?? s.characters[0];
+  const grow = (k: Stat, range: [number, number]) => s.updateDiscipline(d.id, { growthRanges: { ...d.growthRanges, [k]: range } });
+  const learned = d.unlocks.find((u) => u.skillId === spell);
   return (
     <div className={alone ? undefined : 'list-side'}>
       {!alone && <EntityList
@@ -203,48 +221,61 @@ export function Classes({ id, alone }: FormProps) {
         onCopy={() => select(s.copyEntity('disciplines', d.id))}
       />}
       <section className="stack" key={d.id}>
-        <TextField label="Name" needed value={d.name} onCommit={(v) => s.updateDiscipline(d.id, { name: v })} />
-        <Heading>Learns</Heading>
-        <div className="steps">
-          {d.unlocks.map((u) => (
-            <div key={u.skillId} className="wb-subcard fields three">
-              <span>{s.skills.find((k) => k.id === u.skillId)?.name}</span>
-              <NumberField label="At level" min={1} max={99} value={u.level} onCommit={(level) => s.updateDiscipline(d.id, { unlocks: d.unlocks.map((x) => (x.skillId === u.skillId ? { ...x, level } : x)).sort((a, b) => a.level - b.level) })} />
-              <button className="wb-btn wb-btn-danger" onClick={() => s.removeDisciplineUnlock(d.id, u.skillId)}>Remove</button>
-            </div>
-          ))}
-          {missing.length > 0 && (
-            <select className="wb-select" aria-label="Add a spell" value="" onChange={(e) => s.addDisciplineUnlock(d.id, 1, e.target.value)}>
-              <option value="">Add a spell…</option>
-              {missing.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
-            </select>
-          )}
-        </div>
-        <Heading tip="Each level adds a number somewhere between these two.">Grows each level</Heading>
-        <div className="steps">
-          {(['hp', 'mp', 'att', 'def', 'agi'] as const).map((k) => (
-            <div key={k} className="fields three growth">
-              <span>{STAT_NAMES[k]}</span>
-              <NumberField label="From" max={20} value={d.growthRanges[k][0]} onCommit={(v) => s.updateDiscipline(d.id, { growthRanges: { ...d.growthRanges, [k]: [v, Math.max(v, d.growthRanges[k][1])] } })} />
-              <NumberField label="To" max={20} value={d.growthRanges[k][1]} onCommit={(v) => s.updateDiscipline(d.id, { growthRanges: { ...d.growthRanges, [k]: [Math.min(v, d.growthRanges[k][0]), v] } })} />
+        <TextField title label="Name of the class" value={d.name} onCommit={(v) => s.updateDiscipline(d.id, { name: v })} />
+        <div className="grades">
+          <Heading tip={`What each number has usually become by then, for someone who starts like ${example.name}.`}>As they level up</Heading><small>Level 10</small><small>Level 20</small>
+          {STATS.map((k) => (
+            <div key={k} className="grade">
+              <strong>{STAT_NAMES[k]}</strong>
+              <Words label={STAT_NAMES[k]} of={gradesFor(k)} now={gradeOf(k, d.growthRanges[k])} onPick={(g) => grow(k, growthFor(k, g))} />
+              {[10, 20].map((lv) => <span key={lv}>{statAt(example.stats[k], example.level, lv, d.growthRanges[k])}</span>)}
             </div>
           ))}
         </div>
-        <Heading tip="A hero with several classes gets one name for the mix, such as Holy Paladin.">Names for mixes</Heading>
-        <div className="steps">
-          {titles.map((c) => {
-            const key = [...c.disciplines].sort().join('+');
-            return <TextField key={key} label={c.disciplines.map(name).join(' + ')} value={c.title} onCommit={(v) => v.trim() && s.upsertComboTitle(c.disciplines, v.trim())} />;
-          })}
-          <div className="row">
-            {s.disciplines.filter((x) => x.id !== d.id).map((x) => (
-              <button key={x.id} className={`wb-btn ${mix.includes(x.id) ? 'wb-btn-gold' : ''}`} aria-pressed={mix.includes(x.id)} onClick={() => setMix(mix.includes(x.id) ? mix.filter((m) => m !== x.id) : [...mix, x.id].slice(-2))}>{x.name}</button>
-            ))}
-            <button className="wb-btn" onClick={() => { const all = [d.id, ...mix]; if (!s.comboTitles.some((c) => [...c.disciplines].sort().join() === [...all].sort().join())) s.upsertComboTitle(all, all.map(name).join(' ')); setMix([]); }}>Add name</button>
-            <Tip>Choose up to two classes to mix with {d.name}, then press Add name.</Tip>
+        <Heading tip="Press one to change its level or take it out.">Learns</Heading>
+        <div className="row">
+          {d.unlocks.map((u) => <button key={u.skillId} className="wb-btn" aria-pressed={spell === u.skillId} onClick={() => setSpell(spell === u.skillId ? null : u.skillId)}>{s.skills.find((k) => k.id === u.skillId)?.name} · level {u.level}</button>)}
+          {missing.length > 0 && <button className="wb-btn" aria-pressed={spell === ''} onClick={() => setSpell(spell === '' ? null : '')}>+ Add</button>}
+        </div>
+        {spell === '' && missing.length > 0 && <Pick label="What do they learn?" value="" groups={[{ value: '', label: 'Choose a spell or move' }, ...toOptions(missing)]} onChange={(v) => { if (!v) return; s.addDisciplineUnlock(d.id, 1, v); setSpell(v); }} />}
+        {learned && (
+          <div className="card row">
+            <NumberField label="At level" min={1} max={99} value={learned.level} onCommit={(level) => s.updateDiscipline(d.id, { unlocks: d.unlocks.map((x) => (x.skillId === learned.skillId ? { ...x, level } : x)).sort((a, b) => a.level - b.level) })} />
+            <button className="wb-btn plain" onClick={() => { s.removeDisciplineUnlock(d.id, learned.skillId); setSpell(null); }}>Take it out</button>
           </div>
-        </div>
-        <DeleteButton what="class" uses={usesOf(s, 'disciplines', d.id)} onDelete={() => s.removeEntity('disciplines', d.id)} />
+        )}
+        <Done done={done} />
+        <details>
+          <summary>Exact numbers</summary>
+          <div className="steps">
+            <small>Each level adds a number somewhere between these two.</small>
+            {STATS.map((k) => (
+              <div key={k} className="fields three growth">
+                <span>{STAT_NAMES[k]}</span>
+                <NumberField label="From" max={20} value={d.growthRanges[k][0]} onCommit={(v) => grow(k, [v, Math.max(v, d.growthRanges[k][1])])} />
+                <NumberField label="To" max={20} value={d.growthRanges[k][1]} onCommit={(v) => grow(k, [Math.min(v, d.growthRanges[k][0]), v])} />
+              </div>
+            ))}
+          </div>
+        </details>
+        <details>
+          <summary>Names for mixes</summary>
+          <div className="steps">
+            <small>A hero with several classes gets one name for the mix, such as Holy Paladin.</small>
+            {titles.map((c) => {
+              const key = [...c.disciplines].sort().join('+');
+              return <TextField key={key} label={c.disciplines.map(name).join(' + ')} value={c.title} onCommit={(v) => v.trim() && s.upsertComboTitle(c.disciplines, v.trim())} />;
+            })}
+            <div className="row">
+              {s.disciplines.filter((x) => x.id !== d.id).map((x) => (
+                <button key={x.id} className={`wb-btn ${mix.includes(x.id) ? 'wb-btn-gold' : ''}`} aria-pressed={mix.includes(x.id)} onClick={() => setMix(mix.includes(x.id) ? mix.filter((m) => m !== x.id) : [...mix, x.id].slice(-2))}>{x.name}</button>
+              ))}
+              <button className="wb-btn" disabled={!mix.length} onClick={() => { const all = [d.id, ...mix]; if (!s.comboTitles.some((c) => [...c.disciplines].sort().join() === [...all].sort().join())) s.upsertComboTitle(all, all.map(name).join(' ')); setMix([]); }}>Add name</button>
+              <Tip>Choose up to two classes to mix with {d.name}, then press Add name.</Tip>
+            </div>
+          </div>
+        </details>
+        {!done && <DeleteButton what="class" uses={usesOf(s, 'disciplines', d.id)} onDelete={() => s.removeEntity('disciplines', d.id)} />}
       </section>
     </div>
   );
@@ -252,14 +283,33 @@ export function Classes({ id, alone }: FormProps) {
 
 const ITEM_KINDS: Record<ItemDef['kind'], string> = { weapon: 'Weapons', shield: 'Shields', consumable: 'Used up', story: 'Story items' };
 
-export function Items({ id, alone }: FormProps) {
+const does = (b: ItemDef['statBonus']) =>
+  ([['att', 'Attack'], ['def', 'Defense'], ['mp', 'Magic']] as const).flatMap(([k, n]) => (b[k] ? [`${n} +${b[k]}`] : [])).concat(b.healHp ? [`Heals ${b.healHp}`] : []).join(' · ') || 'Does nothing by itself';
+
+export function Items({ id, alone, done }: FormProps) {
   const s = useWorkbenchStore();
   const [i, select] = useSelected(s.items, id);
   const set = (p: Partial<ItemDef>) => s.updateItem(i.id, p);
   const worn = i.kind === 'weapon' || i.kind === 'shield';
   const uses = usesOf(s, 'items', i.id);
-  const bonus = (k: 'att' | 'def' | 'mp', v: number) => set({ statBonus: { ...i.statBonus, [k]: v || undefined } });
+  const bonus = (k: keyof ItemDef['statBonus'], v: number) => set({ statBonus: { ...i.statBonus, [k]: v || undefined } });
   const up = i.upgradeTo;
+  const [start, tier] = [startOf(i), tierOf(i)];
+  const make = (what: ItemStart, how: Tier) => {
+    const next = itemAs(what, how);
+    const stillWorn = next.kind === 'weapon' || next.kind === 'shield';
+    set({ ...next, ...(stillWorn ? {} : { usableBy: undefined, upgradeTo: undefined }), ...(next.kind === i.kind ? {} : { heldPicture: undefined, upgradeTo: undefined }) });
+  };
+  const heroes = s.characters.filter((c) => c.faction === 'player').sort((a, b) => Number(b.isLeader) - Number(a.isLeader));
+  const compare = (list: typeof heroes) => list.map((c) => {
+    const r = ifHeld(c, i, s.items);
+    return (
+      <div key={c.id} className="held-by">
+        <Face c={c} size={44} /><strong>{c.name}</strong>
+        {canWear(i, c.disciplines) ? <span>{STAT_NAMES[r.stat]} {r.now} → <b data-up={r.then > r.now} data-down={r.then < r.now}>{r.then}</b></span> : <span className="muted">Can't use it</span>}
+      </div>
+    );
+  });
   return (
     <div className={alone ? undefined : 'list-side'}>
       {!alone && <EntityList
@@ -271,56 +321,81 @@ export function Items({ id, alone }: FormProps) {
         onCopy={() => select(s.copyEntity('items', i.id))}
       />}
       <section className="stack" key={i.id}>
-        <div className="fields">
-          <TextField label="Name" needed value={i.name} onCommit={(name) => set({ name })} />
-          <Pick label="Kind" value={i.kind} groups={[{ value: 'weapon', label: 'Weapon' }, { value: 'shield', label: 'Shield' }, { value: 'consumable', label: 'Used up' }, { value: 'story', label: 'Story item' }]} onChange={(v) => set({ kind: v as ItemDef['kind'] })} />
-        </div>
-        {i.kind === 'story' && <small>Story items cannot be sold.</small>}
-        {worn && (
+        <TextField title label="Name of the item" value={i.name} onCommit={(name) => set({ name })} />
+        <div className="row" role="group" aria-label="What is it?">{ITEM_STARTS.map((x) => <button key={x} className="wb-btn" aria-pressed={x === start} onClick={() => x !== start && make(x, tier)}>{x}</button>)}</div>
+        {start === 'Story item' ? <small>For the story, like a key or a letter. It can't be sold.</small> : (
           <>
-            <div className="fields three">
-              <NumberField label="Attack" max={99} value={i.statBonus.att ?? 0} onCommit={(v) => bonus('att', v)} />
-              <NumberField label="Defense" max={99} value={i.statBonus.def ?? 0} onCommit={(v) => bonus('def', v)} />
-              <NumberField label="Magic" max={99} value={i.statBonus.mp ?? 0} onCommit={(v) => bonus('mp', v)} />
-            </div>
-            <Heading tip="Pick none to let everyone wear it.">Who can wear it</Heading>
-            <div className="row">
-              {s.disciplines.map((d) => {
-                const on = i.usableBy?.includes(d.id);
-                return <button key={d.id} className={`wb-btn ${on ? 'wb-btn-gold' : ''}`} aria-pressed={Boolean(on)} onClick={() => { const next = on ? i.usableBy!.filter((x) => x !== d.id) : [...(i.usableBy ?? []), d.id]; set({ usableBy: next.length ? next : undefined }); }}>{d.name}</button>;
-              })}
-            </div>
+            <Words label="How strong" of={TIERS} now={tier} onPick={(t) => make(start, t)} />
+            <strong>{does(i.statBonus)} · {i.buyPrice} gold</strong>
           </>
         )}
-        {worn && <details open={Boolean(i.heldPicture) || undefined}><summary>How it looks in the hand</summary><InTheHand key={i.id} item={i} set={set} /></details>}
+        {i.kind === 'consumable' && <small>Used in battle, from Item in the battle menu. One use each.</small>}
+        {worn && (
+          <>
+            <Heading>If they hold it</Heading>
+            <div>{compare(heroes.slice(0, 4))}</div>
+            {heroes.length > 4 && <details><summary>Everyone else</summary>{compare(heroes.slice(4))}</details>}
+          </>
+        )}
+        <Done done={done} />
         {i.kind !== 'story' && (
-          <div className="fields">
-            <NumberField label="Price to buy" value={i.buyPrice} onCommit={(buyPrice) => set({ buyPrice })} />
-            <NumberField label="Price when sold" value={i.sellPrice} onCommit={(sellPrice) => set({ sellPrice })} />
-          </div>
+          <details>
+            <summary>Exact numbers and prices</summary>
+            <div className="fields three">
+              {worn ? (
+                <>
+                  <NumberField label="Attack" max={99} value={i.statBonus.att ?? 0} onCommit={(v) => bonus('att', v)} />
+                  <NumberField label="Defense" max={99} value={i.statBonus.def ?? 0} onCommit={(v) => bonus('def', v)} />
+                </>
+              ) : <NumberField label="Heals" max={999} value={i.statBonus.healHp ?? 0} onCommit={(v) => bonus('healHp', v)} />}
+              <NumberField label={worn ? 'Magic' : 'Gives magic'} max={worn ? 99 : 999} value={i.statBonus.mp ?? 0} onCommit={(v) => bonus('mp', v)} />
+              <NumberField label="Price to buy" value={i.buyPrice} onCommit={(buyPrice) => set({ buyPrice })} />
+              <NumberField label="Price when sold" value={i.sellPrice} onCommit={(sellPrice) => set({ sellPrice })} />
+            </div>
+          </details>
         )}
         {worn && (
           <>
-            <label className="check">
-              <input type="checkbox" checked={Boolean(up)} onChange={(e) => set({ upgradeTo: e.target.checked ? { name: `Fine ${i.name}`, cost: 120, bonusDelta: { att: i.kind === 'weapon' ? 3 : undefined, def: i.kind === 'shield' ? 3 : undefined }, specialistId: 'garrick' } : undefined })} />
-              The smith can make it better
-            </label>
-            {up && (
-              <div className="fields three">
-                <TextField label="Becomes" value={up.name} onCommit={(name) => name.trim() && set({ upgradeTo: { ...up, name } })} />
-                <NumberField label="Costs" value={up.cost} onCommit={(cost) => set({ upgradeTo: { ...up, cost } })} />
-                <NumberField label="Extra attack" max={99} value={up.bonusDelta.att ?? 0} onCommit={(v) => set({ upgradeTo: { ...up, bonusDelta: { ...up.bonusDelta, att: v || undefined } } })} />
-                <NumberField label="Extra defense" max={99} value={up.bonusDelta.def ?? 0} onCommit={(v) => set({ upgradeTo: { ...up, bonusDelta: { ...up.bonusDelta, def: v || undefined } } })} />
+            <details>
+              <summary>Who can use it: {i.usableBy?.length ? i.usableBy.map((u) => s.disciplines.find((d) => d.id === u)?.name ?? u).join(', ') : 'everyone'}</summary>
+              <div className="row">
+                {s.disciplines.map((d) => {
+                  const on = i.usableBy?.includes(d.id);
+                  return <button key={d.id} className={`wb-btn ${on ? 'wb-btn-gold' : ''}`} aria-pressed={Boolean(on)} onClick={() => { const next = on ? i.usableBy!.filter((x) => x !== d.id) : [...(i.usableBy ?? []), d.id]; set({ usableBy: next.length ? next : undefined }); }}>{d.name}</button>;
+                })}
+                <Tip>Pick none to let everyone use it.</Tip>
               </div>
-            )}
+            </details>
+            <details><summary>How it looks in the hand</summary><InTheHand key={i.id} item={i} set={set} /></details>
+            <details>
+              <summary>The smith can make it better</summary>
+              <div className="stack">
+                <label className="check">
+                  <input type="checkbox" checked={Boolean(up)} onChange={(e) => set({ upgradeTo: e.target.checked ? { name: `Fine ${i.name}`, cost: 120, bonusDelta: { att: i.kind === 'weapon' ? 3 : undefined, def: i.kind === 'shield' ? 3 : undefined }, specialistId: 'garrick' } : undefined })} />
+                  The smith can work on this one
+                </label>
+                {up && (
+                  <div className="fields three">
+                    <TextField label="Becomes" value={up.name} onCommit={(name) => name.trim() && set({ upgradeTo: { ...up, name } })} />
+                    <NumberField label="Costs" value={up.cost} onCommit={(cost) => set({ upgradeTo: { ...up, cost } })} />
+                    <NumberField label="Extra attack" max={99} value={up.bonusDelta.att ?? 0} onCommit={(v) => set({ upgradeTo: { ...up, bonusDelta: { ...up.bonusDelta, att: v || undefined } } })} />
+                    <NumberField label="Extra defense" max={99} value={up.bonusDelta.def ?? 0} onCommit={(v) => set({ upgradeTo: { ...up, bonusDelta: { ...up.bonusDelta, def: v || undefined } } })} />
+                  </div>
+                )}
+              </div>
+            </details>
           </>
         )}
-        <Heading>Found in</Heading>
-        <div className="steps">
-                    {uses.map((u) => <div key={u} className="wb-subcard">{u}</div>)}
-          {!uses.length && <small>Nowhere yet. Give it to a shopkeeper, a chest or a hero.</small>}
-        </div>
-        <DeleteButton what="item" uses={uses} onDelete={() => s.removeEntity('items', i.id)} />
+        {!done && (
+          <details>
+            <summary>Where it is found{uses.length ? '' : ': nowhere yet'}</summary>
+            <div className="steps">
+              {uses.map((u) => <div key={u} className="wb-subcard">{u}</div>)}
+              {!uses.length && <small>Give it to a shopkeeper, a chest or a hero.</small>}
+            </div>
+          </details>
+        )}
+        {!done && <DeleteButton what="item" uses={uses} onDelete={() => s.removeEntity('items', i.id)} />}
       </section>
     </div>
   );
