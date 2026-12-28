@@ -14,6 +14,7 @@ export interface Look {
   portraitAssetId?: string;
   battleArt?: BattleArt;
   spellSpots?: CharacterDef['spellSpots'];
+  signature?: CharacterDef['signature'];
 }
 
 /** Where a spell takes shape: this caster's own way first, then the spell's usual one. */
@@ -34,6 +35,7 @@ export function lookOf(c: CharacterDef, promotion?: Promotion): Look {
     portraitAssetId: c.portraitAssetId,
     battleArt: c.battleArt,
     spellSpots: c.spellSpots,
+    signature: c.signature,
   };
   if (!promotion) return base;
   const recoloured = { ...base, palette: promotion.palette, drawnIn: c.spritePalette };
@@ -45,6 +47,8 @@ export function lookOf(c: CharacterDef, promotion?: Promotion): Look {
     assetId: promotion.assetId ?? base.assetId,
     portraitAssetId: promotion.portraitAssetId ?? base.portraitAssetId,
     battleArt: promotion.battleArt ?? base.battleArt,
+    // Drawn from how they looked before, so it would not match new fighting pictures.
+    signature: promotion.battleArt ? undefined : base.signature,
   };
 }
 

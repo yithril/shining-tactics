@@ -1,3 +1,4 @@
+import { MOVE_PICTURES } from './signature';
 import { BACKDROP, backdropWords } from './backdrop';
 import type { GameStyle } from '../schemas/gameSchemas';
 import { ART_KINDS, buildArtRequest, buildPrompt, styleWords } from './artStyle';
@@ -82,6 +83,24 @@ export const backRequest = (style: GameStyle, front: SizedPicture, seed?: number
     [reference(front, 'The character seen from the front. Same person, clothes, colours, proportions and size, now facing away from the viewer. Leave out any weapon.')],
     seed,
   );
+
+/** A move only they do, played from their own ready picture. */
+export const moveRequest = (words: string, ready: string, hero: boolean, fix = '', seed?: number): PictureRequest => {
+  const clip = (t: string, most: number) => t.trim().replace(/\.$/, '').slice(0, most);
+  return {
+    path: '/v2/animate-with-text-v3',
+    body: {
+      first_frame: png(ready),
+      action: `${clip(words, 420)}. ${fix.trim() ? `${clip(fix, 200)}. ` : ''}`
+        + `The enemy is far to the ${hero ? 'left' : 'right'}, and the blow goes that way. One clear, strong movement with the whole body, then back to the first pose. `
+        + 'The front fist stays closed. No weapon, no magic and no effects are drawn. The same face, clothes and colours all the time, the whole body inside the picture.',
+      frame_count: MOVE_PICTURES,
+      no_background: true,
+      write_out_short_action: false,
+      ...(seed === undefined ? {} : { seed }),
+    },
+  };
+};
 
 /** A background for fights. The simple scene shows where the ground begins, and the tile what it is made of. */
 export const backdropRequest = (style: GameStyle, words: string, pictures: { layout: SizedPicture; ground?: SizedPicture }, seed?: number): PictureRequest => ({

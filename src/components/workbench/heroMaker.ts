@@ -1,6 +1,7 @@
+import { followHand, MOVE_SIZE } from '../../engine/signature';
 import { useEffect, useState } from 'react';
 import { create } from 'zustand';
-import { backRequest, battleRequest, changeRequest, extraRequests, faceRequest, frontRequest, mapRequest, type PictureRequest, type SizedPicture } from '../../engine/heroArt';
+import { backRequest, battleRequest, changeRequest, extraRequests, faceRequest, frontRequest, mapRequest, moveRequest, type PictureRequest, type SizedPicture } from '../../engine/heroArt';
 import { BATTLE_COLS, BATTLE_FRAMES, BATTLE_SIZE, lookOf, mainColours, MAP_SIZE, weaponOf, type AttackMotion, type Look } from '../../engine/looks';
 import { fitHands } from '../../engine/grip';
 import { respectLock, respectPromotionLock } from '../../engine/pictureLock';
@@ -345,3 +346,68 @@ export const makeVillager = (mapId: string, t: TownThing, redo?: { what: Redo; w
     const town = now().townMaps.find((m) => m.id === mapId);
     if (town && Object.keys(patch).length) now().updateTownMap(mapId, { things: town.things.map((x) => (x.id === t.id ? { ...x, ...patch } : x)) });
   });
+
+// ---------- Signature moves ----------
+
+const moveOwner = (id: string) => `${id}_move`;
+export const useMoveJob = (id: string) => useJobs((s) => s.jobs[moveOwner(id)]);
+export const MOVE_SLOT = 'move';
+/** Found once for each try, however often it is looked at. */
+const hands = new Map<string, Promise<Array<HandMark | null>>>();
+
+/** Where the weapon goes in each picture of a try. Empty places where no hand was seen. */
+export function moveHands(c: CharacterDef, asset: { id: string; file: string }): Promise<Array<HandMark | null>> {
+  const old = hands.get(asset.id);
+  if (old) return old;
+  const looking = (async () => {
+    const p = await readPixels(asset.file);
+    const row = blank(p.w, p.h, (g) => g.putImageData(new ImageData(new Uint8ClampedArray(p.pixels), p.w, p.h), 0, 0));
+    const count = Math.round(p.w / p.h);
+    const hero = c.faction === 'player';
+    const ready = c.battleArt?.marks[0] ?? guideMarks(hero)[0];
+    // The ready picture sits in the middle of a bigger square here.
+    const wider = (v: number) => (v * BATTLE_SIZE + (MOVE_SIZE - BATTLE_SIZE) / 2) / MOVE_SIZE;
+    return followHand(await findJoints(cutUp(row, count, count, MOVE_SIZE)), { ...ready, x: wider(ready.x), y: wider(ready.y) }, hero);
+  })();
+  hands.set(asset.id, looking);
+  // A lost connection may work the next time.
+  looking.then((m) => { if (!m.some(Boolean)) hands.delete(asset.id); }, () => hands.delete(asset.id));
+  return looking;
+}
+
+/** Draws a few tries of a move, starting from their own ready picture. They wait to be chosen, even if the page is left. */
+export async function makeMove(c: CharacterDef, words: string, fix = '', tries = 2): Promise<void> {
+  const owner = moveOwner(c.id);
+  if (isBusy(owner)) return;
+  const tell = (doing: string | null, trouble: string[] = []) => tellJob(owner, c.name, { doing, trouble });
+  tell('Getting ready');
+  const trouble: string[] = [];
+  try {
+    const sheet = c.battleArt && (await pixelsOf(now().approvedAssets, c.battleArt.assetId));
+    if (!sheet) throw new Error(`Make ${c.name}'s fighting pictures first.`);
+    const [first] = cutUp(sheet, BATTLE_COLS, 1, BATTLE_SIZE);
+    const standing = await opened(first);
+    const edge = (MOVE_SIZE - BATTLE_SIZE) / 2;
+    const ready = base64Of(blank(MOVE_SIZE, MOVE_SIZE, (g) => g.drawImage(standing, edge, edge)));
+    const stamp = Date.now().toString(36);
+    let done = 0;
+    tell(`${tries} tries`);
+    const results = await Promise.allSettled(Array.from({ length: tries }, async (_, n) => {
+      const r = moveRequest(words, ready, c.faction === 'player', fix, seed());
+      const made = await makePictures(r.path, r.body, () => undefined);
+      if (made.length < 4) throw new Error('PixelLab sent too few pictures. Try again.');
+      const id = `${setKey(owner, MOVE_SLOT)}${stamp}${n}`;
+      const { staging } = await storePicture({ category: 'characters', id, base64: await joinUp(made, made.length, MOVE_SIZE), prompt: words, style: now().gameStyle, snap: true });
+      const stored = staging?.find((a) => a.id === id);
+      done += 1;
+      tell(done < tries ? `${tries} tries, ${done} ready` : 'Finding their hands');
+      if (stored) await moveHands(c, stored).catch(() => undefined);
+    }));
+    for (const r of results) if (r.status === 'rejected') trouble.push(r.reason instanceof Error ? r.reason.message : 'One try could not be made.');
+  } catch (err) {
+    trouble.push(err instanceof Error ? err.message : 'Something went wrong.');
+  } finally {
+    tell(null, [...new Set(trouble)]);
+  }
+}
+export const moveKey = (id: string) => setKey(moveOwner(id), MOVE_SLOT);

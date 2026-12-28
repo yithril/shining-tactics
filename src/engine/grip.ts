@@ -54,7 +54,7 @@ export function fitHands(marks: readonly HandMark[], guide: readonly Hands[], fo
 
 /** The clothes are a little wider than the bones. */
 const ROOM = 0.05;
-function hidden(hand: Spot, joints: readonly Joint[]): boolean {
+export function hidden(hand: Spot, joints: readonly Joint[]): boolean {
   const body = joints.filter((j) => /SHOULDER|HIP/.test(j.label));
   if (body.length < 3) return true;
   const xs = body.map((j) => j.x);

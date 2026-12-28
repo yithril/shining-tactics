@@ -171,6 +171,23 @@ export const BattleArtSchema = PoseSheetSchema.extend({
   attacks: z.object({ thrust: PoseSheetSchema.optional(), shoot: PoseSheetSchema.optional(), bare: PoseSheetSchema.optional() }).optional(),
 });
 
+/** Something only they do: a row of pictures played once. */
+export const SignatureSchema = z.object({
+  words: z.string(),
+  assetId: z.string().min(1),
+  /** How many pictures are in the row. */
+  pictures: z.number().int().positive(),
+  /** Where the weapon is in each. Nothing where the hand cannot be seen. */
+  marks: z.array(HandMarkSchema.nullable()),
+  /** Pictures left out. */
+  skip: z.array(z.number().int().nonnegative()).optional(),
+  /** The picture in which the blow lands. */
+  hit: z.number().int().nonnegative(),
+  /** `crit`, `always`, or the id of a spell. */
+  when: z.string().min(1),
+});
+export type Signature = z.infer<typeof SignatureSchema>;
+
 /** One of the three things a hero can become. */
 export const PromotionSchema = z.object({
   disciplineId: z.string().min(1),
@@ -225,6 +242,7 @@ export const CharacterDefSchema = z.object({
   /** Finished pictures that nothing may replace until they are unlocked. */
   picturesLocked: z.boolean().optional(),
   castWords: z.string().optional(),
+  signature: SignatureSchema.optional(),
   /** Spells that appear somewhere else when this one casts them, by spell id. */
   spellSpots: z.record(z.string(), SpellSpotSchema).optional(),
 });

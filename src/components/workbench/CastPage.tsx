@@ -8,6 +8,7 @@ import { useWorkbenchStore } from '../../store/workbenchStore';
 import { BattlePicture, FacePicture, MapPicture } from '../Figure';
 import { BattleStage, foeFor, usePreview } from './BattleStage';
 import { makeFaces, makeHero, ownerOf, useJobs, usePixelLab, whatIsMissing, type Redo } from './heroMaker';
+import { SignatureButton } from './SignaturePage';
 import { SpotButton } from './SpellSpots';
 import { PictureMaker } from './PictureMaker';
 import { ThingIcon } from './MapGrid';
@@ -189,7 +190,7 @@ function Finished({ c }: { c: CharacterDef }) {
         <span className="push" />
         <button className="wb-btn plain" aria-expanded={wrong} onClick={() => setWrong(!wrong)}>Something looks wrong</button>
       </div>
-      {spell && <SpotButton skill={spell} who={c} back={c.name} />}
+      <div className="row"><SignatureButton c={c} />{spell && <SpotButton skill={spell} who={c} back={c.name} />}</div>
       {wrong && <RedoBox c={c} onDone={() => setWrong(false)} />}
       <Trouble id={c.id} />
     </>

@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { FIST } from '../engine/grip';
+import { MOVE_SIZE } from '../engine/signature';
 import { BATTLE_COLS, BATTLE_SIZE, MAP_SIZE, motionOf, POSES, recolor, stepShifts, walkFrame, walkSheet, type AttackMotion, type Facing, type Look, type Pose, type Weapon } from '../engine/looks';
 import { resolveAssetUrl } from '../engine/publish';
 import type { AssetManifestEntry, HandMark, HeldPicture } from '../schemas/gameSchemas';
@@ -20,6 +21,7 @@ export const lookPictures = (l: Look) => [
   l.assetId,
   l.battleArt?.assetId,
   ...Object.values(l.battleArt?.attacks ?? {}).map((s) => s?.assetId),
+  l.signature?.assetId,
 ];
 
 function canvasTexture(scene: Phaser.Scene, key: string, width: number, height: number, paint: (g: CanvasRenderingContext2D) => void) {
@@ -156,12 +158,16 @@ export class BattleFigure {
   private readonly shieldTurn: number;
   private readonly base: { key: string; marks: HandMark[] };
   private readonly attack: { key: string; marks: HandMark[] } | null;
+  private readonly move: { key: string; marks: Array<HandMark | null>; size: number } | null;
   private readonly held: { x: number; y: number; angle: number };
 
   constructor(scene: Phaser.Scene, look: Look, weapon: Weapon, hero: boolean, x: number, y: number) {
     const motion = motionOf(weapon.kind);
     this.base = this.sheet(scene, look, hero, null)!;
     this.attack = motion === 'swing' ? null : this.sheet(scene, look, hero, motion);
+    const own = look.signature;
+    this.move = own && scene.textures.exists(assetKey(own.assetId)) ? { key: pictureKey(scene, own.assetId, look), marks: own.marks, size: MOVE_SIZE } : null;
+    if (this.move) cut(scene, this.move.key, own!.pictures, 1);
     this.image = scene.add.image(0, 0, this.base.key, '0').setDisplaySize(BATTLE_SIZE, BATTLE_SIZE);
     this.fist = scene.add.image(0, 0, this.base.key, '0').setDisplaySize(BATTLE_SIZE, BATTLE_SIZE);
     const ready = (p?: HeldPicture) => (p && scene.textures.exists(assetKey(p.assetId)) ? p : null);
@@ -205,20 +211,29 @@ export class BattleFigure {
     const n = Math.min(step, POSES[name].count - 1);
     const own = name === 'attack' && this.attack;
     const sheet = own || this.base;
-    const frame = own ? n : POSES[name].from + n;
-    this.image.setTexture(sheet.key, String(frame)).setDisplaySize(BATTLE_SIZE, BATTLE_SIZE);
+    this.show(sheet, own ? n : POSES[name].from + n);
+  }
+
+  /** One picture of their signature move. */
+  signature(n: number) {
+    if (this.move) this.show(this.move, n);
+  }
+
+  private show(sheet: { key: string; marks: ReadonlyArray<HandMark | null>; size?: number }, frame: number) {
+    const size = sheet.size ?? BATTLE_SIZE;
+    this.image.setTexture(sheet.key, String(frame)).setDisplaySize(size, size);
     const mark = sheet.marks[frame];
     this.shield?.setVisible(Boolean(mark?.shield)).setAngle(this.shieldTurn);
-    if (mark?.shield) this.shield?.setPosition((mark.shield.x - 0.5) * BATTLE_SIZE, (mark.shield.y - 0.5) * BATTLE_SIZE);
+    if (mark?.shield) this.shield?.setPosition((mark.shield.x - 0.5) * size, (mark.shield.y - 0.5) * size);
     this.fist.setVisible(Boolean(this.weapon && mark && !mark.behind));
     this.weapon?.setVisible(Boolean(mark));
     if (!this.weapon || !mark) return;
-    this.weapon.setPosition((mark.x - 0.5) * BATTLE_SIZE, (mark.y - 0.5) * BATTLE_SIZE).setAngle(mark.angle + this.held.angle);
+    this.weapon.setPosition((mark.x - 0.5) * size, (mark.y - 0.5) * size).setAngle(mark.angle + this.held.angle);
     if (mark.behind) this.body.sendToBack(this.weapon);
     else {
-      this.fist.setTexture(sheet.key, String(frame)).setDisplaySize(BATTLE_SIZE, BATTLE_SIZE);
-      const k = this.fist.frame.width / BATTLE_SIZE;
-      this.fist.setCrop((mark.x * BATTLE_SIZE - FIST) * k, (mark.y * BATTLE_SIZE - FIST) * k, FIST * 2 * k, FIST * 2 * k);
+      this.fist.setTexture(sheet.key, String(frame)).setDisplaySize(size, size);
+      const k = this.fist.frame.width / size;
+      this.fist.setCrop((mark.x * size - FIST) * k, (mark.y * size - FIST) * k, FIST * 2 * k, FIST * 2 * k);
       this.body.bringToTop(this.weapon).bringToTop(this.fist);
     }
     if (this.shield) this.body.bringToTop(this.shield);

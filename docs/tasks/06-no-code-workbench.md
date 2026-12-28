@@ -142,4 +142,6 @@ Until a picture is made, the game uses simple stand-in drawings in the same pose
 - [x] Cut the green out from behind the portraits
 - [x] Fight backgrounds: each tile gives its own, landmarks on a battle map take over nearby, and each can be drawn or uploaded
 - [x] Where each spell appears: hand, above the head, ground or sky; a hero can have their own spot
+- [x] Signature moves: described in words, two tries to watch in a fight, bad pictures left out, used on critical hits, always, or for one spell
+- [ ] Try a signature move with a real PixelLab key: Kael spinning with the spear
 - [ ] Try drawing a fight background with a real PixelLab key

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { useFullDetail } from './artStyleConfig';
+import { beats, MOVE_BEAT, movesFor } from '../engine/signature';
 import { audioManager, type SfxKind } from '../engine/audio';
 import type { AttackCutscene, BattleCutscenePayload, CastCutscene, CutsceneUnit } from '../engine/battleEngine';
 import type { AssetManifestEntry, CutsceneTiming, ElementType } from '../schemas/gameSchemas';
@@ -72,6 +73,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
   private textSpeed = 22;
   private assets: readonly AssetManifestEntry[] = [];
   private actors: Actor[] = [];
+  private moving: Phaser.Time.TimerEvent[] = [];
   private clock = 0;
   private line: { text: string; shown: number; done: (() => void) | null } = { text: '', shown: 0, done: null };
   private nudge: (() => void) | null = null;
@@ -90,6 +92,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
     this.textSpeed = data.textSpeed;
     this.assets = data.assets ?? [];
     this.actors = [];
+    this.moving = [];
     this.clock = 0;
     this.line = { text: '', shown: 0, done: null };
     this.nudge = null;
@@ -195,21 +198,33 @@ export class BattleCutsceneScene extends Phaser.Scene {
 
       // Pull back before striking.
       this.sfx('windup');
-      mover.figure.pose('attack', 0);
-      await this.tween(mover.body, t.windupMs, { x: mover.x - dir * (p.isCharge ? 62 : 30), y: mover.y - dir * 4, ease: 'Sine.easeOut' });
+      const move = movesFor(p.attacker.look, { crit: strike.crit, skillId: p.skillId });
+      const { before, after } = move ? beats(move) : { before: [], after: [] };
+      // A long move takes the time it needs.
+      const slow = Math.max(1, (before.length * MOVE_BEAT) / Math.max(1, t.windupMs + t.strikeMs));
+      const [windupMs, strikeMs] = [t.windupMs * slow, t.strikeMs * slow];
+      const step = (n: number) => { if (!move) mover.figure.pose('attack', n); };
+      if (move) this.playMove(mover, before, windupMs + strikeMs);
+      step(0);
+      await this.tween(mover.body, windupMs, { x: mover.x - dir * (p.isCharge ? 62 : 30), y: mover.y - dir * 4, ease: 'Sine.easeOut' });
 
       this.sfx('swing');
-      mover.figure.pose('attack', 1);
+      step(1);
       if (p.ranged) {
-        this.time.delayedCall(t.strikeMs * 0.3, () => mover.figure.pose('attack', 2));
+        this.time.delayedCall(strikeMs * 0.3, () => step(2));
         await Promise.all([
-          this.tween(mover.body, t.strikeMs * 0.4, { x: mover.x + dir * 10, y: mover.y }),
-          this.projectile(mover, victim, 0xe8f1ff, t.strikeMs),
+          this.tween(mover.body, strikeMs * 0.4, { x: mover.x + dir * 10, y: mover.y }),
+          this.projectile(mover, victim, 0xe8f1ff, strikeMs),
         ]);
       } else {
-        await this.leap(mover, victim.x - dir * 74, victim.y + (heroAttacks ? 20 : -14), p.isCharge ? 70 : 48, t.strikeMs);
+        await this.leap(mover, victim.x - dir * 74, victim.y + (heroAttacks ? 20 : -14), p.isCharge ? 70 : 48, strikeMs);
       }
-      mover.figure.pose('attack', 2);
+      step(2);
+      if (move) {
+        mover.figure.signature(before[before.length - 1]);
+        // Holds the blow for a moment, then follows through.
+        this.time.delayedCall(t.impactMs * 0.35, () => this.playMove(mover, after, Math.max(t.impactMs * 0.6, after.length * MOVE_BEAT)));
+      }
 
       hp = Math.max(0, hp - strike.damage);
       let words: Promise<void>;
@@ -237,10 +252,11 @@ export class BattleCutsceneScene extends Phaser.Scene {
 
       victim.body.setPosition(victim.x, victim.y);
       if (hp > 0) victim.figure.pose('ready');
-      mover.figure.pose('attack', 3);
+      // What is left of the follow-through plays on the way back.
+      if (!move) step(3);
       if (p.ranged) await this.tween(mover.body, t.recoverMs, { x: mover.x, y: mover.y });
       else await this.leap(mover, mover.x, mover.y, 30, t.recoverMs);
-      mover.figure.pose('ready');
+      this.settle(mover);
       await words;
       await this.pause();
       if (hp <= 0) break;
@@ -269,19 +285,26 @@ export class BattleCutsceneScene extends Phaser.Scene {
     // Everyone casts in their own pictures: gather, hold, then let go.
     this.sfx(p.kind === 'item' ? 'item' : 'cast');
     let flying: Phaser.GameObjects.Graphics | null = null;
-    caster.figure.pose(pose, 0);
-    this.time.delayedCall(t.windupMs * 0.4, () => caster.figure.pose(pose, 1));
-    if (p.kind === 'item') await this.raiseItem(caster, t.windupMs);
-    else if (bolt) flying = await formBolt(this, caster, dir, t.windupMs, missile);
-    else await this.gather(caster, spotAt(caster, dir, spot), fx.color, t.windupMs);
-    caster.figure.pose(pose, 2);
+    const move = p.kind === 'spell' ? movesFor(p.caster.look, { spell: true, skillId: p.skillId }) : null;
+    const { before, after } = move ? beats(move) : { before: [], after: [] };
+    const windupMs = Math.max(t.windupMs, before.length * MOVE_BEAT);
+    if (move) this.playMove(caster, before, windupMs);
+    else {
+      caster.figure.pose(pose, 0);
+      this.time.delayedCall(windupMs * 0.4, () => caster.figure.pose(pose, 1));
+    }
+    if (p.kind === 'item') await this.raiseItem(caster, windupMs);
+    else if (bolt) flying = await formBolt(this, caster, dir, windupMs, missile);
+    else await this.gather(caster, spotAt(caster, dir, spot), fx.color, windupMs);
+    if (move) this.playMove(caster, after, t.strikeMs + t.recoverMs);
+    else caster.figure.pose(pose, 2);
     this.cameras.main.flash(Math.min(200, t.strikeMs), (fx.color >> 16) & 255, (fx.color >> 8) & 255, fx.color & 255);
     if (flying) {
       this.sfx('swing');
       await throwBolt(this, flying, dir, t.strikeMs, missile);
       await this.wait(t.recoverMs);
     } else await this.wait(t.strikeMs + t.recoverMs);
-    caster.figure.pose('ready');
+    this.settle(caster);
 
     let shown: Actor = caster;
     for (const target of p.targets) {
@@ -405,6 +428,19 @@ export class BattleCutsceneScene extends Phaser.Scene {
 
   private sfx(kind: SfxKind) {
     audioManager.playSfx(kind);
+  }
+
+  /** Shows pictures of a signature move, spread evenly over the time. */
+  private playMove(actor: Actor, pictures: readonly number[], ms: number) {
+    this.moving.forEach((timer) => timer.remove());
+    this.moving = pictures.map((n, i) => this.time.delayedCall((i / pictures.length) * ms, () => actor.figure.signature(n)));
+  }
+
+  /** Back to standing ready, with nothing left to play. */
+  private settle(actor: Actor) {
+    this.moving.forEach((timer) => timer.remove());
+    this.moving = [];
+    actor.figure.pose('ready');
   }
 
   private slideIn(actor: Actor) {

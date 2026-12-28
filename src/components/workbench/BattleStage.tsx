@@ -6,12 +6,13 @@ import { weaponOf } from '../../engine/looks';
 import type { BattleCutscenePayload } from '../../engine/battleEngine';
 import { BattleCutsceneScene } from '../../game/BattleCutsceneScene';
 import { startGame } from '../../game/artStyleConfig';
-import type { CharacterDef, CutsceneTiming } from '../../schemas/gameSchemas';
+import type { AssetManifestEntry, CharacterDef, CutsceneTiming } from '../../schemas/gameSchemas';
 import { useWorkbenchStore } from '../../store/workbenchStore';
 
 /** Plays one attack or spell the way the game does. */
-export function BattleStage({ payload, timing, place, run = 0, onDone }: { payload: BattleCutscenePayload; place?: FightPlace; timing: CutsceneTiming; run?: number; onDone?: () => void }) {
-  const assets = useWorkbenchStore((s) => s.approvedAssets);
+export function BattleStage({ payload, timing, place, run = 0, extra, onDone }: { payload: BattleCutscenePayload; place?: FightPlace; timing: CutsceneTiming; run?: number; /** A picture that has not been kept yet. */ extra?: AssetManifestEntry; onDone?: () => void }) {
+  const kept = useWorkbenchStore((s) => s.approvedAssets);
+  const assets = useMemo(() => (extra ? [...kept, extra] : kept), [kept, extra]);
   const textSpeed = useWorkbenchStore((s) => s.settings.textSpeed);
   const box = useRef<HTMLDivElement | null>(null);
   const done = useRef(onDone);

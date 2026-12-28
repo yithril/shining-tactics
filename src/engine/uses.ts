@@ -29,7 +29,10 @@ export function usesOf(d: Omit<GameData, 'gameStyle'>, kind: UseKind, id: string
       ...d.storyLinks.filter((l) => l.itemId === id).map((l) => `Used in: ${describeLink(d, l)}`),
     ];
   } else if (kind === 'skills') {
-    uses = d.disciplines.flatMap((x) => x.unlocks.filter((u) => u.skillId === id).map((u) => `${x.name}, level ${u.level}`));
+    uses = [
+      ...d.disciplines.flatMap((x) => x.unlocks.filter((u) => u.skillId === id).map((u) => `${x.name}, level ${u.level}`)),
+      ...d.characters.filter((c) => c.signature?.when === id).map((c) => `${c.name}'s signature move`),
+    ];
   } else if (kind === 'disciplines') {
     uses = [
       ...d.characters.filter((c) => c.disciplines.includes(id)).map((c) => c.name),
@@ -73,7 +76,7 @@ export function picturesNeeded(d: GameData): Array<{ who: string; id: string }> 
     ...d.battleMaps.flatMap((m) => (m.landmarks ?? []).map((l): [string, string | undefined] => [`${m.name}: ${l.name}`, l.assetId])),
     ...d.items.flatMap((i): Array<[string, string | undefined]> => [[i.name, i.assetId], [`${i.name}, in the hand`, i.heldPicture?.assetId]]),
     ...d.characters.flatMap((c) => [
-      ...ownPictures(c).map((id): [string, string | undefined] => [c.name, id]),
+      ...[...ownPictures(c), c.signature?.assetId].map((id): [string, string | undefined] => [c.name, id]),
       ...(c.promotions ?? []).flatMap((p) => ownPictures(p).map((id): [string, string | undefined] => [`${c.name}, promoted`, id])),
     ]),
     ...d.townMaps.flatMap((t) => t.things.flatMap((x): Array<[string, string | undefined]> => [x.assetId, x.portraitAssetId, x.frontAssetId, x.backAssetId].map((id) => [`${t.name}: ${x.name}`, id]))),
