@@ -1,5 +1,5 @@
 import { withPlainNames } from './disciplines';
-import type { BattleMap, ItemDef, SceneStep, StoryLink, TownMapDef } from '../schemas/gameSchemas';
+import type { AskStep, BattleMap, ItemDef, SceneStep, StoryLink, TownMapDef } from '../schemas/gameSchemas';
 import type { GameData } from '../data';
 import { sendsAway } from './storyCheck';
 import { audioManager } from './audio';
@@ -38,11 +38,15 @@ export type GameView = 'title' | 'town' | 'hq' | 'world' | 'shop' | 'battle' | '
 
 export type Overlay =
   | { kind: 'say'; who: string; name: string; text: string }
+  | { kind: 'ask'; who: string; name: string; text: string; answers: string[] }
   | { kind: 'title'; text: string }
   | { kind: 'save' };
 
 /** Steps that give something: only the first time a scene plays. */
 const ONCE = new Set<SceneStep['do']>(['item', 'gold', 'join', 'foe']);
+
+/** A step waiting its turn. The key remembers which answers were given before, so presents come only once. */
+interface Queued { step: SceneStep; key: string }
 
 export interface GameSessionOptions {
   /** Playing from the Workbench: draft acts are included. */
@@ -79,7 +83,11 @@ export class GameSession {
 
   private cameFrom: ({ mapId: string } & Square) | null = null;
   private readonly onChange: () => void;
-  private queue: SceneStep[] = [];
+  private queue: Queued[] = [];
+  /** The question on screen, waiting for an answer. */
+  private asked: { step: AskStep; key: string } | null = null;
+  /** Steps that have run while trying one talk in the Workbench. */
+  tried: SceneStep[] | null = null;
   private done: (() => void) | null = null;
   /** The scene sent the player somewhere, so nothing else should. */
   private moved = false;
@@ -390,6 +398,8 @@ export class GameSession {
 
   private stopScene() {
     this.queue = [];
+    this.asked = null;
+    this.tried = null;
     this.done = null;
     this.pages = [];
     this.overlay = null;
@@ -405,11 +415,26 @@ export class GameSession {
       done();
       return;
     }
-    const first = !this.story.fired.includes(link.id);
-    this.story = markFired(this.story, link.id);
-    this.queue = link.steps.filter((s) => first || !ONCE.has(s.do));
+    this.queue = this.fresh(link.steps, link.id);
     this.done = done;
     this.next();
+  }
+
+  /** The steps to run now: anything that gives something is left out after the first time. */
+  private fresh(steps: readonly SceneStep[], key: string): Queued[] {
+    const first = !this.story.fired.includes(key);
+    this.story = markFired(this.story, key);
+    return steps.map((step, i) => ({ step, key: `${key}/${i}` })).filter((q) => first || !ONCE.has(q.step.do));
+  }
+
+  /** Workbench: plays one talk, as if everything it waits for had happened. */
+  tryLink(link: StoryLink) {
+    this.reset();
+    for (const c of link.onlyIf ?? []) if (!c.not) this.story = addFlag(this.story, c.flag);
+    if (link.mapId) this.goTo(link.mapId);
+    this.arrived = false;
+    this.tried = [];
+    this.play(link, () => undefined);
   }
 
   /** Shows a few words outside any link, such as a sign or a chest. */
@@ -430,6 +455,17 @@ export class GameSession {
   /** The player pressed on. */
   advance() {
     if (!this.overlay) return;
+    if (this.overlay.kind === 'ask') return this.answer(0);
+    this.overlay = null;
+    this.next();
+  }
+
+  /** The player picked an answer: what belongs to it comes first, then the rest of the scene. */
+  answer(n: number) {
+    const picked = this.asked?.step.answers[n];
+    if (!this.asked || !picked || this.overlay?.kind !== 'ask') return;
+    this.queue.unshift(...this.fresh(picked.steps, `${this.asked.key}.${n}`));
+    this.asked = null;
     this.overlay = null;
     this.next();
   }
@@ -438,14 +474,19 @@ export class GameSession {
     for (;;) {
       const page = this.pages.shift();
       if (page) {
-        this.overlay = { kind: 'say', ...page };
+        this.overlay = this.asked && !this.pages.length ? { kind: 'ask', ...page, answers: this.asked.step.answers.map((a) => a.text) } : { kind: 'say', ...page };
         this.changed();
         return;
       }
-      const step = this.queue.shift();
-      if (!step) break;
+      const queued = this.queue.shift();
+      if (!queued) break;
+      const { step } = queued;
+      this.tried?.push(step);
       if (step.do === 'say') this.sayBoxes(step.who, this.nameOf(step.who), step.text);
-      else if (step.do === 'title' || step.do === 'save') {
+      else if (step.do === 'ask') {
+        this.asked = { step, key: queued.key };
+        this.sayBoxes(step.who, this.nameOf(step.who), step.text);
+      } else if (step.do === 'title' || step.do === 'save') {
         this.overlay = step.do === 'title' ? { kind: 'title', text: step.text } : { kind: 'save' };
         this.changed();
         return;

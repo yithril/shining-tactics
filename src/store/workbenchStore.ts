@@ -211,7 +211,10 @@ export const useWorkbenchStore = create<WorkbenchStore>()(
           const links = [...s.storyLinks];
           const at = links.findIndex((l) => l.id === id);
           let to = at + by;
-          while (links[to] && links[to].mapId !== links[at]?.mapId) to += by;
+          // What one person says is a list of its own.
+          const mine = links[at];
+          const same = (l: StoryLink) => l.mapId === mine?.mapId && (mine.when !== 'talk' || (l.when === 'talk' && l.target === mine.target));
+          while (links[to] && !same(links[to])) to += by;
           if (!links[at] || !links[to]) return s;
           [links[at], links[to]] = [links[to], links[at]];
           return { storyLinks: links };

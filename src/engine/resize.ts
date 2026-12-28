@@ -1,3 +1,4 @@
+import { everyStep, mapSteps } from './storyEngine';
 import { EMPTY, rowsOf, topsOf } from './layers';
 import type { BattleMap, StoryLink, TownMapDef, WorldMap } from '../schemas/gameSchemas';
 
@@ -45,7 +46,7 @@ export function resizeMap(d: Maps, mapId: string, by: Edges, fill: string): Part
     (battle?.placements.some(out) ? 'An enemy' : undefined) ??
     (battle?.startSquares.some(out) || (town && out(town.start)) ? 'A starting place' : undefined) ??
     (battle?.exitSquare && out(battle.exitSquare) ? 'The way out' : undefined) ??
-    (d.storyLinks.some((l) => (l.mapId === mapId && l.when === 'step' && lost(l)) || l.steps.some((s) => here(l, s) && 'col' in s && lost(s))) ? 'A square that a scene uses' : undefined);
+    (d.storyLinks.some((l) => (l.mapId === mapId && l.when === 'step' && lost(l)) || everyStep(l.steps).some((s) => here(l, s) && 'col' in s && lost(s))) ? 'A square that a scene uses' : undefined);
   if (inTheWay) return { problem: `${inTheWay} is in the way. Move it first.` };
 
   const old = rowsOf(map);
@@ -75,7 +76,7 @@ export function resizeMap(d: Maps, mapId: string, by: Edges, fill: string): Part
     },
     storyLinks: d.storyLinks.map((l) => ({
       ...(l.mapId === mapId && l.when === 'step' ? maybe(l) : l),
-      steps: l.steps.map((s) => (here(l, s) && 'col' in s ? maybe(s) : s)),
+      steps: mapSteps(l.steps, (s) => (here(l, s) && 'col' in s ? maybe(s) : s)),
     })),
   };
 }

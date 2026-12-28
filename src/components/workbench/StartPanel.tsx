@@ -6,10 +6,10 @@ import type { BattleMap, StoryLink } from '../../schemas/gameSchemas';
 import { SquarePick } from './MapGrid';
 import { Line } from './placePanels';
 import { go } from './routes';
-import { sceneWords, SceneSteps, whenWords } from './SceneSteps';
+import { sceneWords, SceneSteps, Waits, whenWords } from './SceneSteps';
 import { gateWords } from './StoryStops';
 import { inTheWay, needWinFlag } from './WinPanel';
-import { MomentPick, Pick, toOptions } from './ui';
+import { Pick, toOptions } from './ui';
 
 type Trigger = 'talk' | 'step' | 'enter' | 'look' | 'door';
 const TRIGGERS: Array<{ value: Trigger; label: string }> = [
@@ -109,9 +109,11 @@ function Way({ link, battleId, open, onToggle, openThing }: { link: StoryLink; b
   const place = town ?? s.battleMaps.find((b) => b.id === link.mapId);
   const thing = town?.things.find((t) => t.id === link.target);
   const cut = link.steps.findIndex((x) => x.do === 'fight' && x.mapId === battleId);
-  const lead = link.steps.slice(0, cut);
+  // An answer to a question starts the battle, so the whole talk belongs together.
+  const inAnswer = cut < 0;
+  const lead = inAnswer ? link.steps : link.steps.slice(0, cut);
   const save = (p: Partial<StoryLink>) => s.saveLink({ ...link, ...p });
-  const setLead = (steps: StoryLink['steps']) => save({ steps: [...steps, ...link.steps.slice(cut)] });
+  const setLead = (steps: StoryLink['steps']) => save({ steps: inAnswer ? steps : [...steps, ...link.steps.slice(cut)] });
   const own = lead[0]?.do === 'say' ? lead[0].text : '';
   const square = town && link.when === 'step' && link.col !== undefined && link.row !== undefined ? { col: link.col, row: link.row } : null;
   return (
@@ -119,18 +121,20 @@ function Way({ link, battleId, open, onToggle, openThing }: { link: StoryLink; b
       <button className="event-row" aria-expanded={open} onClick={onToggle}><small>{place?.name ?? 'The story'}</small><span>{whenWords(s, link)}</span>{!open && lead.length > 0 && <small>{own ? `"${own}"` : sceneWords(s, lead)}</small>}</button>
       {open && (
         <div className="stack">
-          {link.when === 'talk' && thing && <Line thing={thing} label="What do they say first?" placeholder="Ha! I brought my army with me." steps={lead} onChange={setLead} />}
-          {(link.when === 'talk' || link.when === 'look') && town && <Who trigger={link.when} mapId={town.id} value={link.target ?? ''} onChange={(target) => save({ target, steps: link.steps.map((x) => (x.do === 'say' && x.who === link.target ? { ...x, who: target } : x)) })} />}
+          {link.when === 'talk' && thing && !inAnswer && <Line thing={thing} label="What do they say first?" placeholder="Ha! I brought my army with me." steps={lead} onChange={setLead} />}
+          {(link.when === 'talk' || link.when === 'look') && town && <Who trigger={link.when} mapId={town.id} value={link.target ?? ''} onChange={(target) => save({ target, steps: link.steps.map((x) => ((x.do === 'say' || x.do === 'ask') && x.who === link.target ? { ...x, who: target } : x)) })} />}
           {link.when === 'step' && town && <SquarePick label="Which square" mapId={town.id} col={link.col} row={link.row} onChange={(sq) => sq && save({ ...sq })} />}
           {square && inTheWay(s, town!, square) && <span className="warn-text">Something is in the way there, so the player can't step on it.</span>}
           {link.when === 'enter' && <small>If they lose, it starts again as soon as they come back here.</small>}
-          {link.when === 'talk'
+          {inAnswer
+            ? <><span className="muted">An answer in this talk starts the battle.</span><SceneSteps steps={lead} mapId={link.mapId} speaker={link.target} onChange={setLead} /></>
+            : link.when === 'talk'
             ? <details><summary>More happens before the battle</summary><SceneSteps steps={lead} mapId={link.mapId} speaker={link.target} onChange={setLead} /></details>
             : <div className="stack"><h3>What happens before the battle</h3><SceneSteps steps={lead} mapId={link.mapId} onChange={setLead} /></div>}
-          <MomentPick label="Only after" none="Any time" value={link.onlyIf} onChange={(onlyIf) => save({ onlyIf })} />
+          <Waits link={link} />
           <div className="row">
             {thing && <button className="wb-btn" onClick={() => openThing(link.mapId, thing.id)}>Open {thing.name}</button>}
-            <button className="wb-btn wb-btn-danger" onClick={() => (link.steps.length > cut + 1 ? save({ steps: link.steps.filter((_, i) => i !== cut) }) : s.removeLink(link.id))}>Take it away</button>
+            {!inAnswer && <button className="wb-btn wb-btn-danger" onClick={() => (link.steps.length > cut + 1 ? save({ steps: link.steps.filter((_, i) => i !== cut) }) : s.removeLink(link.id))}>Take it away</button>}
           </div>
         </div>
       )}

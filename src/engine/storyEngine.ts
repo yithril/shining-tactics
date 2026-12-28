@@ -1,4 +1,4 @@
-import type { BattleMap, StoryLink, TownMapDef } from '../schemas/gameSchemas';
+import type { BattleMap, Condition, SceneStep, StoryLink, TownMapDef } from '../schemas/gameSchemas';
 
 export interface ThingProgress {
   col?: number;
@@ -39,6 +39,23 @@ export function isOpen(flag: string | undefined, flags: readonly string[]): bool
   return !flag || flags.includes(flag);
 }
 
+/** Every condition is true. */
+export const allTrue = (needs: readonly Condition[] | undefined, flags: readonly string[]) => (needs ?? []).every((c) => flags.includes(c.flag) !== Boolean(c.not));
+
+/** Waits for this one thing to have happened, and nothing else. */
+export const waitsOnlyFor = (link: StoryLink, flag: string) => link.onlyIf?.length === 1 && link.onlyIf[0].flag === flag && !link.onlyIf[0].not;
+
+/** All steps of a scene, with those inside answers too. */
+export const everyStep = (steps: readonly SceneStep[]): SceneStep[] =>
+  steps.flatMap((s) => (s.do === 'ask' ? [s, ...s.answers.flatMap((a) => everyStep(a.steps))] : [s]));
+
+/** Changes every step of a scene, with those inside answers too. */
+export const mapSteps = (steps: readonly SceneStep[], change: (s: SceneStep) => SceneStep): SceneStep[] =>
+  steps.map((s) => {
+    const next = change(s);
+    return next.do === 'ask' ? { ...next, answers: next.answers.map((a) => ({ ...a, steps: mapSteps(a.steps, change) })) } : next;
+  });
+
 export function addFlag(state: StoryState, flag: string): StoryState {
   return !flag || state.flags.includes(flag) ? state : { ...state, flags: [...state.flags, flag] };
 }
@@ -47,17 +64,18 @@ export function addFlag(state: StoryState, flag: string): StoryState {
 const REPEATS = new Set<StoryLink['when']>(['talk', 'look', 'chest', 'use', 'win', 'lose', 'lost', 'finished', 'stop']);
 
 /** A scene that goes into a battle: any battle, or this one. */
-export const startsFight = (link: StoryLink, mapId?: string) => link.steps.some((s) => s.do === 'fight' && (!mapId || s.mapId === mapId));
+export const startsFight = (link: StoryLink, mapId?: string) => everyStep(link.steps).some((s) => s.do === 'fight' && (!mapId || s.mapId === mapId));
 
 function canRun(link: StoryLink, state: StoryState, battles: readonly BattleMap[]): boolean {
-  if (!isOpen(link.onlyIf, state.flags)) return false;
+  if (!allTrue(link.onlyIf, state.flags)) return false;
   // A link that starts a battle keeps working until that battle is won.
-  for (const step of link.steps) {
+  const steps = everyStep(link.steps);
+  for (const step of steps) {
     if (step.do !== 'fight') continue;
     const winFlag = battles.find((b) => b.id === step.mapId)?.winFlag;
     if (winFlag) return !state.flags.includes(winFlag);
   }
-  if (REPEATS.has(link.when) || link.steps.some((s) => s.do === 'fight' || s.do === 'map')) return true;
+  if (REPEATS.has(link.when) || steps.some((s) => s.do === 'fight' || s.do === 'map')) return true;
   return !state.fired.includes(link.id);
 }
 
@@ -73,7 +91,14 @@ function matches(link: StoryLink, ev: StoryEvent): boolean {
   return ['enter', 'win', 'lose', 'lost', 'finished'].includes(link.when);
 }
 
-/** The lowest matching link whose story moment has happened. */
+/** Another scene for the same thing, lower down, is true whenever this one is, so this one never plays. */
+export function hiddenBy(links: readonly StoryLink[], link: StoryLink): StoryLink | undefined {
+  const same = (l: StoryLink) => l.when === link.when && l.mapId === link.mapId && l.target === link.target && l.col === link.col && l.row === link.row && l.turn === link.turn && l.itemId === link.itemId;
+  return links.slice(links.indexOf(link) + 1).find((l) => same(l) && !startsFight(l) && REPEATS.has(l.when)
+    && (l.onlyIf ?? []).every((c) => link.onlyIf?.some((x) => x.flag === c.flag && Boolean(x.not) === Boolean(c.not))));
+}
+
+/** The lowest matching link whose conditions are all true. */
 export function findLink(
   links: readonly StoryLink[],
   state: StoryState,

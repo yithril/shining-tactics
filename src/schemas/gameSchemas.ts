@@ -393,8 +393,7 @@ export const TownThingSchema = z.object({
   backAssetId: z.string().optional(),
 });
 
-/** One thing that happens in a scene. */
-export const SceneStepSchema = z.discriminatedUnion('do', [
+const simpleSteps = [
   z.object({ do: z.literal('say'), who: z.string(), text: z.string() }),
   z.object({ do: z.literal('title'), text: z.string() }),
   z.object({ do: z.literal('music'), trackId: z.string() }),
@@ -425,7 +424,29 @@ export const SceneStepSchema = z.discriminatedUnion('do', [
   z.object({ do: z.literal('fight'), mapId: z.string() }),
   z.object({ do: z.literal('save') }),
   z.object({ do: z.literal('shop') }),
+] as const;
+
+type SimpleStep = z.infer<(typeof simpleSteps)[number]>;
+/** One thing the player can answer, and what happens then. */
+export interface Answer { text: string; steps: SceneStep[] }
+export type AskStep = { do: 'ask'; who: string; text: string; answers: Answer[] };
+/** One thing that happens in a scene. */
+export type SceneStep = SimpleStep | AskStep;
+export const MOST_ANSWERS = 4;
+
+export const SceneStepSchema: z.ZodType<SceneStep> = z.discriminatedUnion('do', [
+  ...simpleSteps,
+  z.object({
+    do: z.literal('ask'),
+    who: z.string(),
+    text: z.string(),
+    answers: z.array(z.object({ text: z.string(), steps: z.lazy((): z.ZodType<SceneStep[]> => z.array(SceneStepSchema)) })).min(1).max(MOST_ANSWERS),
+  }),
 ]);
+
+/** Something that must have happened, or with `not`, must not have happened yet. */
+const ConditionSchema = z.object({ flag: z.string(), not: z.literal(true).optional() });
+export type Condition = z.infer<typeof ConditionSchema>;
 
 /** When this happens, only if that has happened, do these steps. */
 export const StoryLinkSchema = z.object({
@@ -443,7 +464,8 @@ export const StoryLinkSchema = z.object({
   row: z.number().int().nonnegative().optional(),
   turn: z.number().int().positive().optional(),
   itemId: z.string().optional(),
-  onlyIf: z.string().optional(),
+  /** Every one of these has to be true. One plain flag is how older files say it. */
+  onlyIf: z.union([z.string().transform((flag): Condition[] => (flag ? [{ flag }] : [])), z.array(ConditionSchema)]).optional(),
   steps: z.array(SceneStepSchema),
 });
 
@@ -580,7 +602,6 @@ export type BattleMusicMode = z.infer<typeof BattleMusicModeSchema>;
 export type AudioTrack = z.infer<typeof AudioTrackSchema>;
 export type TileMotion = z.infer<typeof TileMotionSchema>;
 export type TownThing = z.infer<typeof TownThingSchema>;
-export type SceneStep = z.infer<typeof SceneStepSchema>;
 export type StoryLink = z.infer<typeof StoryLinkSchema>;
 export type GameStyle = z.infer<typeof GameStyleSchema>;
 export type FlagDef = z.infer<typeof FlagDefSchema>;

@@ -1,3 +1,4 @@
+import { mapSteps, startsFight } from './storyEngine';
 import type { ItemDef, SceneStep, StoryLink, TownThing } from '../schemas/gameSchemas';
 
 export interface ReadyVillager { name: string; color: string; accent: string; artWords: string; says: string; shop?: boolean }
@@ -18,11 +19,11 @@ export const firstStock = (items: readonly ItemDef[]) => items.filter((i) => i.k
 /** What someone says, for a copy of them. Starting a battle is never copied. */
 export function copyTalk(links: readonly StoryLink[], from: TownThing, to: { id: string; mapId: string }): Array<Omit<StoryLink, 'id'>> {
   const swap = (s: SceneStep): SceneStep => {
-    if (s.do === 'say' && s.who === from.id) return { ...s, who: to.id };
+    if ((s.do === 'say' || s.do === 'ask') && s.who === from.id) return { ...s, who: to.id };
     if (s.do === 'move' && s.thingId === from.id) return { ...s, thingId: to.id };
     return s;
   };
   return links
-    .filter((l) => l.when === 'talk' && l.target === from.id && !l.steps.some((s) => s.do === 'fight'))
-    .map(({ id: _old, ...l }) => ({ ...l, mapId: to.mapId, target: to.id, steps: l.steps.map(swap) }));
+    .filter((l) => l.when === 'talk' && l.target === from.id && !startsFight(l))
+    .map(({ id: _old, ...l }) => ({ ...l, mapId: to.mapId, target: to.id, steps: mapSteps(l.steps, swap) }));
 }

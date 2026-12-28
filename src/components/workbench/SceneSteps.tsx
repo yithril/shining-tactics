@@ -1,20 +1,22 @@
 import { useState } from 'react';
 import { TalkBox, TalkPicture } from '../play/SceneOverlay';
-import { describeLink } from '../../engine/storyCheck';
+import { describeLink, switchedOnBy } from '../../engine/storyCheck';
 import { wrapDialogue } from '../../engine/storyEngine';
 import { useWorkbenchStore, type WorkbenchStore } from '../../store/workbenchStore';
-import type { SceneStep, StoryLink } from '../../schemas/gameSchemas';
+import { MOST_ANSWERS, type AskStep, type Condition, type SceneStep, type StoryLink } from '../../schemas/gameSchemas';
 import { MomentPick, NumberField, Pick, TextField, Tip, toOptions, type OptionGroup } from './ui';
+import { oneUndo } from './autosave';
 import { SquarePick } from './MapGrid';
 
 export const STEP_NAMES: Record<SceneStep['do'], string> = {
   say: 'Say',
+  ask: 'Ask',
   title: 'Title card',
   music: 'Music',
   item: 'Give item',
   gold: 'Give gold',
   join: 'Joins Force',
-  moment: 'Story moment',
+  moment: 'Remember',
   move: 'Move thing',
   foe: 'Enemy arrives',
   map: 'Go to map',
@@ -52,9 +54,24 @@ const listed = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).jo
 
 /** A whole scene in a few words, such as "General Varn and Kael talk". */
 export function sceneWords(s: WorkbenchStore, steps: readonly SceneStep[]): string {
-  const talkers = [...new Set(steps.flatMap((x) => (x.do === 'say' ? [speakerName(s, x.who)] : [])))];
+  const talkers = [...new Set(steps.flatMap((x) => (x.do === 'say' || x.do === 'ask' ? [speakerName(s, x.who)] : [])))];
   if (talkers.length) return `${listed(talkers)} ${talkers.length > 1 ? 'talk' : 'speaks'}`;
   return steps.map((x) => `${STEP_NAMES[x.do]} ${stepLine(s, x)}`.trim()).join(', ') || 'Nothing yet';
+}
+
+/** The first words of a talk, or what happens when there are none. */
+export const firstWords = (s: WorkbenchStore, steps: readonly SceneStep[]) => {
+  const said = steps.find((x) => (x.do === 'say' || x.do === 'ask') && x.text);
+  return said && 'text' in said ? said.text : sceneWords(s, steps.filter((x) => x.do !== 'say' && x.do !== 'ask'));
+};
+
+/** What a scene waits for, such as "After Sea Cave won, before Kael joined". */
+export function needsWords(s: WorkbenchStore, link: StoryLink): string {
+  const name = (c: Condition) => s.storyFlags.find((f) => f.id === c.flag)?.label;
+  const after = (link.onlyIf ?? []).filter((c) => !c.not).map((c) => `"${name(c) ?? 'choose what'}"`);
+  const before = (link.onlyIf ?? []).filter((c) => c.not).map((c) => `"${name(c) ?? 'choose what'}"`);
+  const words = [after.length && `after ${listed(after)}`, before.length && `before ${listed(before)}`].filter(Boolean).join(', ');
+  return words ? words[0].toUpperCase() + words.slice(1) : 'At first';
 }
 
 /** When a scene happens, such as "On turn 3". */
@@ -64,16 +81,16 @@ export function whenWords(s: WorkbenchStore, link: StoryLink): string {
     turn: `On turn ${link.turn ?? 1}`, fall: `When ${target} falls`, win: 'After winning', lose: 'After losing', enter: 'On arriving',
     step: 'Stepping on a square', use: `Using ${s.items.find((i) => i.id === link.itemId)?.name ?? 'an item'} on ${target}`,
   };
-  const after = s.storyFlags.find((f) => f.id === link.onlyIf)?.label;
-  return `${words[link.when] ?? describeLink(s, link).replace(/ \([^)]*\)$/, '')}${after ? `, after "${after}"` : ''}`;
+  return `${words[link.when] ?? describeLink(s, link).replace(/ \([^)]*\)$/, '')}${link.onlyIf?.length ? `, ${needsWords(s, link).replace(/^./, (x) => x.toLowerCase())}` : ''}`;
 }
 
 /** One step in plain words. */
-function stepLine(s: WorkbenchStore, step: SceneStep): string {
+export function stepLine(s: WorkbenchStore, step: SceneStep): string {
   const name = (list: ReadonlyArray<{ id: string; name: string }>, id: string) => list.find((x) => x.id === id)?.name ?? 'Choose';
   const things = s.townMaps.flatMap((t) => t.things);
   switch (step.do) {
     case 'say': return `${step.who === 'storyteller' ? s.campaign.storyteller.name : name([...s.characters, ...things], step.who)}: ${step.text}`;
+    case 'ask': return `${speakerName(s, step.who)}: ${step.text}`;
     case 'title': return step.text;
     case 'music': return name(s.audioTracks, step.trackId);
     case 'item': return name(s.items, step.itemId);
@@ -91,6 +108,7 @@ function stepLine(s: WorkbenchStore, step: SceneStep): string {
 function newStep(s: WorkbenchStore, kind: SceneStep['do'], mapId: string, who: string): SceneStep {
   switch (kind) {
     case 'say': return { do: 'say', who, text: '' };
+    case 'ask': return { do: 'ask', who, text: '', answers: [{ text: 'Yes', steps: [] }, { text: 'No', steps: [] }] };
     case 'title': return { do: 'title', text: '' };
     case 'music': return { do: 'music', trackId: s.audioTracks[0]?.id ?? '' };
     case 'item': return { do: 'item', itemId: s.items[0]?.id ?? '' };
@@ -132,12 +150,21 @@ function StepForm({ step, mapId, onChange }: { step: SceneStep; mapId: string; o
         </>
       );
     }
+    case 'ask': return <Pick label="Who asks" value={step.who} groups={whoGroups(s, mapId)} onChange={(who) => onChange({ ...step, who })} />;
     case 'title': return <TextField label="Words on the card" value={step.text} onCommit={(text) => onChange({ ...step, text })} />;
     case 'music': return <Pick label="Song" value={step.trackId} groups={toOptions(s.audioTracks)} onChange={(trackId) => onChange({ ...step, trackId })} />;
     case 'item': return <Pick label="Item" value={step.itemId} groups={toOptions(s.items)} onChange={(itemId) => onChange({ ...step, itemId })} />;
     case 'gold': return <NumberField label="Gold" value={step.amount} onCommit={(amount) => onChange({ ...step, amount })} />;
     case 'join': return <Pick label="Who joins" value={step.characterId} groups={toOptions(s.characters.filter((c) => c.faction === 'player' && !c.isLeader))} onChange={(characterId) => onChange({ ...step, characterId })} />;
-    case 'moment': return <MomentPick label="This has now happened" value={step.flag} none={null} onChange={(flag) => onChange({ ...step, flag: flag ?? '' })} />;
+    case 'moment': {
+      const flag = s.storyFlags.find((f) => f.id === step.flag);
+      return (
+        <>
+          <MomentPick label="Remember that this has happened" value={step.flag} none={null} onChange={(id) => onChange({ ...step, flag: id ?? '' })} />
+          {flag && <TextField key={flag.id} label="Call it something else" needed value={flag.label} onCommit={(label) => s.renameStoryFlag(flag.id, label)} />}
+        </>
+      );
+    }
     case 'move': {
       const home = s.townMaps.find((t) => t.things.some((x) => x.id === step.thingId))?.id ?? mapId;
       return (
@@ -166,11 +193,15 @@ function StepForm({ step, mapId, onChange }: { step: SceneStep; mapId: string; o
 }
 
 /** The scene builder: things that happen, in order. */
-export function SceneSteps({ steps, mapId, speaker, onChange }: {
+export function SceneSteps({ steps, mapId, speaker, roomy, answer, onChange }: {
   steps: SceneStep[];
   /** The map the scene plays on; empty for whole-story scenes. */
   mapId: string;
   speaker?: string;
+  /** On a page of its own: the common choices are buttons. */
+  roomy?: boolean;
+  /** These steps follow this answer. */
+  answer?: string;
   onChange: (steps: SceneStep[]) => void;
 }) {
   const s = useWorkbenchStore();
@@ -183,24 +214,38 @@ export function SceneSteps({ steps, mapId, speaker, onChange }: {
     setOpen(i + by);
   };
   const groups: Array<{ name: string; kinds: Array<SceneStep['do']> }> = [
-    { name: 'Talking', kinds: ['say', 'title', 'music'] },
+    { name: 'Talking', kinds: ['say', 'ask', 'title', 'music'] },
     { name: 'Changes the game', kinds: ['item', 'gold', 'join', 'moment', 'move', ...(inBattle ? (['foe'] as const) : [])] },
     { name: 'Moves the player', kinds: ['map', 'fight', 'save', ...(mapId && !inBattle ? (['shop'] as const) : [])] },
   ];
+  const add = (kind: SceneStep['do']) => {
+    const last = [...steps].reverse().find((x) => x.do === 'say' || x.do === 'ask');
+    const who = speaker ?? (last && 'who' in last ? last.who : undefined) ?? (mapId ? (s.characters.find((c) => c.isLeader)?.id ?? 'storyteller') : 'storyteller');
+    // The shop opens when all is said, so new steps go before it.
+    const end = steps[steps.length - 1]?.do === 'shop' && kind !== 'shop' ? steps.length - 1 : steps.length;
+    onChange([...steps.slice(0, end), newStep(s, kind, mapId, who), ...steps.slice(end)]);
+    // Words are typed straight into the line, so there is nothing to open.
+    setOpen(speaker && (kind === 'say' || kind === 'ask') ? null : end);
+  };
+  const remember = () => {
+    let flag = '';
+    oneUndo(() => { flag = s.addStoryFlag(`${speaker ? `${speakerName(s, speaker)}: ` : ''}${(answer || 'an answer').replace(/[.!]+$/, '')}`); }, () => onChange([...steps, { do: 'moment', flag }]));
+  };
   return (
     <div className="steps">
       {steps.map((step, i) => (
         <div key={i}>
-          {step.do === 'say' && open !== i ? (
+          {step.do === 'ask' || (step.do === 'say' && open !== i) ? (
             <div className="say-row">
-              <button aria-label={`Change this line by ${speakerName(s, step.who)}`} title={speakerName(s, step.who)} onClick={() => setOpen(i)}><TalkPicture data={s} assets={s.approvedAssets} who={step.who} /><small>{speakerName(s, step.who)}</small></button>
-              <TextField label="" aria={`${speakerName(s, step.who)} says`} multiline value={step.text} onCommit={(text) => onChange(steps.map((x, n) => (n === i ? { ...step, text } : x)))} />
+              <button aria-label={`Change this line by ${speakerName(s, step.who)}`} title={speakerName(s, step.who)} onClick={() => setOpen(open === i ? null : i)}><TalkPicture data={s} assets={s.approvedAssets} who={step.who} /><small>{speakerName(s, step.who)}</small></button>
+              <TextField label="" aria={`${speakerName(s, step.who)} ${step.do === 'ask' ? 'asks' : 'says'}`} placeholder={step.do === 'ask' ? 'Will you help us?' : 'Write what they say.'} multiline value={step.text} onCommit={(text) => onChange(steps.map((x, n) => (n === i ? { ...step, text } : x)))} />
             </div>
           ) : (
             <button className="step-row" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>
               <b>{STEP_NAMES[step.do]}</b><span>{stepLine(s, step)}</span>
             </button>
           )}
+          {step.do === 'ask' && <Answers step={step} mapId={mapId} speaker={speaker ?? step.who} roomy={roomy} onChange={(next) => onChange(steps.map((x, n) => (n === i ? next : x)))} />}
           {open === i && (
             <div className="step-open">
               <StepForm key={`${i}_${step.do}`} step={step} mapId={mapId} onChange={(next) => onChange(steps.map((x, n) => (n === i ? next : x)))} />
@@ -213,19 +258,57 @@ export function SceneSteps({ steps, mapId, speaker, onChange }: {
           )}
         </div>
       ))}
-      <select
-        className="wb-select"
-        aria-label="Add a step"
-        value=""
-        onChange={(e) => {
-          const who = speaker ?? [...steps].reverse().find((x) => x.do === 'say')?.who ?? (mapId ? (s.characters.find((c) => c.isLeader)?.id ?? 'storyteller') : 'storyteller');
-          onChange([...steps, newStep(s, e.target.value as SceneStep['do'], mapId, who)]);
-          setOpen(steps.length);
-        }}
-      >
-        <option value="">+ Add to this scene</option>
-        {groups.map((g) => <optgroup key={g.name} label={g.name}>{g.kinds.map((k) => <option key={k} value={k}>{STEP_NAMES[k]}</option>)}</optgroup>)}
+      <div className="row add-step">
+      {roomy && <button className="wb-btn" onClick={() => add('say')}>+ {answer === undefined ? 'Say something' : 'They say'}</button>}
+      {roomy && answer === undefined && <button className="wb-btn" onClick={() => add('ask')}>+ Ask a question</button>}
+      {answer !== undefined && !steps.some((x) => x.do === 'moment') && <button className="wb-btn" title="Anyone in the game can then say something different because of it" onClick={remember}>+ Remember this answer</button>}
+      <select className="wb-select" aria-label="Add a step" value="" onChange={(e) => add(e.target.value as SceneStep['do'])}>
+        <option value="">{roomy || answer !== undefined ? '+ Something else happens' : '+ Add to this scene'}</option>
+        {groups.map((g) => <optgroup key={g.name} label={g.name}>{g.kinds.map((k) => <option key={k} value={k}>{k === 'ask' ? 'Ask a question' : STEP_NAMES[k]}</option>)}</optgroup>)}
       </select>
+      </div>
+    </div>
+  );
+}
+
+/** What the player can answer, side by side, each with what happens then. */
+function Answers({ step, mapId, speaker, roomy, onChange }: { step: AskStep; mapId: string; speaker?: string; roomy?: boolean; onChange: (s: AskStep) => void }) {
+  const set = (n: number, p: Partial<AskStep['answers'][number]>) => onChange({ ...step, answers: step.answers.map((a, i) => (i === n ? { ...a, ...p } : a)) });
+  return (
+    <div className="answers">
+      {step.answers.map((a, n) => (
+        <section key={n} className="answer stack" aria-label={`Answer ${n + 1}`}>
+          <div className="row">
+            <TextField label="" aria={`Answer ${n + 1}`} placeholder="What the player says" value={a.text} onCommit={(text) => set(n, { text })} />
+            {step.answers.length > 1 && <button className="wb-btn plain" aria-label={`Take away answer ${n + 1}`} title="Take this answer away" onClick={() => onChange({ ...step, answers: step.answers.filter((_, i) => i !== n) })}>×</button>}
+          </div>
+          <SceneSteps steps={a.steps} mapId={mapId} speaker={speaker} roomy={roomy} answer={a.text} onChange={(steps) => set(n, { steps })} />
+        </section>
+      ))}
+      {step.answers.length < MOST_ANSWERS && <button className="wb-btn" onClick={() => onChange({ ...step, answers: [...step.answers, { text: '', steps: [] }] })}>+ Another answer</button>}
+    </div>
+  );
+}
+
+/** Everything a scene waits for. All of it has to be true. */
+export function Waits({ link }: { link: StoryLink }) {
+  const s = useWorkbenchStore();
+  const needs = link.onlyIf ?? [];
+  const set = (next: Condition[]) => s.saveLink({ ...link, onlyIf: next.length ? next : undefined });
+  const change = (n: number, c: Condition) => set(needs.map((x, i) => (i === n ? c : x)));
+  return (
+    <div className="waits">
+      {!needs.length && <span className="muted">Any time.</span>}
+      {needs.map((c, n) => (
+        <div key={n} className="wait">
+          <b>{n ? 'and' : 'When'}</b>
+          <MomentPick label="" aria={`Condition ${n + 1}`} none={null} value={c.flag} onChange={(flag) => change(n, { ...c, flag: flag ?? '' })} />
+          <Pick label="" aria="Has it happened?" value={c.not ? 'not' : 'yes'} groups={[{ value: 'yes', label: 'has happened' }, { value: 'not', label: 'has not happened yet' }]} onChange={(v) => change(n, v === 'not' ? { flag: c.flag, not: true } : { flag: c.flag })} />
+          <button className="wb-btn plain" aria-label={`Take away condition ${n + 1}`} title="Take this away" onClick={() => set(needs.filter((_, i) => i !== n))}>×</button>
+          {c.flag && !c.not && !switchedOnBy(s, c.flag).length && <span className="warn-text">Nothing makes this happen yet.</span>}
+        </div>
+      ))}
+      <div><button className="wb-btn" onClick={() => set([...needs, { flag: '' }])}>{needs.length ? '+ and also…' : '+ Only after something has happened'}</button></div>
     </div>
   );
 }
@@ -297,11 +380,9 @@ export function OnlyAfter({ link }: { link: StoryLink }) {
   const s = useWorkbenchStore();
   return (
     <>
-      <div className="with-tip">
-        <MomentPick label="Only after" none="Any time" value={link.onlyIf} onChange={(flag) => s.saveLink({ ...link, onlyIf: flag })} />
-        <Tip>If several scenes fit, the lowest one plays. Move this one with Up and Down.</Tip>
-      </div>
+      <Waits link={link} />
       <div className="row">
+        <Tip>If several scenes fit, the lowest one plays. Move this one with Up and Down.</Tip>
         <button className="wb-btn" onClick={() => s.moveLink(link.id, -1)}>Up</button>
         <button className="wb-btn" onClick={() => s.moveLink(link.id, 1)}>Down</button>
         <button className="wb-btn wb-btn-danger" onClick={() => s.removeLink(link.id)}>Delete scene</button>

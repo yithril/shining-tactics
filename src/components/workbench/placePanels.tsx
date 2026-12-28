@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { startsFight } from '../../engine/storyEngine';
+import { everyStep, startsFight } from '../../engine/storyEngine';
 import { usesOf } from '../../engine/uses';
 import { useWorkbenchStore } from '../../store/workbenchStore';
 import type { BattleMap, ItemDef, MapPortal, StoryLink, TownMapDef, TownThing } from '../../schemas/gameSchemas';
@@ -8,7 +8,7 @@ import { Face } from './CastPage';
 import { makeFaces, makeVillager, useJobs, usePixelLab, villagerAsCast } from './heroMaker';
 import { SquarePick } from './MapGrid';
 import { PictureMaker } from './PictureMaker';
-import { EventCard, mapGroups, OnlyAfter, SceneSteps } from './SceneSteps';
+import { EventCard, firstWords, mapGroups, needsWords } from './SceneSteps';
 import { AssetThumb, DeleteButton, MomentPick, NumberField, Pick, PicturePick, TextField, Tip, toOptions } from './ui';
 
 const LOOKS = { stone: 'Stone', bookshelf: 'Bookshelf', fireplace: 'Fireplace', barrel: 'Barrel', gate: 'Gate' } as const;
@@ -16,7 +16,7 @@ const WHEN: Partial<Record<TownThing['kind'], StoryLink['when']>> = { person: 't
 const HAPPENS: Partial<Record<TownThing['kind'], string>> = { object: 'What happens when the player looks at it', sign: 'What else happens', chest: 'What happens when it is opened', switch: 'What happens when a crate is on it' };
 
 /** A villager, chest, sign or anything else standing in a town. */
-export function ThingPanel({ thing, mapId, onChange, onGone, onCast, onItem, onPictures }: {
+export function ThingPanel({ thing, mapId, onChange, onGone, onCast, onItem, onPictures, onTalk }: {
   thing: TownThing;
   mapId: string;
   onChange: (p: Partial<TownThing>) => void;
@@ -24,6 +24,8 @@ export function ThingPanel({ thing, mapId, onChange, onGone, onCast, onItem, onP
   onCast: (id: string) => void;
   onItem: (id: string) => void;
   onPictures: () => void;
+  /** Opens everything they can say, at one of their talks. */
+  onTalk: (link?: string) => void;
 }) {
   const s = useWorkbenchStore();
   const [open, setOpen] = useState<string | null>(null);
@@ -31,7 +33,7 @@ export function ThingPanel({ thing, mapId, onChange, onGone, onCast, onItem, onP
   const cast = s.characters.find((c) => c.id === thing.characterId);
   const when = WHEN[thing.kind];
   const links = s.storyLinks.filter((l) => l.mapId === mapId && l.target === thing.id && l.when === when);
-  const first = links.find((l) => !l.onlyIf && !startsFight(l));
+  const first = links.find((l) => !l.onlyIf?.length && !startsFight(l));
   // Their own scenes go with them; scenes elsewhere that need them do not.
   const mine = s.storyLinks.filter((l) => l.target === thing.id);
   const uses = usesOf({ ...s, storyLinks: s.storyLinks.filter((l) => !mine.includes(l)) }, 'things', thing.id);
@@ -60,16 +62,15 @@ export function ThingPanel({ thing, mapId, onChange, onGone, onCast, onItem, onP
       )}
       {person && <Talk thing={thing} mapId={mapId} first={first} />}
       {/* Above the parts that appear once they speak, so it never moves under the pointer. */}
-      {person && <Shop thing={thing} everything={links.some((l) => l.steps.some((x) => x.do === 'shop'))} onChange={onChange} onItem={onItem} />}
-      {person && first && <details><summary>{first.steps.length > 1 ? 'The whole talk' : 'Something more happens in this talk'}</summary><SceneSteps steps={first.steps} mapId={mapId} speaker={thing.id} onChange={(steps) => s.saveLink({ ...first, steps })} /></details>}
+      {person && <Shop thing={thing} everything={links.some((l) => everyStep(l.steps).some((x) => x.do === 'shop'))} onChange={onChange} onItem={onItem} />}
+      {person && links.length > 1 && <div className="steps">{links.filter((l) => l !== first).map((l) => <div key={l.id} className="event"><button className="event-row" onClick={() => onTalk(l.id)}><small>{needsWords(s, l)}</small><span>{firstWords(s, l.steps)}</span></button></div>)}</div>}
+      {person && <div><button className="wb-btn" onClick={() => onTalk(first?.id)}>{links.length > 1 ? `Open all ${links.length} talks` : '+ Questions, answers and later talks'}</button></div>}
       {!person && when && (
         <>
           {links.map((l) => <EventCard key={l.id} link={l} open={open === l.id} onToggle={() => setOpen(open === l.id ? null : l.id)} />)}
           <div><button className="wb-btn" onClick={() => setOpen(s.addLink({ mapId, when, target: thing.id, steps: [] }, `${thing.id}_scene`))}>+ {HAPPENS[thing.kind]}</button></div>
         </>
       )}
-      {person && links.filter((l) => l !== first).map((l) => <Later key={l.id} link={l} thing={thing} />)}
-      {person && first && <AddLater thing={thing} mapId={mapId} first={first} />}
       <details>
         <summary>More</summary>
         <div className="stack">
@@ -100,38 +101,12 @@ function Talk({ thing, mapId, first }: { thing: TownThing; mapId: string; first?
   const s = useWorkbenchStore();
   return <Line thing={thing} label="What do they say?" steps={first?.steps ?? []} onChange={(steps) => (first ? s.saveLink({ ...first, steps }) : s.addLink({ mapId, when: 'talk', target: thing.id, steps }, `${thing.id}_talk`))} />;
 }
-/** Parts of a talk that must not get lost when someone says something new: their shop, and saving. */
-export const keepsWorking = (link?: StoryLink): StoryLink['steps'] => link?.steps.filter((x) => x.do === 'shop' || x.do === 'save') ?? [];
 export function Line({ thing, label, steps, placeholder = 'Welcome, traveler!', onChange }: { thing: TownThing; label: string; steps: StoryLink['steps']; placeholder?: string; onChange: (steps: StoryLink['steps']) => void }) {
   const [head, ...rest] = steps;
   const own = head?.do === 'say' && head.who === thing.id;
   if (head?.do === 'say' && !own) return null;
   return <TextField label={label} multiline value={own ? head.text : ''} placeholder={placeholder} onCommit={(text) => onChange(text.trim() ? [{ do: 'say', who: thing.id, text }, ...(own ? rest : steps)] : own ? rest : steps)} />;
 }
-function Later({ link, thing }: { link: StoryLink; thing: TownThing }) {
-  const s = useWorkbenchStore();
-  const after = s.storyFlags.find((f) => f.id === link.onlyIf)?.label;
-  const fight = link.steps.find((x) => x.do === 'fight');
-  const battle = s.battleMaps.find((b) => b.id === fight?.mapId)?.name;
-  return (
-    <div className="card stack">
-      <Line thing={thing} label={battle ? `Before the battle ${battle} they say` : after ? `After "${after}" they say` : 'They also say'} steps={link.steps} onChange={(steps) => s.saveLink({ ...link, steps })} />
-      <details><summary>More about this talk</summary><div className="stack"><SceneSteps steps={link.steps} mapId={link.mapId} speaker={thing.id} onChange={(steps) => s.saveLink({ ...link, steps })} /><OnlyAfter link={link} /></div></details>
-    </div>
-  );
-}
-function AddLater({ thing, mapId, first }: { thing: TownThing; mapId: string; first: StoryLink }) {
-  const s = useWorkbenchStore();
-  const [asking, setAsking] = useState(false);
-  if (!asking) return <div><button className="wb-btn" onClick={() => setAsking(true)}>+ They say something else later</button></div>;
-  return (
-    <div className="card stack">
-      <MomentPick label="After what has happened?" none={null} value={undefined} onChange={(onlyIf) => { if (!onlyIf) return; s.addLink({ mapId, when: 'talk', target: thing.id, onlyIf, steps: [{ do: 'say', who: thing.id, text: 'Write here.' }, ...keepsWorking(first)] }, `${thing.id}_talk`); setAsking(false); }} />
-      <div><button className="wb-btn plain" onClick={() => setAsking(false)}>Cancel</button></div>
-    </div>
-  );
-}
-
 const ITEM_KINDS: Array<[ItemDef['kind'], string]> = [['weapon', 'Weapons'], ['shield', 'Shields'], ['consumable', 'Things to use']];
 const itemGroups = (items: readonly ItemDef[]) => {
   const named = ITEM_KINDS.map(([kind, name]) => ({ name, options: toOptions(items.filter((i) => i.kind === kind)) }));

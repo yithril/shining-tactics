@@ -7,11 +7,11 @@ import { GameSession } from './gameSession';
 import { createInitialRoster, joinByScene, visibleCandidates } from './roster';
 import { upgradeSave } from './saves';
 import { checkStory, opensWith, switchedOnBy } from './storyCheck';
-import { wrapDialogue } from './storyEngine';
+import { hiddenBy, startsFight, wrapDialogue } from './storyEngine';
 import { getSolidAt } from './townEngine';
 import { brokenPointers, unmadeMaps, usesOf } from './uses';
 import { decideEnemyAction } from './ai';
-import type { AIProfileDef, BattleMap, StoryLink } from '../schemas/gameSchemas';
+import { StoryLinkSchema, type AIProfileDef, type BattleMap, type StoryLink } from '../schemas/gameSchemas';
 import { useWorkbenchStore } from '../store/workbenchStore';
 
 const data = loadValidatedGameData();
@@ -442,7 +442,7 @@ describe('winning a battle', () => {
     const own = structuredClone(data);
     own.storyLinks.push(
       { id: 'won', mapId: 'ch1_frozen_bridge', when: 'win', steps: [{ do: 'map', mapId: 'mermaid_cove', col: 4, row: 4 }] },
-      { id: 'later', mapId: 'mermaid_cove', when: 'talk', target: 'mermaid', onlyIf: 'ch1_cleared', steps: [{ do: 'say', who: 'mermaid', text: 'You won!' }] },
+      { id: 'later', mapId: 'mermaid_cove', when: 'talk', target: 'mermaid', onlyIf: [{ flag: 'ch1_cleared' }], steps: [{ do: 'say', who: 'mermaid', text: 'You won!' }] },
     );
     return own;
   };
@@ -542,5 +542,95 @@ describe('battle settings from the Workbench', () => {
     expect(act({ stays: true })).toBe(false);
     expect(act({ guardRadius: 1 })).toBe(false);
     expect(act({ aggression: 0 })).toBe(false);
+  });
+});
+
+describe('questions, answers and conditions', () => {
+  const ask = (answers: Array<{ text: string; steps: StoryLink['steps'] }>) => ({ do: 'ask' as const, who: 'elder', text: 'Will you help?', answers });
+  const person = data.townMaps[0].things.find((t) => t.kind === 'person')!;
+  const talk = (id: string, steps: StoryLink['steps'], onlyIf?: StoryLink['onlyIf']): StoryLink => ({ id, mapId: data.townMaps[0].id, when: 'talk', target: person.id, onlyIf, steps });
+  const play = (links: StoryLink[]) => {
+    const g = new GameSession({ ...data, storyLinks: links }, { testing: true });
+    g.startAt(data.townMaps[0].id);
+    const speak = () => g.interact({ ...person, hidden: false, opened: false }, person);
+    return { g, speak };
+  };
+  const question = talk('q', [
+    ask([
+      { text: 'Yes', steps: [{ do: 'moment', flag: 'promised' }, { do: 'gold', amount: 10 }] },
+      { text: 'No', steps: [{ do: 'say', who: person.id, text: 'A pity.' }] },
+    ]),
+    { do: 'say', who: person.id, text: 'Farewell.' },
+  ]);
+
+  it('plays only the chosen answer, then the rest of the talk', () => {
+    const { g, speak } = play([question]);
+    speak();
+    expect(g.overlay).toMatchObject({ kind: 'ask', answers: ['Yes', 'No'] });
+    g.answer(1);
+    expect(g.overlay).toMatchObject({ kind: 'say', text: 'A pity.' });
+    g.advance();
+    expect(g.overlay).toMatchObject({ kind: 'say', text: 'Farewell.' });
+    g.advance();
+    expect(g.playing).toBe(false);
+    expect(g.story.flags).not.toContain('promised');
+  });
+
+  it('still gives the present when the player says no first, and only once', () => {
+    const { g, speak } = play([question]);
+    const gold = g.economy.gold;
+    speak(); g.answer(1); skipScene(g);
+    speak(); g.answer(0); skipScene(g);
+    expect(g.economy.gold).toBe(gold + 10);
+    speak(); g.answer(0); skipScene(g);
+    expect(g.economy.gold).toBe(gold + 10);
+    expect(g.story.flags).toContain('promised');
+  });
+
+  it('shows a long question in full before the answers', () => {
+    const { g, speak } = play([talk('q', [{ ...ask([{ text: 'Yes', steps: [] }]), text: 'word '.repeat(60) }])]);
+    speak();
+    expect(g.overlay?.kind).toBe('say');
+    g.advance();
+    while (g.overlay?.kind === 'say') g.advance();
+    expect(g.overlay?.kind).toBe('ask');
+  });
+
+  it('waits for every condition, and for things that have not happened', () => {
+    const say = (text: string): StoryLink['steps'] => [{ do: 'say', who: person.id, text }];
+    const { g, speak } = play([talk('a', say('first')), talk('b', say('both'), [{ flag: 'x' }, { flag: 'y' }]), talk('c', say('x, no z'), [{ flag: 'x' }, { flag: 'w' }, { flag: 'z', not: true }])]);
+    const hears = (...flags: string[]) => { g.story = { ...g.story, flags }; speak(); const o = g.overlay; skipScene(g); return o && 'text' in o ? o.text : ''; };
+    expect(hears('x')).toBe('first');
+    expect(hears('x', 'y')).toBe('both');
+    expect(hears('x', 'y', 'w')).toBe('x, no z');
+    expect(hears('x', 'y', 'w', 'z')).toBe('both');
+  });
+
+  it('reads the older way of writing one condition', () => {
+    expect(StoryLinkSchema.parse({ ...talk('a', []), onlyIf: 'x' }).onlyIf).toEqual([{ flag: 'x' }]);
+  });
+
+  it('finds flags, battles and items inside answers', () => {
+    const d = { ...data, storyLinks: [talk('q', [ask([{ text: 'Yes', steps: [ask([{ text: 'Sure', steps: [{ do: 'moment', flag: 'deep' }, { do: 'item', itemId: data.items[0].id }] }])] }])])] };
+    expect(switchedOnBy(d, 'deep')).toHaveLength(1);
+    expect(usesOf(d, 'items', data.items[0].id).some((u) => u.startsWith('Scene'))).toBe(true);
+    expect(startsFight(talk('f', [ask([{ text: 'Fight', steps: [{ do: 'fight', mapId: 'b' }] }])]), 'b')).toBe(true);
+  });
+
+  it('knows when a talk can never be used', () => {
+    const a = talk('a', [], [{ flag: 'x' }]);
+    expect(hiddenBy([a, talk('b', [])], a)?.id).toBe('b');
+    expect(hiddenBy([a, talk('b', [], [{ flag: 'x' }, { flag: 'y' }])], a)).toBeUndefined();
+  });
+
+  it('tries one talk by itself, with what it waits for already done', () => {
+    const { g } = play([]);
+    g.tryLink({ ...question, onlyIf: [{ flag: 'won' }] });
+    g.answer(0);
+    skipScene(g);
+    expect(g.story.flags).toEqual(['won', 'promised']);
+    expect(g.tried?.map((x) => x.do)).toEqual(['ask', 'moment', 'gold', 'say']);
+    g.tryLink(talk('f', [{ do: 'fight', mapId: data.battleMaps[0].id }]));
+    expect(g.tried?.map((x) => x.do)).toEqual(['fight']);
   });
 });

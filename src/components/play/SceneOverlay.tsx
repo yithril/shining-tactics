@@ -26,7 +26,7 @@ function useTyped(text: string, speed: number) {
   return { shown, typing: shown < text.length, finish: () => setAt({ text, shown: text.length }) };
 }
 
-export function TalkBox({ name, text, picture, shown = text.length }: { name: string; text: string; picture?: ReactNode; shown?: number }) {
+export function TalkBox({ name, text, picture, shown = text.length, children }: { name: string; text: string; picture?: ReactNode; shown?: number; children?: ReactNode }) {
   return (
     <div className="wb-retro-box talk-box">
       {picture}
@@ -34,8 +34,9 @@ export function TalkBox({ name, text, picture, shown = text.length }: { name: st
         {name && <b>{name}</b>}
         {/* The hidden rest keeps words from jumping to the next line as they are typed. */}
         <p aria-label={text}>
-          <span aria-hidden="true">{text.slice(0, shown)}<span style={{ visibility: 'hidden' }}>{text.slice(shown)}</span>{shown >= text.length && <i className="talk-more">▼</i>}</span>
+          <span aria-hidden="true">{text.slice(0, shown)}<span style={{ visibility: 'hidden' }}>{text.slice(shown)}</span>{shown >= text.length && !children && <i className="talk-more">▼</i>}</span>
         </p>
+        {children}
       </div>
     </div>
   );
@@ -71,13 +72,16 @@ export function SceneOverlay({ session, assets, onSave }: {
   const overlay = session.overlay;
   const [saving, setSaving] = useState<'ask' | 'busy' | 'failed'>('ask');
   const [yes, setYes] = useState(true);
+  const [at, setAt] = useState(0);
   const act = useRef<() => void>(() => undefined);
-  const typed = useTyped(overlay?.kind === 'say' ? overlay.text : '', session.data.settings.textSpeed);
+  const typed = useTyped(overlay?.kind === 'say' || overlay?.kind === 'ask' ? overlay.text : '', session.data.settings.textSpeed);
 
-  const goOn = () => {
+  const goOn = (answer = 0) => {
     setSaving('ask');
     setYes(true);
-    session.advance();
+    setAt(0);
+    if (overlay?.kind === 'ask') session.answer(answer);
+    else session.advance();
   };
   const choose = (save: boolean) => {
     if (saving === 'busy') return;
@@ -91,6 +95,7 @@ export function SceneOverlay({ session, assets, onSave }: {
     if (typed.typing) return typed.finish();
     audioManager.playSfx('ui_confirm');
     if (overlay.kind === 'save') choose(yes);
+    else if (overlay.kind === 'ask') goOn(at);
     else goOn();
   };
 
@@ -101,7 +106,12 @@ export function SceneOverlay({ session, assets, onSave }: {
       if (e.ctrlKey || e.metaKey || e.altKey || e.key === 'Tab') return;
       e.stopPropagation();
       e.preventDefault();
-      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'a', 'd', 'w', 's'].includes(e.key)) setYes((v) => !v);
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'a', 'd', 'w', 's'].includes(e.key)) {
+        setYes((v) => !v);
+        const { answers } = overlay.kind === 'ask' ? overlay : { answers: [] };
+        const by = ['ArrowLeft', 'ArrowUp', 'a', 'w'].includes(e.key) ? -1 : 1;
+        if (answers.length) setAt((n) => (n + by + answers.length) % answers.length);
+      }
       else if (!e.repeat && ['Enter', ' ', 'z', 'Z'].includes(e.key)) act.current();
     };
     window.addEventListener('keydown', onKey, true);
@@ -129,7 +139,7 @@ export function SceneOverlay({ session, assets, onSave }: {
             <p>{saving === 'failed' ? 'The save did not work in this browser.' : 'Save your journey?'}</p>
             <span className="talk-choices">
               {saving === 'failed' ? (
-                <button onClick={goOn}>Go on</button>
+                <button onClick={() => goOn()}>Go on</button>
               ) : (
                 <>
                   <button data-on={yes} disabled={saving === 'busy'} onClick={() => choose(true)}>Yes</button>
@@ -143,11 +153,17 @@ export function SceneOverlay({ session, assets, onSave }: {
     );
   }
   return (
-    <div className="scene-overlay" data-kind={overlay.kind} onClick={() => act.current()} aria-live="polite">
+    <div className="scene-overlay" data-kind={overlay.kind} onClick={() => { if (overlay.kind !== 'ask' || typed.typing) act.current(); }} aria-live="polite">
       {overlay.kind === 'title' ? (
         <h2>{overlay.text}</h2>
       ) : (
-        <TalkBox name={overlay.name} text={overlay.text} shown={typed.shown} picture={<TalkPicture data={session.data} assets={assets} who={overlay.who} roster={session.roster} />} />
+        <TalkBox name={overlay.name} text={overlay.text} shown={typed.shown} picture={<TalkPicture data={session.data} assets={assets} who={overlay.who} roster={session.roster} />}>
+          {overlay.kind === 'ask' && (
+            <span className="talk-choices" style={typed.typing ? { visibility: 'hidden' } : undefined}>
+              {overlay.answers.map((a, n) => <button key={n} data-on={n === at} onPointerEnter={() => setAt(n)} onClick={(e) => { e.stopPropagation(); audioManager.playSfx('ui_confirm'); goOn(n); }}>{a || '…'}</button>)}
+            </span>
+          )}
+        </TalkBox>
       )}
     </div>
   );

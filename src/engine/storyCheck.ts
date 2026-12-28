@@ -1,3 +1,4 @@
+import { everyStep } from './storyEngine';
 import type { BattleMap, Campaign, CharacterDef, FlagDef, StoryLink, TownMapDef, WorldMap } from '../schemas/gameSchemas';
 
 export interface StoryData {
@@ -15,7 +16,7 @@ export type StoryStop = StoryAct['nodes'][number];
 
 /** Winning this battle sends the player somewhere, so the next map does not simply begin. */
 export const sendsAway = (links: readonly StoryLink[], stop?: StoryStop): boolean =>
-  stop?.kind === 'battle' && links.some((l) => l.when === 'win' && l.mapId === stop.refId && l.steps.some((s) => s.do === 'map' || s.do === 'fight'));
+  stop?.kind === 'battle' && links.some((l) => l.when === 'win' && l.mapId === stop.refId && everyStep(l.steps).some((s) => s.do === 'map' || s.do === 'fight'));
 
 export interface StopReport {
   act: StoryAct;
@@ -71,7 +72,7 @@ export function switchedOnBy(d: StoryData, flag: string): string[] {
   return [
     ...d.battleMaps.filter((b) => b.winFlag === flag).map((b) => `Winning ${b.name}`),
     ...d.storyLinks
-      .filter((l) => l.steps.some((s) => s.do === 'moment' && s.flag === flag))
+      .filter((l) => everyStep(l.steps).some((s) => s.do === 'moment' && s.flag === flag))
       .map((l) => describeLink(d, l)),
   ];
 }
@@ -90,8 +91,7 @@ export function opensWith(d: StoryData, flag: string): FlagUse[] {
     a.nodes.filter((n) => n.unlockFlag === flag).map((n) => ({ text: `Story: ${n.label}` })),
   );
   const links = d.storyLinks
-    .filter((l) => l.onlyIf === flag)
-    .map((l) => ({ text: describeLink(d, l), mapId: l.mapId || undefined }));
+    .flatMap((l) => (l.onlyIf ?? []).filter((c) => c.flag === flag).map((c) => ({ text: `${describeLink(d, l)}${c.not ? ', until then' : ''}`, mapId: l.mapId || undefined })));
   return [...doors, ...stops, ...links];
 }
 
@@ -119,7 +119,7 @@ export function checkStory(d: StoryData, onlyActs?: ReadonlySet<string>): StopRe
   let reachedCount = 0;
   const run = (link: StoryLink) => {
     let changed = false;
-    for (const step of link.steps) {
+    for (const step of everyStep(link.steps)) {
       if (step.do === 'moment' && step.flag && !flags.has(step.flag)) {
         flags.add(step.flag);
         changed = true;
@@ -152,7 +152,8 @@ export function checkStory(d: StoryData, onlyActs?: ReadonlySet<string>): StopRe
     }
     const stopsReached = new Set(stops.slice(0, reachedCount).map((s) => s.stop.id));
     for (const link of d.storyLinks) {
-      if (link.onlyIf && !flags.has(link.onlyIf)) continue;
+      // "Not yet" was true at the start, so only the rest has to be reached.
+      if (link.onlyIf?.some((c) => !c.not && !flags.has(c.flag))) continue;
       const here = link.mapId ? maps.has(link.mapId) : link.when === 'stop' && stopsReached.has(link.target ?? '');
       if (here && run(link)) changed = true;
     }

@@ -4,6 +4,7 @@ import { useWorkbenchStore } from '../../store/workbenchStore';
 import { walkSheet } from '../../engine/looks';
 import type { AssetManifestEntry } from '../../schemas/gameSchemas';
 import { isWorkingPicture } from './artTools';
+import { oneUndo } from './autosave';
 
 const SLOT_NAMES: Record<string, string> = { face: 'portrait', front: 'body, front', back: 'body, back', map: 'map pictures', battle: 'battle poses', thrust: 'thrusting', shoot: 'shooting', bare: 'bare hands', held: 'in the hand' };
 /** A readable name for a picture. */
@@ -165,7 +166,9 @@ export interface OptionGroup {
 
 export const toOptions = (list: ReadonlyArray<{ id: string; name: string }>) => list.map((x) => ({ value: x.id, label: x.name }));
 
-export function Pick({ label, value, groups, onChange }: {
+export function Pick({ label, aria, value, groups, onChange }: {
+  /** Its name when no label is shown. */
+  aria?: string;
   label: string;
   value: string;
   groups: OptionGroup[] | OptionGroup['options'];
@@ -176,7 +179,7 @@ export function Pick({ label, value, groups, onChange }: {
   return (
     <label className="wb-label">
       {label}
-      <select className="wb-select" value={value} onChange={(e) => onChange(e.target.value)}>
+      <select className="wb-select" aria-label={aria} value={value} onChange={(e) => onChange(e.target.value)}>
         {!known && <option value={value}>{value ? 'Missing: choose again' : 'Choose'}</option>}
         {all.filter((g) => g.options.length).map((g, i) => {
           const options = g.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>);
@@ -189,7 +192,8 @@ export function Pick({ label, value, groups, onChange }: {
 const FragmentGroup = ({ children }: { children: ReactNode }) => <>{children}</>;
 
 /** Chooses a story moment, or makes a new one on the spot. */
-export function MomentPick({ label, value, none = 'Always', onChange }: {
+export function MomentPick({ label, aria, value, none = 'Always', onChange }: {
+  aria?: string;
   label: string;
   value: string | undefined;
   /** Words for "no moment needed". Pass null when one must be chosen. */
@@ -198,7 +202,15 @@ export function MomentPick({ label, value, none = 'Always', onChange }: {
 }) {
   const flags = useWorkbenchStore((s) => s.storyFlags);
   const addStoryFlag = useWorkbenchStore((s) => s.addStoryFlag);
+  const battles = useWorkbenchStore((s) => s.battleMaps);
+  const updateBattleMap = useWorkbenchStore((s) => s.updateBattleMap);
   const [naming, setNaming] = useState<string | null>(null);
+  const wins = new Set(battles.map((b) => b.winFlag));
+  /** Winning a battle is only remembered once something asks about it. */
+  const won = (id: string) => {
+    let flag = '';
+    oneUndo(() => { flag = addStoryFlag(`${battles.find((b) => b.id === id)!.name} won`); }, () => updateBattleMap(id, { winFlag: flag }), () => onChange(flag));
+  };
   if (naming !== null) {
     const make = () => {
       if (naming.trim()) onChange(addStoryFlag(naming.trim()));
@@ -217,13 +229,15 @@ export function MomentPick({ label, value, none = 'Always', onChange }: {
   return (
     <Pick
       label={label}
+      aria={aria}
       value={value ?? ''}
       groups={[
         { options: none === null ? [] : [{ value: '', label: none }] },
-        { name: none === null ? 'Story moments' : 'After this has happened', options: flags.map((f) => ({ value: f.id, label: f.label })) },
+        { name: none === null ? 'Story moments' : 'After this has happened', options: flags.filter((f) => !wins.has(f.id)).map((f) => ({ value: f.id, label: f.label })) },
+        { name: 'Battles', options: [...flags.filter((f) => wins.has(f.id)).map((f) => ({ value: f.id, label: f.label })), ...battles.filter((b) => !b.winFlag).map((b) => ({ value: `+win:${b.id}`, label: `${b.name} won` }))] },
         { options: [{ value: '+new', label: 'New story moment…' }] },
       ]}
-      onChange={(v) => (v === '+new' ? setNaming('') : onChange(v || undefined))}
+      onChange={(v) => (v === '+new' ? setNaming('') : v.startsWith('+win:') ? won(v.slice(5)) : onChange(v || undefined))}
     />
   );
 }

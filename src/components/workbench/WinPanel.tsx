@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { codeAt } from '../../engine/layers';
-import { startsFight } from '../../engine/storyEngine';
+import { everyStep, startsFight, waitsOnlyFor } from '../../engine/storyEngine';
 import { useWorkbenchStore, type WorkbenchStore } from '../../store/workbenchStore';
 import type { BattleMap, SceneStep, StoryLink, TownMapDef, TownThing } from '../../schemas/gameSchemas';
 import { oneUndo } from './autosave';
 import { SquarePick, ThingIcon } from './MapGrid';
-import { keepsWorking, Line } from './placePanels';
+import { Line } from './placePanels';
+import { keepsWorking } from './TalkPage';
 import { go } from './routes';
 import { mapGroups, SceneSteps } from './SceneSteps';
 import { MomentPick, NumberField, Pick, Tip, toOptions } from './ui';
@@ -15,7 +16,7 @@ type Going = Extract<SceneStep, { do: 'map' | 'fight' }>;
 const isGoing = (x: SceneStep): x is Going => x.do === 'map' || x.do === 'fight';
 
 /** The scene that always plays when this battle is won. */
-export const winLink = (links: readonly StoryLink[], mapId: string) => [...links].reverse().find((l) => l.mapId === mapId && l.when === 'win' && !l.onlyIf);
+export const winLink = (links: readonly StoryLink[], mapId: string) => [...links].reverse().find((l) => l.mapId === mapId && l.when === 'win' && !l.onlyIf?.length);
 export const goingTo = (link?: StoryLink) => link?.steps.find(isGoing);
 
 /** Everything about winning one battle: how, where the player goes, and what people say afterwards. */
@@ -92,7 +93,7 @@ function Landing({ town, col, row }: { town: TownMapDef; col?: number; row?: num
   const s = useWorkbenchStore();
   const sq = col !== undefined && row !== undefined ? { col, row } : null;
   const blocked = sq && inTheWay(s, town, sq);
-  const wayOut = town.portals.length > 0 || s.storyLinks.some((l) => l.mapId === town.id && l.steps.some(isGoing));
+  const wayOut = town.portals.length > 0 || s.storyLinks.some((l) => l.mapId === town.id && everyStep(l.steps).some(isGoing));
   return (
     <>
       {blocked && <span className="warn-text">Something is in the way on that square, so they will appear right beside it.</span>}
@@ -110,17 +111,17 @@ function Afterwards({ battle, town }: { battle: BattleMap; town?: TownMapDef }) 
   const place = towns.find((t) => t.id === where);
   const flag = battle.winFlag;
   const talks = (who: string) => s.storyLinks.filter((l) => l.mapId === where && l.when === 'talk' && l.target === who);
-  const after = (who: string) => (flag ? [...talks(who)].reverse().find((l) => l.onlyIf === flag) : undefined);
-  const usual = (who: string) => [...talks(who)].reverse().find((l) => !l.onlyIf && !startsFight(l));
+  const after = (who: string) => (flag ? [...talks(who)].reverse().find((l) => waitsOnlyFor(l, flag)) : undefined);
+  const usual = (who: string) => [...talks(who)].reverse().find((l) => !l.onlyIf?.length && !startsFight(l));
   const change = (who: string, steps: SceneStep[]) => {
     const now = after(who);
     // With no words left, only their shop or saving would remain, so they go back to what they always say.
     if (now) return steps.length > keepsWorking(now).length ? s.saveLink({ ...now, steps }) : s.removeLink(now.id);
-    if (steps.length) needWinFlag(battle, (onlyIf) => s.addLink({ mapId: where, when: 'talk', target: who, onlyIf, steps: [...steps, ...keepsWorking(usual(who))] }, `${who}_talk`));
+    if (steps.length) needWinFlag(battle, (won) => s.addLink({ mapId: where, when: 'talk', target: who, onlyIf: [{ flag: won }], steps: [...steps, ...keepsWorking(usual(who))] }, `${who}_talk`));
   };
   const people = place?.things.filter((t) => t.kind === 'person') ?? [];
   const shown = all ? people : [...people.filter((p) => after(p.id)), ...people.filter((p) => !after(p.id))].slice(0, SHOWN).sort((a, b) => people.indexOf(a) - people.indexOf(b));
-  const changed = flag ? s.storyLinks.filter((l) => l.when === 'talk' && l.onlyIf === flag).length : 0;
+  const changed = flag ? s.storyLinks.filter((l) => l.when === 'talk' && waitsOnlyFor(l, flag)).length : 0;
   const row = (p: TownThing) => {
     const own = after(p.id);
     const first = usual(p.id)?.steps.find((x) => x.do === 'say');

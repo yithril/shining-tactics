@@ -24,7 +24,11 @@
     "mapId": "oakhaven_town",
     "when": "talk",
     "target": "priest_aldous",
-    "onlyIf": "ch1_cleared",
+    "onlyIf": [
+      {
+        "flag": "ch1_cleared"
+      }
+    ],
     "steps": [
       {
         "do": "say",
@@ -128,7 +132,11 @@
     "when": "step",
     "col": 9,
     "row": 2,
-    "onlyIf": "stone_moved",
+    "onlyIf": [
+      {
+        "flag": "stone_moved"
+      }
+    ],
     "steps": [
       {
         "do": "say",

@@ -20,8 +20,10 @@ import { Items, Tiles } from './RulesEditor';
 import { EventCard } from './SceneSteps';
 import { Gone, InTheStory } from './StoryStops';
 import { usesOf } from '../../engine/uses';
+import { everyStep } from '../../engine/storyEngine';
 import { goingTo, WinPanel, winLink } from './WinPanel';
 import { StartPanel } from './StartPanel';
+import { TalkPage } from './TalkPage';
 import { DeleteButton, NumberField, Pick, TextField, toOptions } from './ui';
 
 /** The world map can only draw these. */
@@ -34,7 +36,7 @@ export type Selection =
   | { kind: 'thing' | 'door'; id: string }
   | { kind: 'exit' | 'player' }
   | null;
-type OnTop = { kind: 'newTile' } | { kind: 'tile' | 'cast' | 'item' | 'villager'; id: string } | null;
+type OnTop = { kind: 'newTile' } | { kind: 'tile' | 'cast' | 'item' | 'villager'; id: string } | { kind: 'talk'; id: string; link?: string } | null;
 
 /** What you were doing on each map, so coming back finds it the same. */
 interface Doing { layer: Layer; brush: string; tool: Tool; sel: Selection; zoom: number; stamps?: boolean; stamp?: string }
@@ -251,7 +253,7 @@ function Place({ id }: { id: string }) {
   const links = s.storyLinks.filter((l) => l.mapId === id);
   const nameOf = (c: string) => s.characters.find((x) => x.id === c)?.name ?? 'Someone deleted';
   const marks: MapMark[] = [
-    ...links.filter((l) => l.when === 'step' && l.col !== undefined && !quiet).map((l) => { const to = l.steps.find((x) => x.do === 'fight')?.mapId; return { key: l.id, col: l.col!, row: l.row!, ring: '#b48cff', label: to && `Starts ${s.battleMaps.find((b) => b.id === to)?.name ?? 'a battle'}` }; }),
+    ...links.filter((l) => l.when === 'step' && l.col !== undefined && !quiet).map((l) => { const to = everyStep(l.steps).find((x) => x.do === 'fight')?.mapId; return { key: l.id, col: l.col!, row: l.row!, ring: '#b48cff', label: to && `Starts ${s.battleMaps.find((b) => b.id === to)?.name ?? 'a battle'}` }; }),
     ...(town && !quiet ? [mark({ kind: 'player' }, town.start, { ring: '#46d978', label: 'Start', name: 'Where the player starts' })] : []),
     // Where the player appears after winning a battle.
     ...(town && !quiet ? s.battleMaps.flatMap((b) => {
@@ -391,7 +393,7 @@ function Place({ id }: { id: string }) {
           </>
         )}
         {layer === 'people' && (
-          thing && town ? <ThingPanel key={thing.id} thing={thing} mapId={id} onChange={(p) => changeThing(thing.id, p)} onGone={clear} onCast={(c) => setOnTop({ kind: 'cast', id: c })} onItem={(i) => setOnTop({ kind: 'item', id: i })} onPictures={() => setOnTop({ kind: 'villager', id: thing.id })} />
+          thing && town ? <ThingPanel key={thing.id} thing={thing} mapId={id} onChange={(p) => changeThing(thing.id, p)} onGone={clear} onCast={(c) => setOnTop({ kind: 'cast', id: c })} onItem={(i) => setOnTop({ kind: 'item', id: i })} onPictures={() => setOnTop({ kind: 'villager', id: thing.id })} onTalk={(link) => setOnTop({ kind: 'talk', id: thing.id, link })} />
             : door ? <DoorPanel key={door.id} door={door} town={town} onChange={(p) => setPortals(portals.map((x) => (x.id === door.id ? { ...x, ...p } : x)))} onRemove={() => { setPortals(portals.filter((x) => x.id !== door.id)); clear(); }} />
               : foe && battle && sel?.kind === 'foe' ? <FoePanel foe={foe} onEdit={() => setOnTop({ kind: 'cast', id: foe.characterId })} onChange={(p) => s.updateBattleMap(id, { placements: battle.placements.map((x, i) => (i === sel.at ? { ...x, ...p } : x)) })} onRemove={() => { s.updateBattleMap(id, { placements: battle.placements.filter((_, i) => i !== sel.at) }); clear(); }} />
                 : sel?.kind === 'start' && battle?.startSquares[sel.at] ? (
@@ -418,6 +420,7 @@ function Place({ id }: { id: string }) {
           {onTop.kind === 'tile' && <div className="narrow"><Tiles id={onTop.id} alone /></div>}
           {onTop.kind === 'cast' && <div className="narrow"><CharacterPage id={onTop.id} onGone={() => setOnTop(null)} /></div>}
           {onTop.kind === 'item' && <div className="narrow"><Items id={onTop.id} alone done={{ label: !thing ? 'Done' : thing.kind === 'chest' ? 'Put it in the chest' : `Sell it at ${thing.name}'s shop`, run: () => setOnTop(null) }} /></div>}
+          {onTop.kind === 'talk' && town?.things.some((t) => t.id === onTop.id) && <TalkPage thing={town.things.find((t) => t.id === onTop.id)!} mapId={id} start={onTop.link} />}
           {onTop.kind === 'villager' && town?.things.some((t) => t.id === onTop.id) && <div className="narrow"><VillagerPictures mapId={id} thing={town.things.find((t) => t.id === onTop.id)!} onChange={(p) => changeThing(onTop.id, p)} /></div>}
         </Over>
       )}

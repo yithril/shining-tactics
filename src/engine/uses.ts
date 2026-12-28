@@ -1,12 +1,13 @@
 import type { GameData } from '../data';
 import { describeLink } from './storyCheck';
+import { everyStep } from './storyEngine';
 
 type UseKind = 'characters' | 'skills' | 'items' | 'disciplines' | 'aiProfiles' | 'battleMaps' | 'townMaps' | 'things' | 'tiles';
 
 /** Every place that needs something, in plain words. Empty means it is safe to delete. */
 export function usesOf(d: Omit<GameData, 'gameStyle'>, kind: UseKind, id: string): string[] {
   const inLinks = (test: (s: GameData['storyLinks'][number]['steps'][number]) => boolean) =>
-    d.storyLinks.filter((l) => l.steps.some(test)).map((l) => `Scene: ${describeLink(d, l)}`);
+    d.storyLinks.filter((l) => everyStep(l.steps).some(test)).map((l) => `Scene: ${describeLink(d, l)}`);
   const about = () => d.storyLinks.filter((l) => l.target === id).map((l) => `Scene: ${describeLink(d, l)}`);
   let uses: string[] = [];
   if (kind === 'characters') {
@@ -14,11 +15,11 @@ export function usesOf(d: Omit<GameData, 'gameStyle'>, kind: UseKind, id: string
       ...d.battleMaps.filter((m) => m.placements.some((p) => p.characterId === id) || m.win.characterId === id).map((m) => m.name),
       ...d.townMaps.filter((t) => t.things.some((x) => x.characterId === id)).map((t) => t.name),
       ...d.characters.filter((c) => c.rivalId === id).map((c) => `${c.name}'s rival`),
-      ...inLinks((s) => (s.do === 'say' && s.who === id) || ((s.do === 'join' || s.do === 'foe') && s.characterId === id)),
+      ...inLinks((s) => ((s.do === 'say' || s.do === 'ask') && s.who === id) || ((s.do === 'join' || s.do === 'foe') && s.characterId === id)),
       ...about(),
     ];
   } else if (kind === 'things') {
-    uses = [...inLinks((s) => (s.do === 'say' && s.who === id) || (s.do === 'move' && s.thingId === id)), ...about()];
+    uses = [...inLinks((s) => ((s.do === 'say' || s.do === 'ask') && s.who === id) || (s.do === 'move' && s.thingId === id)), ...about()];
   } else if (kind === 'items') {
     uses = [
       ...d.townMaps.flatMap((t) => t.things.filter((x) => x.itemId === id).map((x) => `${t.name}: ${x.name}`)),
@@ -99,9 +100,9 @@ export function brokenPointers(d: Omit<GameData, 'gameStyle'>): string[] {
     const where = describeLink(d, l);
     if (l.mapId && !maps.has(l.mapId)) out.push(`${where}: its map was deleted.`);
     if (l.target && !(l.when === 'stop' ? stops.has(l.target) : things.has(l.target) || chars.has(l.target))) out.push(`${where}: who or what it is about was deleted.`);
-    needFlag(l.onlyIf, where);
-    for (const s of l.steps) {
-      if (s.do === 'say' && s.who && s.who !== 'storyteller' && !chars.has(s.who) && !things.has(s.who)) out.push(`${where}: a speaker was deleted.`);
+    l.onlyIf?.forEach((c) => needFlag(c.flag, where));
+    for (const s of everyStep(l.steps)) {
+      if ((s.do === 'say' || s.do === 'ask') && s.who && s.who !== 'storyteller' && !chars.has(s.who) && !things.has(s.who)) out.push(`${where}: a speaker was deleted.`);
       if ((s.do === 'join' || s.do === 'foe') && !chars.has(s.characterId)) out.push(`${where}: a character was deleted.`);
       if (s.do === 'item' && !items.has(s.itemId)) out.push(`${where}: an item was deleted.`);
       if (s.do === 'moment') needFlag(s.flag, where);
@@ -133,7 +134,7 @@ export function unmadeMaps(d: Omit<GameData, 'gameStyle'>): string[] {
     ...[...d.townMaps, d.worldMap].flatMap((m) =>
       m.portals.filter((p) => !maps.has(p.targetMapId)).map((p) => `${m.name}, door "${p.label}": that map has not been made yet.`)),
     ...d.storyLinks
-      .filter((l) => l.steps.some((s) => (s.do === 'map' || s.do === 'fight') && !maps.has(s.mapId)))
+      .filter((l) => everyStep(l.steps).some((s) => (s.do === 'map' || s.do === 'fight') && !maps.has(s.mapId)))
       .map((l) => `${describeLink(d, l)}: it leads to a map that has not been made yet.`),
     ...d.storyLinks
       .filter((l) => l.when === 'step' && (l.col === undefined || l.row === undefined))
@@ -142,7 +143,13 @@ export function unmadeMaps(d: Omit<GameData, 'gameStyle'>): string[] {
       .filter((l) => NEEDS_TARGET.includes(l.when) && !l.target)
       .map((l) => `${describeLink(d, l)}: choose who or what.`),
     ...d.storyLinks
-      .filter((l) => l.steps.some((s) => s.do === 'moment' && !s.flag))
+      .filter((l) => everyStep(l.steps).some((s) => s.do === 'moment' && !s.flag))
       .map((l) => `${describeLink(d, l)}: choose the story moment.`),
+    ...d.storyLinks
+      .filter((l) => l.onlyIf?.some((c) => !c.flag))
+      .map((l) => `${describeLink(d, l)}: choose what it waits for.`),
+    ...d.storyLinks
+      .filter((l) => everyStep(l.steps).some((s) => s.do === 'ask' && s.answers.some((a) => !a.text.trim())))
+      .map((l) => `${describeLink(d, l)}: an answer has no words yet.`),
   ];
 }
