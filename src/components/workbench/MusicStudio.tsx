@@ -13,6 +13,7 @@ const AUDIO_ROLES: Array<{ value: AudioRole; label: string }> = [
   { value: 'world_map', label: 'World map' },
   { value: 'cutscene', label: 'Attack scenes and story' },
   { value: 'title', label: 'Title screen' },
+  { value: 'chosen', label: 'Only where I choose it' },
 ];
 
 const BATTLE_MUSIC_MODES: Array<{ value: BattleMusicMode; label: string }> = [

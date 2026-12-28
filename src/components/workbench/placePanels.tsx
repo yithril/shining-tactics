@@ -4,6 +4,7 @@ import { usesOf } from '../../engine/uses';
 import { useWorkbenchStore } from '../../store/workbenchStore';
 import type { BattleMap, ItemDef, MapPortal, StoryLink, TownMapDef, TownThing } from '../../schemas/gameSchemas';
 import { oneUndo } from './autosave';
+import { FoeBelongings } from './Belongings';
 import { Face } from './CastPage';
 import { makeFaces, makeVillager, useJobs, usePixelLab, villagerAsCast } from './heroMaker';
 import { SquarePick } from './MapGrid';
@@ -197,7 +198,7 @@ export function DoorPanel({ door, town, onChange, onRemove }: { door: MapPortal;
   );
 }
 
-export function FoePanel({ foe, onEdit, onChange, onRemove }: { foe: BattleMap['placements'][number]; onEdit: () => void; onChange: (p: Partial<BattleMap['placements'][number]>) => void; onRemove: () => void }) {
+export function FoePanel({ foe, mapName, onEdit, onChange, onRemove }: { foe: BattleMap['placements'][number]; mapName: string; onEdit: () => void; onChange: (p: Partial<BattleMap['placements'][number]>) => void; onRemove: () => void }) {
   const s = useWorkbenchStore();
   const c = s.characters.find((x) => x.id === foe.characterId);
   const doing = useJobs((x) => x.jobs[foe.characterId]?.doing);
@@ -206,8 +207,11 @@ export function FoePanel({ foe, onEdit, onChange, onRemove }: { foe: BattleMap['
     <div className="stack">
       {c && <div className="who small"><Face c={c} size={72} /><div><h2>{c.name}</h2><span className="muted">{doing ? 'Being drawn…' : `Level ${c.level}`}</span></div></div>}
       <div><button className="wb-btn" disabled={!c} onClick={onEdit}>{c && !c.assetId ? `Draw ${c.name}` : `Change ${c?.name ?? 'them'}`}</button></div>
-      <Pick label="In this battle" value={foe.aiProfile ?? ''} groups={[{ options: [{ value: '', label: usual ? `As usual (${usual})` : 'As usual' }, ...toOptions(s.aiProfiles)] }]} onChange={(v) => onChange({ aiProfile: v || undefined })} />
+      {c && <FoeBelongings foe={foe} c={c} back={mapName} onChange={onChange} />}
+      <details><summary>More</summary><div className="stack">
+      <Pick label="How it acts here" value={foe.aiProfile ?? ''} groups={[{ options: [{ value: '', label: usual ? `As usual (${usual})` : 'As usual' }, ...toOptions(s.aiProfiles)] }]} onChange={(v) => onChange({ aiProfile: v || undefined })} />
       <div><button className="wb-btn wb-btn-danger" onClick={onRemove}>Take out of this battle</button></div>
+      </div></details>
     </div>
   );
 }

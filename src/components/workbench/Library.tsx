@@ -6,6 +6,7 @@ import { KeptPictures, MakeScreen, StyleScreen } from './AssetStudio';
 import { TimingPage } from './BattleStage';
 import { MusicStudio } from './MusicStudio';
 import { go } from './routes';
+import { Sounds } from './Sounds';
 import { Behaviour, Classes, Items, Pace, Spells, Tiles } from './RulesEditor';
 import { Moments, StoryScene } from './StoryStops';
 import { PicturePick, TextField } from './ui';
@@ -24,17 +25,17 @@ const DOCS = [
 ];
 
 const SHELVES = [
-  ['items', 'Items'], ['spells', 'Spells'], ['classes', 'Classes'], ['tiles', 'Tiles'], ['music', 'Music'], ['pictures', 'Pictures'],
+  ['items', 'Items'], ['spells', 'Spells'], ['classes', 'Classes'], ['tiles', 'Tiles'], ['music', 'Music'], ['sounds', 'Sounds'], ['pictures', 'Pictures'],
   ['behaviour', 'How monsters act'], ['moments', 'Story moments'], ['storyteller', 'Storyteller'], ['style', 'Art style'], ['pace', 'Pace'], ['timing', 'Battle timing'], ['kit', 'Game screens'], ['progress', 'Progress'],
 ] as const;
 /** The rest is set once, or already right. */
-const EVERYDAY = 6;
+const EVERYDAY = 7;
 
 /** Everything the game is made of, each on its own shelf. */
 export function Library({ shelf = 'items', id, configured }: { shelf?: string; id?: string; configured: boolean | null }) {
   const pages: Record<string, () => ReactNode> = {
     items: () => <Items key={id} id={id} />, spells: () => <Spells key={id} id={id} />, classes: () => <Classes key={id} id={id} />, tiles: () => <Tiles key={id} id={id} />,
-    behaviour: () => <Behaviour key={id} id={id} />, music: () => <MusicStudio />, moments: () => <Moments momentId={id} />, storyteller: () => <Storyteller />,
+    behaviour: () => <Behaviour key={id} id={id} />, music: () => <MusicStudio />, sounds: () => <Sounds />, moments: () => <Moments momentId={id} />, storyteller: () => <Storyteller />,
     style: () => <StyleScreen />, pace: () => <Pace />, timing: () => <TimingPage />, kit: () => <UiStyleKitView />, progress: () => <Progress />,
     pictures: () => <Pictures configured={configured} />,
   };

@@ -148,3 +148,15 @@ Until a picture is made, the game uses simple stand-in drawings in the same pose
 - [x] Any moment of a fight can have its own pictures: resting, attacking, casting, getting hurt, falling
 - [ ] Try a signature move with a real PixelLab key: Kael spinning with the spear; a creature, and wings that flap at rest
 - [ ] Try drawing a fight background with a real PixelLab key
+
+## Things on monsters, stealing and sounds
+
+- [x] Each monster on a battle map can hold a weapon and carry things; one button gives the same to its whole kind
+- [x] Steal is a skill, learned by the Thief class; the player sees the chance and picks what to go for
+- [x] Each carried thing: how hard it is to steal, and whether it is dropped when beaten
+- [x] One-of-a-kind items: never sold, never found twice, never missed for good, and the item page shows where the player gets it
+- [x] A song for one map, chosen or added without leaving it
+- [x] Starter sounds (free, public domain), and a Sounds page to change each one
+- [x] Sharp battle menu icons and lettering
+- [ ] Try making a sound with a real PixelLab key
+- [ ] Listen to the starter sounds and swap the ones that do not fit

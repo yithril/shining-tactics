@@ -58,7 +58,7 @@ export function BattlePanel({ engine, bus, skills, selectedId, onSelect }: {
                 onClick={() => bus.emit('ui:command', { type: 'mode_skill', skillId: id })}
               >
                 <span>{sk.name}</span>
-                <span>{auto ? 'Automatic' : `${sk.mpCost} MP`}</span>
+                <span>{auto ? 'Automatic' : sk.mpCost ? `${sk.mpCost} MP` : ''}</span>
               </button>
             );
           })}

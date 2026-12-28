@@ -401,3 +401,19 @@ details > .fight-rows { margin-top: 10px; }
 .style-grid button { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; }
 .style-grid svg { display: block; width: 100%; background: #33553c; border-radius: 8px; }
 .style-grid small { display: block; padding: 0 6px 6px; }
+
+/* What someone has on them */
+.tight { gap: 6px; }
+.fields > .usual { grid-column: 1 / -1; max-width: 420px; }
+.has { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; min-height: 52px; padding: 8px 12px; text-align: left; color: var(--text); background: var(--bg); border: 0; border-radius: 10px; }
+.has:hover { background: var(--surface); }
+.has > .menu-icon, .has-head > .menu-icon { width: 32px; height: 32px; }
+.has span, .check span, .songs span { display: grid; }
+.has-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.has-head { display: flex; align-items: center; gap: 16px; }
+.has-head > .menu-icon { width: 56px; height: 56px; }
+.has-head > div { flex: 1; }
+/* Songs and sounds */
+.songs { display: grid; gap: 6px; }
+.songs > div { display: grid; grid-template-columns: 46px 1fr auto; align-items: center; gap: 14px; padding: 8px 12px; background: var(--panel); border-radius: 10px; }
+.songs > div[data-on='true'] { box-shadow: inset 0 0 0 2px var(--gold); }

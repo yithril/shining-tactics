@@ -595,6 +595,8 @@ export const AudioRoleSchema = z.enum([
   'world_map',
   'cutscene',
   'title',
+  /** Plays only on the maps it was picked for. */
+  'chosen',
 ]);
 
 export const BattleMusicModeSchema = z.enum([

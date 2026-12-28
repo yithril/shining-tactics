@@ -19,13 +19,14 @@ import { GroundNotice, NewTile, Over, PersonPicker, TileColours, TileShelves, us
 import { go } from './routes';
 import { Items, Tiles } from './RulesEditor';
 import { EventCard } from './SceneSteps';
+import { MapSong } from './SongPicker';
 import { Gone, InTheStory } from './StoryStops';
 import { usesOf } from '../../engine/uses';
 import { everyStep } from '../../engine/storyEngine';
 import { goingTo, WinPanel, winLink } from './WinPanel';
 import { StartPanel } from './StartPanel';
 import { TalkPage } from './TalkPage';
-import { DeleteButton, NumberField, Pick, TextField, toOptions } from './ui';
+import { DeleteButton, NumberField, TextField } from './ui';
 
 /** The world map can only draw these. */
 const WORLD_CODES = ['G', 'R', 'B', 'M', 'W'];
@@ -46,6 +47,8 @@ const FRESH: Doing = { layer: 'tiles', brush: 'G', tool: 'pencil', sel: null, zo
 /** Opens a map with someone on it already chosen. */
 const openAt = (mapId: string, sel: Selection) => { before.set(mapId, { ...(before.get(mapId) ?? FRESH), layer: 'people', sel }); go(`place/${mapId}`); };
 export const openThing = (mapId: string, id: string) => openAt(mapId, { kind: 'thing', id });
+/** Opens a battle with one of its monsters chosen. */
+export const openFoe = (mapId: string, at: number) => openAt(mapId, { kind: 'foe', at });
 const openDoor = (mapId: string, id: string) => openAt(mapId, { kind: 'door', id });
 
 const THINGS: Array<{ kind: TownThing['kind']; label: string; start: Partial<TownThing> }> = [
@@ -414,7 +417,7 @@ function Place({ id }: { id: string }) {
           thing && town ? <ThingPanel key={thing.id} thing={thing} mapId={id} onChange={(p) => changeThing(thing.id, p)} onGone={clear} onCast={(c) => setOnTop({ kind: 'cast', id: c })} onItem={(i) => setOnTop({ kind: 'item', id: i })} onPictures={() => setOnTop({ kind: 'villager', id: thing.id })} onTalk={(link) => setOnTop({ kind: 'talk', id: thing.id, link })} />
             : door ? <DoorPanel key={door.id} door={door} town={town} onChange={(p) => setPortals(portals.map((x) => (x.id === door.id ? { ...x, ...p } : x)))} onRemove={() => { setPortals(portals.filter((x) => x.id !== door.id)); clear(); }} />
               : landmark && battle ? <LandmarkPanel key={landmark.id} battle={battle} landmark={landmark} onRemove={() => { s.updateBattleMap(id, { landmarks: battle.landmarks?.filter((l) => l.id !== landmark.id) }); clear(); }} />
-              : foe && battle && sel?.kind === 'foe' ? <FoePanel foe={foe} onEdit={() => setOnTop({ kind: 'cast', id: foe.characterId })} onChange={(p) => s.updateBattleMap(id, { placements: battle.placements.map((x, i) => (i === sel.at ? { ...x, ...p } : x)) })} onRemove={() => { s.updateBattleMap(id, { placements: battle.placements.filter((_, i) => i !== sel.at) }); clear(); }} />
+              : foe && battle && sel?.kind === 'foe' ? <FoePanel key={`${sel.at}${foe.characterId}`} foe={foe} mapName={map.name} onEdit={() => setOnTop({ kind: 'cast', id: foe.characterId })} onChange={(p) => s.updateBattleMap(id, { placements: battle.placements.map((x, i) => (i === sel.at ? { ...x, ...p } : x)) })} onRemove={() => { s.updateBattleMap(id, { placements: battle.placements.filter((_, i) => i !== sel.at) }); clear(); }} />
                 : sel?.kind === 'start' && battle?.startSquares[sel.at] ? (
                   <div className="stack">
                     <h2>{sel.at === 0 ? 'The leader starts here' : `Hero ${sel.at + 1} starts here`}</h2>
@@ -463,8 +466,7 @@ function MapSettings({ id, fill }: { id: string; fill: string }) {
     setProblem(null);
     useWorkbenchStore.setState(next);
   };
-  const setMusic = (v: string) => {
-    const bgmTrackId = v || undefined;
+  const setMusic = (bgmTrackId: string | undefined) => {
     if (battle) s.updateBattleMap(id, { bgmTrackId });
     else if (town) s.updateTownMap(id, { bgmTrackId });
     else s.updateWorldMap({ bgmTrackId });
@@ -485,7 +487,7 @@ function MapSettings({ id, fill }: { id: string; fill: string }) {
           </details>
         </section>
       )}
-      <Pick label="Music" value={map.bgmTrackId ?? ''} groups={[{ options: [{ value: '', label: 'The usual' }, ...toOptions(s.audioTracks)] }]} onChange={setMusic} />
+      <MapSong name={map.name} battle={battle} role={!town ? 'world_map' : town.kind === 'hq' ? 'hq' : 'town'} value={map.bgmTrackId} onChange={setMusic} />
       {battle && <BattleBackdrops battle={battle} />}
       {(battle || town) && (
         <>

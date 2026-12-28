@@ -11,6 +11,7 @@ import { makeFaces, makeHero, ownerOf, useJobs, usePixelLab, whatIsMissing, type
 import { FightButton } from './HowTheyFight';
 import { SignatureButton } from './MovePage';
 import { SpotButton } from './SpellSpots';
+import { Belongings } from './Belongings';
 import { PictureMaker } from './PictureMaker';
 import { ThingIcon } from './MapGrid';
 import { itemAs } from '../../engine/makers';
@@ -184,7 +185,7 @@ function Finished({ c }: { c: CharacterDef }) {
   const kind = Boolean(spells.find((k) => k!.id === action)?.effects.some((e) => e === 'heal' || e === 'apply_haste'));
   const { payload, timing } = usePreview(c, foeFor(s.characters, c, kind), action ?? 'attack');
   const play = (id: string) => { setAction(id); setLast(id); setRun((n) => n + 1); };
-  const spell = spells.find((k) => k!.id === last && !k!.effects.includes('dash_move'));
+  const spell = spells.find((k) => k!.id === last && !k!.effects.includes('dash_move') && !k!.effects.includes('steal'));
   const weapon = weaponOf(s.items.find((i) => i.id === c.gear?.weaponId), s.items.find((i) => i.id === c.gear?.shieldId));
   const foe = c.faction === 'enemy';
   return (
@@ -276,6 +277,7 @@ function Choices({ c }: { c: CharacterDef }) {
       {foe
         ? <Pick label="How it acts" value={c.aiProfile ?? 'aggressive'} groups={toOptions(s.aiProfiles)} onChange={(aiProfile) => change(c.id, { aiProfile })} />
         : <Pick label="Shield" value={c.gear?.shieldId ?? ''} groups={[{ options: [{ value: '', label: 'Nothing' }, ...toOptions(s.items.filter((i) => i.kind === 'shield'))] }, { options: [{ value: '+new', label: 'Make a new shield…' }] }]} onChange={(v) => v === '+new' ? newItem('shieldId') : change(c.id, { gear: { ...c.gear, shieldId: v || undefined } })} />}
+      {foe && <div className="stack usual"><Belongings name={c.name} back={c.name} gear={c.gear} carries={c.carries ?? []} onChange={(p) => change(c.id, p.carries?.length === 0 ? { ...p, carries: undefined } : p)} /></div>}
       {making && <Over title="Make something for them" back={c.name} onClose={() => setMaking(null)}><div className="narrow">{making.kind === 'class' ? <Classes id={making.id} alone done={{ label: `Use it for ${c.name}`, run: () => setMaking(null) }} /> : <Items id={making.id} alone done={{ label: `Give it to ${c.name}`, run: () => setMaking(null) }} />}</div></Over>}
     </div>
   );

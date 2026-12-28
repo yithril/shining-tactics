@@ -1,3 +1,4 @@
+import { cantSell } from '../engine/carry';
 import { useState } from 'react';
 import type { EconomyState } from '../engine/economy';
 import type { ItemDef } from '../schemas/gameSchemas';
@@ -181,7 +182,7 @@ export function ShopForgeView({
                         {formatBonus(inst.bonusAtt, inst.bonusDef, inst.bonusMp)}
                       </div>
                     </div>
-                    <button
+                    {!def || cantSell(def) ? <span style={{ fontSize: 12, color: 'var(--gold)' }}>{def?.oneOfAKind ? 'One of a kind' : 'To keep'}</span> : <button
                       onClick={() => onSell(inst.instanceId)}
                       style={{
                         padding: '5px 12px',
@@ -193,7 +194,7 @@ export function ShopForgeView({
                       }}
                     >
                       Sell {sellVal}G
-                    </button>
+                    </button>}
                   </div>
                 );
               })}

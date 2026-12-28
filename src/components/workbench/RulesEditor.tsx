@@ -10,6 +10,8 @@ import { makePictures, palettePng } from './artTools';
 import { BackdropButton } from './Backdrops';
 import { PictureMaker } from './PictureMaker';
 import { SpotButton } from './SpellSpots';
+import { holdersOf } from '../../engine/carry';
+import { openFoe } from './Place';
 import { canWear } from '../../engine/force';
 import { gradeOf, gradesFor, growthFor, ifHeld, itemAs, ITEM_STARTS, startOf, statAt, STATS, tierOf, TIERS, type ItemStart, type Stat, type Tier } from '../../engine/makers';
 import { Face, MOVEMENT, STAT_NAMES } from './CastPage';
@@ -27,7 +29,7 @@ interface FormProps {
 const Done = ({ done }: { done?: FormProps['done'] }) => (done ? <div><button className="wb-btn wb-btn-primary huge" onClick={done.run}>{done.label}</button></div> : null);
 
 /** A row of words where one is chosen. */
-function Words<T extends string>({ label, of, now, onPick }: { label: string; of: readonly T[]; now: T; onPick: (v: T) => void }) {
+export function Words<T extends string>({ label, of, now, onPick }: { label: string; of: readonly T[]; now: T; onPick: (v: T) => void }) {
   return <div className="switch" role="group" aria-label={label}>{of.map((x) => <button key={x} aria-pressed={x === now} onClick={() => x !== now && onPick(x)}>{x}</button>)}</div>;
 }
 
@@ -152,6 +154,7 @@ const SKILL_KINDS = [
   { value: 'heal', label: 'Heals an ally' },
   { value: 'apply_haste', label: 'Speeds up an ally' },
   { value: 'apply_slow', label: 'Slows enemies' },
+  { value: 'steal', label: 'Steals from an enemy' },
 ];
 
 export function Spells({ id, alone }: FormProps) {
@@ -189,9 +192,9 @@ export function Spells({ id, alone }: FormProps) {
           label="What it does"
           value={effects}
           groups={[...(SKILL_KINDS.some((x) => x.value === effects) ? [] : [{ value: effects, label: 'Built in' }]), ...SKILL_KINDS]}
-          onChange={(v) => set({ effects: v.split(',') as Skill['effects'] })}
+          onChange={(v) => set({ effects: v.split(',') as Skill['effects'], ...(v === 'steal' ? { shape: 'single' as const, timing: 'action' as const } : {}) })}
         />
-        {k.timing === 'action' && !k.effects.includes('dash_move') && <SpotButton skill={k} back={k.name} />}
+        {k.timing === 'action' && !k.effects.includes('dash_move') && !k.effects.includes('steal') && <SpotButton skill={k} back={k.name} />}
         <TextField label="Description" value={k.description} onCommit={(description) => set({ description })} />
         <Heading tip="Change this in Classes.">Learned by</Heading>
         <div className="steps">{uses.map((u) => <div key={u} className="wb-subcard">{u}</div>)}{!uses.length && <small>Nobody yet.</small>}</div>
@@ -287,9 +290,9 @@ export function Classes({ id, alone, done }: FormProps) {
   );
 }
 
-const ITEM_KINDS: Record<ItemDef['kind'], string> = { weapon: 'Weapons', shield: 'Shields', consumable: 'Used up', story: 'Story items' };
+export const ITEM_KINDS: Record<ItemDef['kind'], string> = { weapon: 'Weapons', shield: 'Shields', consumable: 'Used up', story: 'Story items' };
 
-const does = (b: ItemDef['statBonus']) =>
+export const does = (b: ItemDef['statBonus']) =>
   ([['att', 'Attack'], ['def', 'Defense'], ['mp', 'Magic']] as const).flatMap(([k, n]) => (b[k] ? [`${n} +${b[k]}`] : [])).concat(b.healHp ? [`Heals ${b.healHp}`] : []).join(' · ') || 'Does nothing by itself';
 
 export function Items({ id, alone, done }: FormProps) {
@@ -304,7 +307,7 @@ export function Items({ id, alone, done }: FormProps) {
   const make = (what: ItemStart, how: Tier) => {
     const next = itemAs(what, how);
     const stillWorn = next.kind === 'weapon' || next.kind === 'shield';
-    set({ ...next, ...(stillWorn ? {} : { usableBy: undefined, upgradeTo: undefined }), ...(next.kind === i.kind ? {} : { heldPicture: undefined, upgradeTo: undefined }) });
+    set({ ...next, ...(stillWorn ? {} : { usableBy: undefined, upgradeTo: undefined }), ...(next.kind === 'consumable' ? { oneOfAKind: undefined } : {}), ...(next.kind === i.kind ? {} : { heldPicture: undefined, upgradeTo: undefined }) });
   };
   const heroes = s.characters.filter((c) => c.faction === 'player').sort((a, b) => Number(b.isLeader) - Number(a.isLeader));
   const compare = (list: typeof heroes) => list.map((c) => {
@@ -343,6 +346,7 @@ export function Items({ id, alone, done }: FormProps) {
             {heroes.length > 4 && <details><summary>Everyone else</summary>{compare(heroes.slice(4))}</details>}
           </>
         )}
+        {i.kind !== 'consumable' && <OneOfAKind item={i} alone={alone} uses={uses} onChange={(oneOfAKind) => set({ oneOfAKind })} />}
         <Done done={done} />
         <details><summary>More choices</summary><div className="stack">
         {i.kind !== 'story' && (
@@ -405,6 +409,29 @@ export function Items({ id, alone, done }: FormProps) {
         {!done && <DeleteButton what="item" uses={uses} onDelete={() => s.removeEntity('items', i.id)} />}
         </div></details>
       </section>
+    </div>
+  );
+}
+
+/** For the sword nobody else has, or the crown the story is about. */
+function OneOfAKind({ item, alone, uses, onChange }: { item: ItemDef; alone?: boolean; uses: string[]; onChange: (on: boolean | undefined) => void }) {
+  const s = useWorkbenchStore();
+  const who = holdersOf(s, item.id);
+  const onMaps = new Set(who.map((h) => `${h.name} has it in ${h.battle}`));
+  const others = uses.filter((u) => !onMaps.has(u) && !who.some((h) => u === `${h.name} carries it` || u === `${h.name} holds it`));
+  return (
+    <div className="stack">
+      <label className="check"><input type="checkbox" checked={Boolean(item.oneOfAKind)} onChange={(e) => onChange(e.target.checked || undefined)} /> <span><strong>One of a kind</strong><small>Can't be sold or thrown away, and there is only one in the whole game.</small></span></label>
+      {item.oneOfAKind && (
+        <>
+          <Heading>Where the player gets it</Heading>
+          <div className="steps">
+            {who.map((h) => <div key={`${h.battleId}${h.at}`} className="wb-subcard between"><span>{h.name} {h.how} it, in {h.battle}</span>{!alone && <button className="wb-btn" onClick={() => openFoe(h.battleId, h.at)}>Go there</button>}</div>)}
+            {others.map((u) => <div key={u} className="wb-subcard">{u}</div>)}
+          </div>
+          {!who.length && !others.length && <small>Nowhere yet. Click a monster on a battle map to let it carry this, or put it in a chest.</small>}
+        </>
+      )}
     </div>
   );
 }
