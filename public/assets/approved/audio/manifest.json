@@ -16,5 +16,14 @@
     "loopStartMs": 0,
     "loopEndMs": 0,
     "weight": 1
+  },
+  {
+    "id": "the_illustrated_tale",
+    "name": "The Illustrated Tale",
+    "file": "/assets/approved/audio/the_illustrated_tale.mp3",
+    "role": "title",
+    "loopStartMs": 0,
+    "loopEndMs": 0,
+    "weight": 1
   }
 ]

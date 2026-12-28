@@ -91,6 +91,9 @@ export function GamePlayer({ data, approvedAssets, audioTracks, musicMode = 'bos
     setSelectedId(null);
   }, [session.visit, session.view]);
 
+  /** In the demo the storyteller always has their own picture behind them, even after a lost battle. */
+  const telling = demo && session.overlay?.kind === 'say' && session.overlay.who === 'storyteller';
+
   // ---------- Music ----------
   const { view, mapId, musicId, battle, battlesFought } = session;
   const track = useMemo(() => {
@@ -98,6 +101,8 @@ export function GamePlayer({ data, approvedAssets, audioTracks, musicMode = 'bos
     const byRole = (role: AudioTrack['role']) => audioTracks.find((t) => t.role === role) ?? null;
     const chosen = byId(musicId);
     if (chosen) return chosen;
+    // The opening music carries on from the title into the storyteller's scenes.
+    if (view === 'stage' || telling) return byRole('title') ?? byRole('cutscene');
     if (view === 'battle' && battle) {
       return selectBattleTrack(audioTracks, {
         mapBgmTrackId: battle.map.bgmTrackId,
@@ -108,10 +113,9 @@ export function GamePlayer({ data, approvedAssets, audioTracks, musicMode = 'bos
     }
     if (view === 'world') return byId(data.worldMap.bgmTrackId) ?? byRole('world_map');
     if (view === 'title') return byRole('title');
-    if (view === 'stage') return byRole('cutscene');
     const map = data.townMaps.find((t) => t.id === mapId);
     return byId(map?.bgmTrackId) ?? byRole(map?.kind === 'hq' ? 'hq' : 'town');
-  }, [audioTracks, view, mapId, musicId, battle, battlesFought, musicMode, data]);
+  }, [audioTracks, view, mapId, musicId, battle, battlesFought, musicMode, data, telling]);
   useEffect(() => audioManager.playTrack(track), [track]);
   useEffect(() => () => audioManager.stopBgm(), []);
 
@@ -138,8 +142,6 @@ export function GamePlayer({ data, approvedAssets, audioTracks, musicMode = 'bos
   const inWorld = view !== 'title' && view !== 'stage';
   const stagePicture = approvedAssets.find((a) => a.id === data.campaign.storyteller.assetId)?.file;
   const frameKey = `${view}_${session.visit}`;
-  /** In the demo the storyteller always has their own picture behind them, even after a lost battle. */
-  const telling = demo && session.overlay?.kind === 'say' && session.overlay.who === 'storyteller';
   const toggleSound = () => { audioManager.setMuted(!muted); setMuted(!muted); };
 
   return (
