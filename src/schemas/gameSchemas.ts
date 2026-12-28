@@ -129,6 +129,8 @@ export const TileDefSchema = z.object({
     highlight: z.string(),
   }),
   assetId: z.string().optional(),
+  /** What is behind people who fight here. Left out, a simple scene is made from the tile. */
+  fightAssetId: z.string().optional(),
   motion: TileMotionSchema.optional(),
   /** Soft edges: 3 (grass) grows over 2 (a path), which grows over 1 (water). Left out, its edges stay straight. */
   edge: z.number().int().min(1).max(3).optional(),
@@ -227,6 +229,18 @@ export const BattlePlacementSchema = z.object({
   row: z.number().int().nonnegative(),
 });
 
+/** Something worth seeing on a battle map. Fights close to it have their own background. */
+export const LandmarkSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  col: z.number().int().nonnegative(),
+  row: z.number().int().nonnegative(),
+  /** How many squares away still counts. */
+  reach: z.number().int().nonnegative(),
+  assetId: z.string().optional(),
+});
+export type Landmark = z.infer<typeof LandmarkSchema>;
+
 export const BattleMapSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
@@ -252,6 +266,7 @@ export const BattleMapSchema = z.object({
       turns: z.number().int().positive().optional(),
     })
     .default({ kind: 'all' }),
+  landmarks: z.array(LandmarkSchema).optional(),
   /** Story moment switched on by winning. */
   winFlag: z.string().optional(),
   bgmTrackId: z.string().optional(),

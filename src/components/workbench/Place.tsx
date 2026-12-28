@@ -6,6 +6,7 @@ import { MAP_LIMITS, resizeMap, type Edges } from '../../engine/resize';
 import { useWorkbenchStore } from '../../store/workbenchStore';
 import type { MapPortal, TownThing } from '../../schemas/gameSchemas';
 import { oneUndo } from './autosave';
+import { BattleBackdrops, LandmarkPanel } from './Backdrops';
 import { CharacterPage } from './CastPage';
 import { MapGrid, ThingIcon, useTilePictures, type MapMark } from './MapGrid';
 import { MapTree } from './MapTree';
@@ -33,7 +34,7 @@ type Tool = 'pencil' | 'box' | 'fill' | 'erase';
 export type Selection =
   | { kind: 'square'; col: number; row: number }
   | { kind: 'foe' | 'start'; at: number }
-  | { kind: 'thing' | 'door'; id: string }
+  | { kind: 'thing' | 'door' | 'landmark'; id: string }
   | { kind: 'exit' | 'player' }
   | null;
 type OnTop = { kind: 'newTile' } | { kind: 'tile' | 'cast' | 'item' | 'villager'; id: string } | { kind: 'talk'; id: string; link?: string } | null;
@@ -158,6 +159,8 @@ function Place({ id }: { id: string }) {
     const start = battle?.startSquares.findIndex(at) ?? -1;
     if (start >= 0) return { kind: 'start', at: start };
     if (battle?.exitSquare && at(battle.exitSquare)) return { kind: 'exit' };
+    const landmark = battle?.landmarks?.find(at);
+    if (landmark) return { kind: 'landmark', id: landmark.id };
     const door = portals.find(at);
     if (door) return { kind: 'door', id: door.id };
     if (town && at(town.start)) return { kind: 'player' };
@@ -179,6 +182,7 @@ function Place({ id }: { id: string }) {
     else if (what.kind === 'door') setPortals(nowPortals().map((p) => (p.id === what.id ? { ...p, ...to } : p)));
     else if (what.kind === 'player') s.updateTownMap(id, { start: to });
     else if (what.kind === 'exit') s.updateBattleMap(id, { exitSquare: to });
+    else if (what.kind === 'landmark') s.updateBattleMap(id, { landmarks: nowBattle().landmarks?.map((l) => (l.id === what.id ? { ...l, ...to } : l)) });
     else if (what.kind === 'foe') s.updateBattleMap(id, { placements: nowBattle().placements.map((p, i) => (i === what.at ? { ...p, ...to } : p)) });
     else if (what.kind === 'start') s.updateBattleMap(id, { startSquares: nowBattle().startSquares.map((p, i) => (i === what.at ? to : p)) });
   };
@@ -239,6 +243,11 @@ function Place({ id }: { id: string }) {
     s.updateBattleMap(id, { placements: [...nowBattle().placements, { characterId, ...at }] });
     set({ sel: { kind: 'foe', at: battle!.placements.length } });
   };
+  const addLandmark = (at: { col: number; row: number }) => {
+    const own = makeUniqueId(`${id}_landmark`, s.battleMaps.flatMap((b) => b.landmarks?.map((l) => l.id) ?? []));
+    s.updateBattleMap(id, { landmarks: [...(nowBattle().landmarks ?? []), { id: own, name: 'New landmark', ...at, reach: 2 }] });
+    set({ sel: { kind: 'landmark', id: own } });
+  };
   const newMonster = (at: { col: number; row: number }) => {
     let who = '';
     oneUndo(() => { who = s.addCharacter('New monster', 'enemy'); }, () => addFoe(who, at));
@@ -262,6 +271,13 @@ function Place({ id }: { id: string }) {
     }) : []),
     ...portals.map((p) => mark({ kind: 'door', id: p.id }, p, { ring: '#7af0ff', label: p.label, name: `Door: ${p.label}` })),
     ...(battle?.startSquares.map((p, i) => mark({ kind: 'start', at: i }, p, { ring: '#4e8dff', name: `Hero ${i + 1} starts here`, node: <b className="start-no">{i + 1}</b> })) ?? []),
+    ...(battle && !quiet ? (battle.landmarks ?? []).flatMap((l) => {
+      const what = { kind: 'landmark', id: l.id } as const;
+      // The squares that count as near it, cut off where the map ends.
+      const [left, top] = [Math.max(0, l.col - l.reach), Math.max(0, l.row - l.reach)];
+      const near = { key: `near_${l.id}`, col: left, row: top, cols: Math.min(map.cols - 1, l.col + l.reach) - left + 1, rows: Math.min(map.rows - 1, l.row + l.reach) - top + 1, ring: '#ff9d5c' };
+      return [...(is(what) ? [near] : []), mark(what, l, { ring: '#ff9d5c', label: l.name, name: `Landmark: ${l.name}` })];
+    }) : []),
     ...(battle?.exitSquare ? [mark({ kind: 'exit' }, battle.exitSquare, { ring: '#f5cc58', label: 'Way out', name: 'Way out' })] : []),
     ...(town?.things.map((t) => { const what = { kind: 'thing', id: t.id } as const; return mark(what, t, { faded: quiet || t.startsHidden, label: is(what) ? t.name : undefined, name: t.name, node: <ThingIcon thing={t} /> }); }) ?? []),
     ...(battle?.placements.map((p, i) => { const what = { kind: 'foe', at: i } as const; return mark(what, p, { label: is(what) ? nameOf(p.characterId) : undefined, name: nameOf(p.characterId), node: <ThingIcon thing={{ kind: 'person', characterId: p.characterId }} /> }); }) ?? []),
@@ -278,6 +294,7 @@ function Place({ id }: { id: string }) {
   const openSet = (name: string) => (battle ? s.updateBattleMap(id, { tileSet: name }) : s.updateTownMap(id, { tileSet: name }));
   const thing = sel?.kind === 'thing' ? town?.things.find((t) => t.id === sel.id) : undefined;
   const door = sel?.kind === 'door' ? portals.find((p) => p.id === sel.id) : undefined;
+  const landmark = sel?.kind === 'landmark' ? battle?.landmarks?.find((l) => l.id === sel.id) : undefined;
   const foe = sel?.kind === 'foe' ? battle?.placements[sel.at] : undefined;
   const clear = () => set({ sel: null });
   const big = map.cols > 15 || map.rows > 11;
@@ -299,6 +316,7 @@ function Place({ id }: { id: string }) {
           <div className="row">
             {battle.startSquares.length < 12 && <button className="wb-btn" onClick={() => { s.updateBattleMap(id, { startSquares: [...battle.startSquares, at] }); set({ sel: { kind: 'start', at: battle.startSquares.length } }); }}>A hero starts here</button>}
             {!battle.exitSquare && <button className="wb-btn" onClick={() => { s.updateBattleMap(id, { exitSquare: at }); set({ sel: { kind: 'exit' } }); }}>The way out</button>}
+            <button className="wb-btn" title="A tower, a gate, a statue: fights close to it get their own background" onClick={() => addLandmark(at)}>A landmark</button>
           </div>
         </>
       )}
@@ -395,6 +413,7 @@ function Place({ id }: { id: string }) {
         {layer === 'people' && (
           thing && town ? <ThingPanel key={thing.id} thing={thing} mapId={id} onChange={(p) => changeThing(thing.id, p)} onGone={clear} onCast={(c) => setOnTop({ kind: 'cast', id: c })} onItem={(i) => setOnTop({ kind: 'item', id: i })} onPictures={() => setOnTop({ kind: 'villager', id: thing.id })} onTalk={(link) => setOnTop({ kind: 'talk', id: thing.id, link })} />
             : door ? <DoorPanel key={door.id} door={door} town={town} onChange={(p) => setPortals(portals.map((x) => (x.id === door.id ? { ...x, ...p } : x)))} onRemove={() => { setPortals(portals.filter((x) => x.id !== door.id)); clear(); }} />
+              : landmark && battle ? <LandmarkPanel key={landmark.id} battle={battle} landmark={landmark} onRemove={() => { s.updateBattleMap(id, { landmarks: battle.landmarks?.filter((l) => l.id !== landmark.id) }); clear(); }} />
               : foe && battle && sel?.kind === 'foe' ? <FoePanel foe={foe} onEdit={() => setOnTop({ kind: 'cast', id: foe.characterId })} onChange={(p) => s.updateBattleMap(id, { placements: battle.placements.map((x, i) => (i === sel.at ? { ...x, ...p } : x)) })} onRemove={() => { s.updateBattleMap(id, { placements: battle.placements.filter((_, i) => i !== sel.at) }); clear(); }} />
                 : sel?.kind === 'start' && battle?.startSquares[sel.at] ? (
                   <div className="stack">
@@ -467,6 +486,7 @@ function MapSettings({ id, fill }: { id: string; fill: string }) {
         </section>
       )}
       <Pick label="Music" value={map.bgmTrackId ?? ''} groups={[{ options: [{ value: '', label: 'The usual' }, ...toOptions(s.audioTracks)] }]} onChange={setMusic} />
+      {battle && <BattleBackdrops battle={battle} />}
       {(battle || town) && (
         <>
           <details><summary>Where it comes in the story</summary><InTheStory refId={id} map={{ kind: battle ? 'battle' : 'town', name: map.name }} /></details>

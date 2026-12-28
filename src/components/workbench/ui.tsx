@@ -6,7 +6,7 @@ import type { AssetManifestEntry } from '../../schemas/gameSchemas';
 import { isWorkingPicture } from './artTools';
 import { oneUndo } from './autosave';
 
-const SLOT_NAMES: Record<string, string> = { face: 'portrait', front: 'body, front', back: 'body, back', map: 'map pictures', battle: 'battle poses', thrust: 'thrusting', shoot: 'shooting', bare: 'bare hands', held: 'in the hand' };
+const SLOT_NAMES: Record<string, string> = { face: 'portrait', front: 'body, front', back: 'body, back', map: 'map pictures', battle: 'battle poses', thrust: 'thrusting', shoot: 'shooting', bare: 'bare hands', held: 'in the hand', fight: 'fight background' };
 /** A readable name for a picture. */
 export const artName = (id: string) => {
   const set = /^set__(.+)__([a-z]+)_/.exec(id);

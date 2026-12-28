@@ -1,3 +1,4 @@
+import { BACKDROP, backdropWords } from './backdrop';
 import type { GameStyle } from '../schemas/gameSchemas';
 import { ART_KINDS, buildArtRequest, buildPrompt, styleWords } from './artStyle';
 import { BATTLE_SIZE, MAP_SIZE, type AttackMotion } from './looks';
@@ -81,6 +82,21 @@ export const backRequest = (style: GameStyle, front: SizedPicture, seed?: number
     [reference(front, 'The character seen from the front. Same person, clothes, colours, proportions and size, now facing away from the viewer. Leave out any weapon.')],
     seed,
   );
+
+/** A background for fights. The simple scene shows where the ground begins, and the tile what it is made of. */
+export const backdropRequest = (style: GameStyle, words: string, pictures: { layout: SizedPicture; ground?: SizedPicture }, seed?: number): PictureRequest => ({
+  path: '/v2/generate-image-v2',
+  body: {
+    description: `${backdropWords(words)}. ${styleWords(style, 'scenes')} Rich colours, soft light and depth, much finer than an old game.`,
+    image_size: { width: BACKDROP.w, height: BACKDROP.h },
+    no_background: false,
+    reference_images: [
+      reference(pictures.layout, 'Only the layout: how high the ground begins and how it runs toward the viewer. Do not copy how this simple scene looks.'),
+      ...(pictures.ground ? [reference(pictures.ground, 'The ground there, seen from above. Use the same material and colours for the ground.')] : []),
+    ],
+    ...(seed === undefined ? {} : { seed }),
+  },
+});
 
 /** One small change to a picture that is nearly right. */
 export const changeRequest = (image: string, change: string): PictureRequest => ({

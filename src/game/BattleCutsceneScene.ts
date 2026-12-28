@@ -3,12 +3,16 @@ import { useFullDetail } from './artStyleConfig';
 import { audioManager, type SfxKind } from '../engine/audio';
 import type { AttackCutscene, BattleCutscenePayload, CastCutscene, CutsceneUnit } from '../engine/battleEngine';
 import type { AssetManifestEntry, CutsceneTiming, ElementType } from '../schemas/gameSchemas';
-import { BattleFigure, loadPictures, lookPictures } from './figures';
+import { BACKDROP, placePicture, type FightPlace } from '../engine/backdrop';
+import { drawBackdrop } from './backdropArt';
+import { assetKey, BattleFigure, loadPictures, lookPictures } from './figures';
 import { blizzard, formBolt, landBolt, shatter, throwBolt } from './iceFx';
 
 export interface CutsceneInitData {
   payload: BattleCutscenePayload;
   timing: CutsceneTiming;
+  /** What is behind them. */
+  place?: FightPlace;
   /** Letters each second. */
   textSpeed: number;
   /** Only needed when the pictures are not loaded yet. */
@@ -56,6 +60,7 @@ const ELEMENT_FX: Record<ElementType, { color: number; sfx: SfxKind }> = {
 export class BattleCutsceneScene extends Phaser.Scene {
   private payload!: BattleCutscenePayload;
   private timing!: CutsceneTiming;
+  private place?: FightPlace;
   private onCompleteCb!: () => void;
   private finished = false;
   private failsafeTimer: number | null = null;
@@ -78,6 +83,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
   init(data: CutsceneInitData) {
     this.payload = data.payload;
     this.timing = data.timing;
+    this.place = data.place;
     this.onCompleteCb = data.onComplete;
     this.finished = false;
     this.gamepadLock = 250;
@@ -92,7 +98,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
   preload() {
     const p = this.payload;
     const units = p.kind === 'attack' ? [p.attacker, p.defender] : [p.caster, ...p.targets];
-    loadPictures(this, this.assets, units.flatMap((u) => [...lookPictures(u.look), u.weapon.picture?.assetId, u.weapon.shield?.picture?.assetId]));
+    loadPictures(this, this.assets, [placePicture(this.place), this.place?.tile?.assetId, ...units.flatMap((u) => [...lookPictures(u.look), u.weapon.picture?.assetId, u.weapon.shield?.picture?.assetId])]);
   }
 
   create() {
@@ -537,36 +543,23 @@ export class BattleCutsceneScene extends Phaser.Scene {
   // ── Drawing ──────────────────────────────────────────────────────────────
 
   private drawBackground() {
-    const W = 480;
-    // Stepped 16-bit twilight sky & layered mountains
-    const bg = this.add.graphics();
-    // Solid backdrop so the battle map never shows through.
-    bg.fillStyle(0x364d7a, 1);
-    bg.fillRect(0, 0, W, 270);
-    const skyBands = [0x1a2961, 0x253c82, 0x3556a6, 0x4d7ac7, 0x7aa4e0, 0xb8cff0];
-    skyBands.forEach((c, i) => {
-      bg.fillStyle(c, 1);
-      bg.fillRect(0, i * 20, W, 22);
-    });
-
-    for (let x = 0; x < W; x += 4) {
-      const mh = Math.floor(34 + Math.sin(x * 0.03) * 14 + Math.cos(x * 0.075) * 10);
-      bg.fillStyle(0x364d7a, 1);
-      bg.fillRect(x, 108 - mh, 4, mh);
-      if (mh > 46) {
-        bg.fillStyle(0xcfdcf2, 1);
-        bg.fillRect(x, 108 - mh, 4, 7);
-      }
+    const own = placePicture(this.place);
+    if (own && this.textures.exists(assetKey(own))) {
+      const img = this.add.image(240, 135, assetKey(own));
+      // Fills the screen whatever its shape is.
+      img.setScale(Math.max(480 / img.width, 270 / img.height));
+      return;
     }
-
-    const quad = (color: number, pts: [number, number][]) => {
-      bg.fillStyle(color, 1);
-      bg.fillPoints(pts.map(([x, y]) => new Phaser.Math.Vector2(x, y)), true);
-    };
-    // Sloped stone bridge parapet & diagonal battlefield plane
-    quad(0x667185, [[0, 114], [W, 138], [W, 158], [0, 132]]);
-    quad(0x366e3f, [[0, 132], [W, 158], [W, 270], [0, 270]]);
-    quad(0x8f6c47, [[10, 134], [215, 140], [W, 200], [210, 220]]);
+    const { tile, around, rock } = this.place ?? { tile: undefined, around: 'open' as const, rock: undefined };
+    const key = `fight_${tile?.id}_${tile?.assetId}_${around}_${rock?.id}_${Object.values(tile?.palette ?? {}).join()}`;
+    if (!this.textures.exists(key)) {
+      const ground = tile?.assetId ? this.textures.get(assetKey(tile.assetId)).getSourceImage() as HTMLImageElement : undefined;
+      const { w, h } = BACKDROP;
+      const made = this.textures.createCanvas(key, w, h)!;
+      made.context.drawImage(drawBackdrop({ tile, around, rock }, tile?.assetId && this.textures.exists(assetKey(tile.assetId)) ? ground : undefined), 0, 0);
+      made.refresh();
+    }
+    this.add.image(240, 135, key);
   }
 
   private createStatusBox(x: number, nameColor: string, barColor: number): StatusBox {

@@ -69,6 +69,8 @@ const ownPictures = (o: ArtOwner) => [
 export function picturesNeeded(d: GameData): Array<{ who: string; id: string }> {
   const all: Array<[string, string | undefined]> = [
     ...d.tiles.map((t): [string, string | undefined] => [`Tile: ${t.name}`, t.assetId]),
+    ...d.tiles.map((t): [string, string | undefined] => [`Fights on ${t.name}`, t.fightAssetId]),
+    ...d.battleMaps.flatMap((m) => (m.landmarks ?? []).map((l): [string, string | undefined] => [`${m.name}: ${l.name}`, l.assetId])),
     ...d.items.flatMap((i): Array<[string, string | undefined]> => [[i.name, i.assetId], [`${i.name}, in the hand`, i.heldPicture?.assetId]]),
     ...d.characters.flatMap((c) => [
       ...ownPictures(c).map((id): [string, string | undefined] => [c.name, id]),

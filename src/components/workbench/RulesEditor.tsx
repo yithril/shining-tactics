@@ -7,6 +7,7 @@ import { buildArtRequest } from '../../engine/artStyle';
 import { lookOf, weaponOf } from '../../engine/looks';
 import { BattlePicture } from '../Figure';
 import { makePictures, palettePng } from './artTools';
+import { BackdropButton } from './Backdrops';
 import { PictureMaker } from './PictureMaker';
 import { canWear } from '../../engine/force';
 import { gradeOf, gradesFor, growthFor, ifHeld, itemAs, ITEM_STARTS, startOf, statAt, STATS, tierOf, TIERS, type ItemStart, type Stat, type Tier } from '../../engine/makers';
@@ -94,6 +95,7 @@ export function Tiles({ id, alone }: FormProps) {
           </div>
         </div>
         <Pick label="Tile set" value={setOf(t)} groups={sets.map((n) => ({ value: n, label: n }))} onChange={(v) => set({ set: v })} />
+        {!t.stands && <><Heading tip="What is behind people who fight on this tile, in every battle.">In a fight</Heading><div className="backdrop-grid"><BackdropButton of={{ tileId: t.id }} back={t.name} label="Fight background" /></div></>}
         <label className="check"><input type="checkbox" checked={Boolean(t.stands)} onChange={(e) => s.setTileStands(t.id, e.target.checked)} /> Stands on the ground, like a tree</label>
         {!t.stands && <Pick label="Its edges" value={String(t.edge ?? '')} groups={[{ value: '', label: 'Straight, like a floor or wall' }, { value: '3', label: 'Grows over others, like grass' }, { value: '2', label: 'In between, like a road' }, { value: '1', label: 'Lowest, like water' }]} onChange={(v) => set({ edge: v ? Number(v) : undefined })} />}
         <Pick

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Phaser from 'phaser';
 import { buildPreviewCutscene, resolveCutsceneTiming, type PreviewOutcome } from '../../engine/cutscenePreview';
+import type { FightPlace } from '../../engine/backdrop';
 import { weaponOf } from '../../engine/looks';
 import type { BattleCutscenePayload } from '../../engine/battleEngine';
 import { BattleCutsceneScene } from '../../game/BattleCutsceneScene';
@@ -9,7 +10,7 @@ import type { CharacterDef, CutsceneTiming } from '../../schemas/gameSchemas';
 import { useWorkbenchStore } from '../../store/workbenchStore';
 
 /** Plays one attack or spell the way the game does. */
-export function BattleStage({ payload, timing, run = 0, onDone }: { payload: BattleCutscenePayload; timing: CutsceneTiming; run?: number; onDone?: () => void }) {
+export function BattleStage({ payload, timing, place, run = 0, onDone }: { payload: BattleCutscenePayload; place?: FightPlace; timing: CutsceneTiming; run?: number; onDone?: () => void }) {
   const assets = useWorkbenchStore((s) => s.approvedAssets);
   const textSpeed = useWorkbenchStore((s) => s.settings.textSpeed);
   const box = useRef<HTMLDivElement | null>(null);
@@ -24,7 +25,7 @@ export function BattleStage({ payload, timing, run = 0, onDone }: { payload: Bat
       game = startGame(box.current, []);
       game.events.once(Phaser.Core.Events.READY, () => {
         if (cancelled) return;
-        game?.scene.add('BattleCutsceneScene', new BattleCutsceneScene(), true, { payload, timing, textSpeed, assets, onComplete: () => { if (!cancelled) done.current?.(); } });
+        game?.scene.add('BattleCutsceneScene', new BattleCutsceneScene(), true, { payload, timing, place, textSpeed, assets, onComplete: () => { if (!cancelled) done.current?.(); } });
       });
     }, 150);
     return () => {
@@ -32,7 +33,7 @@ export function BattleStage({ payload, timing, run = 0, onDone }: { payload: Bat
       window.clearTimeout(timer);
       game?.destroy(true);
     };
-  }, [payload, timing, run, textSpeed, assets]);
+  }, [payload, timing, place, run, textSpeed, assets]);
   return <div ref={box} className="battle-stage" />;
 }
 

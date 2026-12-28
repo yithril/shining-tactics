@@ -5,7 +5,7 @@ import { resolveAssetUrl } from '../engine/publish';
 import type { AssetManifestEntry, HandMark, HeldPicture } from '../schemas/gameSchemas';
 import { drawBattleSheet, drawMapSheet, drawShield, drawWeapon, sheetSize, SHIELD_GRIP, STAND_IN_GRIP, standInMarks } from './standIns';
 
-const assetKey = (id: string) => `asset_${id}`;
+export const assetKey = (id: string) => `asset_${id}`;
 const paletteKey = (l: Look) => [l.palette.primary, l.palette.secondary, l.palette.cape, l.palette.accent].join('');
 
 /** Call from preload() with every picture the scene might show. */

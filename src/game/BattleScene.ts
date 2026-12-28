@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { fightPlace } from '../engine/backdrop';
 import { audioManager } from '../engine/audio';
 import type { BattleCutscenePayload, BattleEngine, BattleUnitState } from '../engine/battleEngine';
 import { resolveCutsceneTiming } from '../engine/cutscenePreview';
@@ -95,7 +96,13 @@ export class BattleScene extends Phaser.Scene {
   preload() {
     // Everything, because a scene can bring in anyone halfway through.
     // Faces and story pictures are shown outside the battle picture, and they are the biggest files.
-    const assets = (this.cfg.approvedAssets ?? []).filter((a) => a.category !== 'portraits' && a.category !== 'scenes');
+    const { engine } = this.cfg;
+    // Backgrounds of this battle are ready before the first blow, with those of any ground a spell can make.
+    const all = [...engine.tileRegistry.values()];
+    const here = all.filter((t) => [...engine.map.rowsData, ...(engine.map.topRows ?? [])].some((r) => r.includes(t.code)));
+    const made = here.flatMap((t) => Object.values(t.transforms).map((x) => engine.tileRegistry.get(x.into)));
+    const fights = new Set([...[...here, ...made].map((t) => t?.fightAssetId), ...(engine.map.landmarks ?? []).map((l) => l.assetId)]);
+    const assets = (this.cfg.approvedAssets ?? []).filter((a) => fights.has(a.id) || (a.category !== 'portraits' && a.category !== 'scenes'));
     loadPictures(this, assets, assets.map((a) => a.id));
   }
 
@@ -610,8 +617,12 @@ export class BattleScene extends Phaser.Scene {
     if (this.cfg.cutsceneTrack) {
       audioManager.playTrack(this.cfg.cutsceneTrack, true);
     }
+    const { engine } = this.cfg;
+    const [from, to] = payload.kind === 'attack' ? [payload.attacker, payload.defender] : [payload.caster, payload.targets[0] ?? payload.caster];
+    const at = (id: string) => engine.units.find((u) => u.id === id) ?? engine.getActiveUnit();
     this.scene.launch('BattleCutsceneScene', {
       payload,
+      place: fightPlace(engine.map, [...engine.tileRegistry.values()], at(from.id), at(to.id), (sq) => engine.getTileDefAt(sq.col, sq.row)),
       textSpeed: this.cfg.settings.textSpeed,
       timing: resolveCutsceneTiming(payload, this.cfg.cutsceneConfig, this.cfg.engine.skillRegistry),
       onComplete: () => {

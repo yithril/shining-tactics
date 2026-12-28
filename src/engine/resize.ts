@@ -46,6 +46,7 @@ export function resizeMap(d: Maps, mapId: string, by: Edges, fill: string): Part
     (battle?.placements.some(out) ? 'An enemy' : undefined) ??
     (battle?.startSquares.some(out) || (town && out(town.start)) ? 'A starting place' : undefined) ??
     (battle?.exitSquare && out(battle.exitSquare) ? 'The way out' : undefined) ??
+    battle?.landmarks?.find(out)?.name ??
     (d.storyLinks.some((l) => (l.mapId === mapId && l.when === 'step' && lost(l)) || everyStep(l.steps).some((s) => here(l, s) && 'col' in s && lost(s))) ? 'A square that a scene uses' : undefined);
   if (inTheWay) return { problem: `${inTheWay} is in the way. Move it first.` };
 
@@ -59,7 +60,7 @@ export function resizeMap(d: Maps, mapId: string, by: Edges, fill: string): Part
   const size = { cols, rows };
   return {
     battleMaps: battle
-      ? d.battleMaps.map((m) => (m.id === mapId ? { ...m, ...size, rowsData: ground, topRows, placements: m.placements.map(shift), startSquares: m.startSquares.map(shift), exitSquare: m.exitSquare && shift(m.exitSquare) } : m))
+      ? d.battleMaps.map((m) => (m.id === mapId ? { ...m, ...size, rowsData: ground, topRows, placements: m.placements.map(shift), startSquares: m.startSquares.map(shift), exitSquare: m.exitSquare && shift(m.exitSquare), landmarks: m.landmarks?.map(shift) } : m))
       : d.battleMaps,
     townMaps: d.townMaps.map((m) => {
       const mine = m.id === mapId;

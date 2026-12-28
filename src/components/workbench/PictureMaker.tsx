@@ -13,7 +13,7 @@ export interface MakeAction {
 }
 
 /** Makes one picture or sheet, shows the choices, and keeps the one that is picked. */
-export function PictureMaker({ title, tip, owner, slot, category = 'characters', prompt, needs, actions, ownLabel = 'Upload my own', locked, fits, kept, onKeep, plain, children }: {
+export function PictureMaker({ title, tip, owner, slot, category = 'characters', prompt, needs, actions, ownLabel = 'Upload my own', locked, fits, kept, onKeep, plain, keepColours, fitOwn, children }: {
   title: string;
   tip: string;
   owner: string;
@@ -32,6 +32,10 @@ export function PictureMaker({ title, tip, owner, slot, category = 'characters',
   onKeep: (assetId: string) => void | Promise<void>;
   /** Without a box around it. */
   plain?: boolean;
+  /** Keeps every colour it was painted with, instead of only the game's own. */
+  keepColours?: boolean;
+  /** Gets someone's own picture ready, such as cutting it to shape. */
+  fitOwn?: (src: string) => Promise<string>;
   children?: ReactNode;
 }) {
   const style = useWorkbenchStore((s) => s.gameStyle);
@@ -76,13 +80,13 @@ export function PictureMaker({ title, tip, owner, slot, category = 'characters',
   const run = (a: MakeAction) => attempt('Making…', async () => {
     const made = await a.run(setBusy);
     // Portraits keep every colour they were painted with.
-    for (const [n, b] of made.entries()) await stage(b, n, category !== 'portraits');
+    for (const [n, b] of made.entries()) await stage(b, n, category !== 'portraits' && !keepColours);
   });
   const useOwn = (file: File) => attempt('Opening…', async () => {
     const url = URL.createObjectURL(file);
     try {
       const { w, h, pixels } = await readPixels(url);
-      await stage(toPng(pixels, w, h), 0, false);
+      await stage(fitOwn ? await fitOwn(url) : toPng(pixels, w, h), 0, false);
     } finally {
       URL.revokeObjectURL(url);
     }
@@ -104,7 +108,7 @@ export function PictureMaker({ title, tip, owner, slot, category = 'characters',
           <div className="row">
             {actions.map((a) => <button key={a.label} className={`wb-btn ${a.main ? 'wb-btn-primary' : ''}`} disabled={Boolean(busy) || a.off} onClick={() => void run(a)}>{a.label}</button>)}
             <button className="wb-btn" disabled={Boolean(busy)} onClick={() => upload.current?.click()}>{ownLabel}</button>
-            <input ref={upload} type="file" accept="image/png,image/webp,image/gif" hidden aria-label={`${title}: my own picture`} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void useOwn(f); }} />
+            <input ref={upload} type="file" accept="image/png,image/webp,image/gif,image/jpeg" hidden aria-label={`${title}: my own picture`} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void useOwn(f); }} />
             {busy && <small role="status">{busy}</small>}
           </div>
           {error && <div className="wb-subcard warn" role="alert">{error}</div>}

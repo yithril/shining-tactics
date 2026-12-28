@@ -358,3 +358,14 @@
   .wait > label:nth-of-type(2), .wait .warn-text { grid-column: 1; }
 }
 .answers > .wb-btn { grid-column: 1 / -1; justify-self: start; }
+
+/* What is behind people who fight. */
+.backdrop { display: block; aspect-ratio: 16 / 9; overflow: hidden; background: var(--bg); border-radius: 8px; }
+.backdrop img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.backdrop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 10px; }
+.backdrop-button { display: flex; flex-direction: column; gap: 3px; max-width: 280px; padding: 5px 5px 7px; text-align: left; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 10px; }
+.backdrop-button:hover { border-color: var(--gold); }
+.backdrop-button b { font-weight: 600; font-size: 15px; }
+.backdrop-button small { color: var(--muted); }
+.backdrop-stage { width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 10px; }
+.backdrop-stage .backdrop { width: 100%; height: 100%; border-radius: 0; }
