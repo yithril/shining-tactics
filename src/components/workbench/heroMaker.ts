@@ -25,6 +25,8 @@ const blank = (w: number, h: number, paint: (g: CanvasRenderingContext2D) => voi
   paint(c.getContext('2d')!);
   return c;
 };
+/** Portraits are see-through behind the person. They are sent on the flat green they were painted on. */
+const sendFace = (file: string, most?: number, step?: number) => readySend(file, most, step, '#0b6321');
 const base64Of = (c: HTMLCanvasElement) => c.toDataURL('image/png').split(',')[1];
 
 /** Cuts a sheet into single pictures. */
@@ -140,7 +142,7 @@ export async function facesToMatch(notId?: string): Promise<SizedPicture[]> {
   const { gameStyle, characters, approvedAssets } = now();
   const heroes = characters.filter((x) => x.faction === 'player' && x.id !== notId).map((x) => x.portraitAssetId);
   const files = [...new Set([gameStyle.faceAssetId, ...heroes])].map((id) => approvedAssets.find((a) => a.id === id)?.file).filter((f) => f !== undefined);
-  return Promise.all(files.slice(0, 3).map((f) => readySend(f)));
+  return Promise.all(files.slice(0, 3).map((f) => sendFace(f)));
 }
 
 /** New portraits to choose from. */
@@ -149,13 +151,13 @@ export async function makeFaces(c: CharacterDef, promotion: Promotion | undefine
   const style = now().gameStyle;
   const out: string[] = [];
   const like = await facesToMatch(c.id);
-  const who = samePerson && c.portraitAssetId ? await readySend(fileOf(c.portraitAssetId)) : undefined;
+  const who = samePerson && c.portraitAssetId ? await sendFace(fileOf(c.portraitAssetId)) : undefined;
   for (let n = 1; n <= count; n++) {
     say(`Drawing ${n} of ${count}…`);
     const wait = (sec: number) => say(`Drawing ${n} of ${count}… ${sec} seconds`);
     // A promotion starts from their first portrait, so it stays the same person.
     const r = promotion && c.portraitAssetId
-      ? changeRequest((await readySend(fileOf(c.portraitAssetId), 256, 4)).base64, `The same person, now: ${words}`)
+      ? changeRequest((await sendFace(fileOf(c.portraitAssetId), 256, 4)).base64, `The same person, now: ${words}`)
       : faceRequest(style, words, { like, who, palette: palettePng(style.palette) }, seed(), c.creature);
     out.push(...await makePictures(r.path, promotion && c.portraitAssetId ? { ...r.body, no_background: false, seed: seed() } : r.body, wait));
   }
@@ -284,7 +286,7 @@ export async function makeHero(c: CharacterDef, promotion?: Promotion, redo?: { 
     const had: Parts = what === 'all' ? {} : { ...own, ...(what === 'map' ? { assetId: undefined } : {}), ...(what === 'battle' ? { battleArt: undefined } : {}) };
     let { frontAssetId, backAssetId } = had;
     if (!frontAssetId) {
-      frontAssetId = await body('front', frontRequest(style, await kept(own.portraitAssetId ?? ''), seed(), fix, creature));
+      frontAssetId = await body('front', frontRequest(style, await sendFace(fileOf(own.portraitAssetId ?? '')), seed(), fix, creature));
       const colours = promotion ? undefined : mainColours((await readPixels(fileOf(frontAssetId))).pixels, c.spritePalette);
       put({ frontAssetId, ...(colours ? { spritePalette: colours } : {}) });
     }

@@ -10,9 +10,12 @@ import colorsys, json, os, re, sys, datetime
 from collections import Counter
 import openpyxl
 from PIL import Image
+from cut_portrait import finished
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCE = os.path.join(ROOT, 'public/assets/portraits_to_process')
+# One for each hero who promotes, named after them.
+PROMOTED = os.path.join(SOURCE, 'promoted_portrait')
 DATA = os.path.join(ROOT, 'src/data')
 APPROVED = os.path.join(ROOT, 'public/assets/approved')
 
@@ -352,23 +355,32 @@ def promoted_colours(p):
 
 
 manifest = json.load(open(os.path.join(APPROVED, 'manifest.json'), encoding='utf8'))
-have = {a['id'] for a in manifest}
-faces = {f[:-4].lower(): f for f in os.listdir(SOURCE) if f.lower().endswith('.png')}
+have = {a['id']: a for a in manifest}
+pictures_in = lambda folder: {f[:-4].lower(): f for f in os.listdir(folder) if f.lower().endswith('.png')} if os.path.isdir(folder) else {}
+faces, promoted_faces = pictures_in(SOURCE), pictures_in(PROMOTED)
 
 
-def portrait(name):
-    """Puts the portrait with the finished pictures, once."""
-    pid = f'portrait_{slug(name)}'
-    f = faces.get(name.lower())
+def portrait(name, promoted=False, pid=None):
+    """Puts the portrait with the finished pictures, without its green. Done again when a newer one is put in the folder."""
+    f = (promoted_faces if promoted else faces).get(name.lower())
+    pid = pid or f'portrait_{slug(name)}{"_promoted" if promoted else ""}'
     if not f:
-        return None
-    if pid not in have:
-        img = Image.open(os.path.join(SOURCE, f)).convert('RGB')
-        rel = f'/assets/approved/portraits/{pid}.png'
-        img.save(os.path.join(ROOT, 'public' + rel), optimize=True)
+        return pid if pid in have else None
+    path = os.path.join(PROMOTED if promoted else SOURCE, f)
+    entry = have.get(pid)
+    rel = entry['file'] if entry else f'/assets/approved/portraits/{pid}.png'
+    out = os.path.join(ROOT, 'public' + rel)
+    if entry and os.path.exists(out) and os.path.getmtime(out) >= os.path.getmtime(path):
+        return pid
+    img = finished(path)
+    img.save(out, optimize=True)
+    now = {'width': img.width, 'height': img.height, 'createdAt': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.000Z')}
+    if entry:
+        entry.update(now)
+    else:
         style = max((a.get('styleVersion', 1) for a in manifest), default=1)
-        manifest.append({'id': pid, 'category': 'portraits', 'file': rel, 'width': img.width, 'height': img.height, 'prompt': '', 'createdAt': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.000Z'), 'tags': [], 'usageCount': 0, 'styleVersion': style})
-        have.add(pid)
+        have[pid] = {'id': pid, 'category': 'portraits', 'file': rel, 'prompt': '', 'tags': [], 'usageCount': 0, 'styleVersion': style, **now}
+        manifest.append(have[pid])
     return pid
 
 
@@ -399,7 +411,10 @@ for r in table(book['Characters'], 'Role'):
     usual = {k: sum(i * p for i, p in enumerate(kit['growth'][k])) * (level - 1) for k, _ in STATS}
     numbers = {k: stats['start'][k] + round(usual[k]) for k, _ in STATS}
     kept = old.get(cid, {})
-    face = kept.get('portraitAssetId') or portrait(name)
+    face = kept.get('portraitAssetId')
+    # One made in the Workbench is left alone.
+    if not face or face.startswith('portrait_'):
+        face = portrait(name)
     palette = kept.get('spritePalette') or (colours_of(os.path.join(SOURCE, faces[name.lower()])) if name.lower() in faces else {'primary': '#7a5c34', 'secondary': '#6e4624', 'cape': '#8c3b2e', 'accent': '#e0b040'})
     role = r['Role']
     first = next((w for w in weapons if w != 'none'), None)
@@ -427,11 +442,18 @@ for r in table(book['Characters'], 'Role'):
     else:
         was = (kept.get('promotions') or [{}])[0]
         hero['promotions'] = [{'look': 'colors', 'palette': promoted_colours(palette), **was, 'disciplineId': 'promoted', 'name': r['Promoted Class']}]
+        new_face = was.get('portraitAssetId')
+        if not new_face or new_face.startswith('portrait_'):
+            new_face = portrait(name, True)
+        if new_face:
+            hero['promotions'][0]['portraitAssetId'] = new_face
     heroes.append(hero)
 
 heroes.sort(key=lambda h: not h['isLeader'])
 missing = [h['name'] for h in heroes if 'portraitAssetId' not in h]
 extra = [f for n, f in faces.items() if n not in {h['name'].lower() for h in heroes}]
+missing += [f'{h["name"]} (promoted)' for h in heroes if h.get('promotions') and 'portraitAssetId' not in h['promotions'][0]]
+extra += [f for n, f in promoted_faces.items() if n not in {h['name'].lower() for h in heroes if h.get('promotions')}]
 
 if problems:
     print('Nothing was changed. Fix these first:')

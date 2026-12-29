@@ -412,7 +412,7 @@ function PromotionCard({ c, p, free, onChange, onRemove }: { c: CharacterDef; p:
   const box = <TextField label={p.look === 'extra' ? 'What is added?' : 'Who are they now?'} value={p.artWords ?? ''} placeholder={p.look === 'extra' ? 'Golden wings' : 'The same knight in silver armor'} onDraft={setWords} onCommit={(artWords) => { setWords(null); onChange({ artWords }); }} />;
   return (
     <section className="card stack" aria-label={p.name || 'Promotion'}>
-      <div className="row"><MapPicture look={look} assets={s.approvedAssets} size={80} /><BattlePicture look={look} assets={s.approvedAssets} weapon={weapon} hero size={144} /></div>
+      <div className="row">{p.portraitAssetId && <span className="face" style={{ width: 108, height: 144 }}><FacePicture look={look} assets={s.approvedAssets} alt={`${c.name} after promotion`} /></span>}<MapPicture look={look} assets={s.approvedAssets} size={80} /><BattlePicture look={look} assets={s.approvedAssets} weapon={weapon} hero size={144} /></div>
       <div className="fields three">
         <TextField label="Becomes" value={p.name} placeholder={resolveClassTitle([...c.disciplines, p.disciplineId], withPlainNames(s.comboTitles, s.disciplines))} onCommit={(name) => onChange({ name: name.trim() })} />
         {!c.kit && <Pick label="Adds" value={p.disciplineId} groups={toOptions(s.disciplines.filter((d) => d.id === p.disciplineId || (!p.picturesLocked && !job?.doing && free.includes(d.id))))} onChange={(disciplineId) => onChange({ disciplineId })} />}

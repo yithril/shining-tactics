@@ -293,7 +293,8 @@
           "accent": "#ffc93c"
         },
         "disciplineId": "promoted",
-        "name": "Mouse Knight"
+        "name": "Mouse Knight",
+        "portraitAssetId": "portrait_amos_promoted"
       }
     ]
   },
@@ -426,7 +427,8 @@
           "accent": "#ffc93c"
         },
         "disciplineId": "promoted",
-        "name": "Wizard"
+        "name": "Wizard",
+        "portraitAssetId": "portrait_tristran_promoted"
       }
     ]
   },
@@ -563,7 +565,8 @@
           "accent": "#ffc93c"
         },
         "disciplineId": "promoted",
-        "name": "Wizard"
+        "name": "Wizard",
+        "portraitAssetId": "portrait_nyala_promoted"
       }
     ]
   },
@@ -695,7 +698,8 @@
           "accent": "#ffc93c"
         },
         "disciplineId": "promoted",
-        "name": "Wizard"
+        "name": "Wizard",
+        "portraitAssetId": "portrait_fenn_promoted"
       }
     ]
   },
@@ -824,7 +828,8 @@
           "accent": "#ffc93c"
         },
         "disciplineId": "promoted",
-        "name": "Wizard"
+        "name": "Wizard",
+        "portraitAssetId": "portrait_merril_promoted"
       }
     ]
   },
@@ -961,7 +966,8 @@
           "accent": "#ffc93c"
         },
         "disciplineId": "promoted",
-        "name": "Dark Mistress"
+        "name": "Dark Mistress",
+        "portraitAssetId": "portrait_elara_promoted"
       }
     ]
   },
@@ -1224,7 +1230,8 @@
           "accent": "#ffc93c"
         },
         "disciplineId": "promoted",
-        "name": "Priest"
+        "name": "Priest",
+        "portraitAssetId": "portrait_kel_promoted"
       }
     ]
   },
@@ -1353,7 +1360,8 @@
           "accent": "#ffc93c"
         },
         "disciplineId": "promoted",
-        "name": "Master Chef"
+        "name": "Master Chef",
+        "portraitAssetId": "portrait_truffles_promoted"
       }
     ]
   },
@@ -1477,7 +1485,8 @@
           "accent": "#ffc93c"
         },
         "disciplineId": "promoted",
-        "name": "Shaman"
+        "name": "Shaman",
+        "portraitAssetId": "portrait_nahuato_promoted"
       }
     ]
   },
@@ -1599,7 +1608,8 @@
           "accent": "#ffc93c"
         },
         "disciplineId": "promoted",
-        "name": "Chakra Master"
+        "name": "Chakra Master",
+        "portraitAssetId": "portrait_lucien_promoted"
       }
     ]
   },
@@ -1711,7 +1721,8 @@
           "accent": "#ffc93c"
         },
         "disciplineId": "promoted",
-        "name": "Royal Archer"
+        "name": "Royal Archer",
+        "portraitAssetId": "portrait_aldric_promoted"
       }
     ]
   },
@@ -1821,7 +1832,8 @@
           "accent": "#ffc93c"
         },
         "disciplineId": "promoted",
-        "name": "Deadshot"
+        "name": "Deadshot",
+        "portraitAssetId": "portrait_rook_promoted"
       }
     ]
   },
@@ -1935,7 +1947,8 @@
           "accent": "#ffc93c"
         },
         "disciplineId": "promoted",
-        "name": "Master Artificer"
+        "name": "Master Artificer",
+        "portraitAssetId": "portrait_fizzle_promoted"
       }
     ]
   },
@@ -2049,7 +2062,8 @@
           "accent": "#ffc93c"
         },
         "disciplineId": "promoted",
-        "name": "Shadowblade"
+        "name": "Shadowblade",
+        "portraitAssetId": "portrait_imara_promoted"
       }
     ]
   },
@@ -2168,7 +2182,8 @@
           "accent": "#ffc93c"
         },
         "disciplineId": "promoted",
-        "name": "Blade Dancer"
+        "name": "Blade Dancer",
+        "portraitAssetId": "portrait_sylia_promoted"
       }
     ]
   },
@@ -2287,7 +2302,8 @@
           "accent": "#ffc93c"
         },
         "disciplineId": "promoted",
-        "name": "Dervish"
+        "name": "Dervish",
+        "portraitAssetId": "portrait_alzabree_promoted"
       }
     ]
   },
@@ -2415,7 +2431,8 @@
           "accent": "#ffc93c"
         },
         "disciplineId": "promoted",
-        "name": "Bard"
+        "name": "Bard",
+        "portraitAssetId": "portrait_jaxwin_promoted"
       }
     ]
   },
@@ -2714,7 +2731,8 @@
           "accent": "#ffc93c"
         },
         "disciplineId": "promoted",
-        "name": "Battlemaster"
+        "name": "Battlemaster",
+        "portraitAssetId": "portrait_thane_promoted"
       }
     ]
   },
@@ -2831,7 +2849,8 @@
           "accent": "#ffc93c"
         },
         "disciplineId": "promoted",
-        "name": "Chakra Master"
+        "name": "Chakra Master",
+        "portraitAssetId": "portrait_rikki_tikki_promoted"
       }
     ]
   },
@@ -3045,7 +3064,8 @@
           "accent": "#ffc93c"
         },
         "disciplineId": "promoted",
-        "name": "Tortoise Knight"
+        "name": "Tortoise Knight",
+        "portraitAssetId": "portrait_almund_promoted"
       }
     ]
   },
@@ -3146,7 +3166,8 @@
           "accent": "#ffc93c"
         },
         "disciplineId": "promoted",
-        "name": "Battlemaster"
+        "name": "Battlemaster",
+        "portraitAssetId": "portrait_grum_promoted"
       }
     ]
   },
@@ -3252,7 +3273,8 @@
           "accent": "#ffc93c"
         },
         "disciplineId": "promoted",
-        "name": "Battlemaster"
+        "name": "Battlemaster",
+        "portraitAssetId": "portrait_rodigar_promoted"
       }
     ]
   },
@@ -3358,7 +3380,8 @@
           "accent": "#ffc93c"
         },
         "disciplineId": "promoted",
-        "name": "Headhunter"
+        "name": "Headhunter",
+        "portraitAssetId": "portrait_jabari_promoted"
       }
     ]
   },
@@ -3575,7 +3598,8 @@
           "accent": "#ffc93c"
         },
         "disciplineId": "promoted",
-        "name": "DreadSpike"
+        "name": "DreadSpike",
+        "portraitAssetId": "portrait_puff_promoted"
       }
     ]
   },
@@ -3682,7 +3706,8 @@
           "accent": "#ffc93c"
         },
         "disciplineId": "promoted",
-        "name": "Knight"
+        "name": "Knight",
+        "portraitAssetId": "portrait_pheodon_promoted"
       }
     ]
   },
@@ -3809,7 +3834,8 @@
           "accent": "#ffc93c"
         },
         "disciplineId": "promoted",
-        "name": "Bird Paladin"
+        "name": "Bird Paladin",
+        "portraitAssetId": "portrait_seraph_promoted"
       }
     ]
   },

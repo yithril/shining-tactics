@@ -49,7 +49,9 @@ export function lookOf(c: CharacterDef, promotion?: Promotion): Look {
   };
   if (!promotion) return base;
   const recoloured = { ...base, palette: promotion.palette, drawnIn: c.spritePalette };
-  if (promotion.look === 'colors') return recoloured;
+  // A new face can come with nothing but new colours for the rest.
+  const face = promotion.portraitAssetId;
+  if (promotion.look === 'colors') return face ? { ...recoloured, portraitAssetId: face, fresh: [face] } : recoloured;
   // Any picture not made yet falls back to the old one in the new colours.
   return {
     ...recoloured,

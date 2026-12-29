@@ -74,6 +74,8 @@ describe('looks', () => {
     const c = { ...data.characters[0], assetId: 'old_map', portraitAssetId: 'old_face' };
     const palette = { primary: '#ffffff', secondary: '#000000', cape: '#ff0000', accent: '#00ff00' };
     expect(lookOf(c, { disciplineId: 'mage', name: '', look: 'colors', palette })).toMatchObject({ assetId: 'old_map', palette, drawnIn: c.spritePalette });
+    // A new face alone is shown as painted, with the rest in the new colours.
+    expect(lookOf(c, { disciplineId: 'mage', name: '', look: 'colors', palette, portraitAssetId: 'new_face' })).toMatchObject({ assetId: 'old_map', portraitAssetId: 'new_face', fresh: ['new_face'] });
     expect(lookOf(c, { disciplineId: 'mage', name: '', look: 'new', palette, assetId: 'new_map' })).toMatchObject({ assetId: 'new_map', portraitAssetId: 'old_face' });
   });
 
