@@ -16,15 +16,19 @@ import { Over } from './placeTools';
 import { Pick, TextField, toOptions } from './ui';
 
 type Texts = { title: (name: string) => string; ask: string; person: string; creature: string };
+const ANOTHER: Texts = { title: (n) => `${n}, attacking another way`, ask: 'How else do they attack?', person: 'Jumps up and kicks', creature: 'Rolls over them' };
 const TEXTS: Record<MoveSlot, Texts> = {
+  attack2: ANOTHER, attack3: ANOTHER, attack4: ANOTHER,
+  steal: { title: (n) => `${n}, stealing`, ask: 'How do they steal?', person: 'Tiptoes in, dips two fingers into a pocket and hops away', creature: 'Snatches it with one quick tentacle' },
   signature: { title: (n) => `${n}'s signature move`, ask: 'What do they do?', person: 'Spins around once, scarf flying, then stabs forward', creature: 'Spins around, then slaps them with its tentacles' },
   rest: { title: (n) => `${n}, resting`, ask: 'What do they do while they wait?', person: 'Breathes slowly while the scarf moves in the wind', creature: 'Its wings flap slowly up and down' },
   attack: { title: (n) => `${n}, attacking`, ask: 'How do they attack?', person: 'Swings low, then up', creature: 'Spins around and slaps with its tentacles' },
+  cheap: { title: (n) => `${n}, bursting in`, ask: 'How do they join a friend\'s fight?', person: 'Slides in low, spins and slashes across their back', creature: 'Rolls in and bumps into them' },
   cast: { title: (n) => `${n}, casting`, ask: 'How do they cast?', person: 'Raises an open hand, then pushes it forward', creature: 'Glows and spreads its tentacles wide' },
   hurt: { title: (n) => `${n}, getting hurt`, ask: 'What happens when they are hit?', person: 'Staggers back, holding one arm', creature: 'Shakes and pulls its tentacles in' },
   fallen: { title: (n) => `${n}, falling`, ask: 'What happens when they are beaten?', person: 'Drops to their knees, then falls flat', creature: 'Goes flat like a puddle' },
 };
-const hits = (slot: MoveSlot) => slot === 'signature' || slot === 'attack' || slot === 'cast';
+const hits = (slot: MoveSlot) => slot !== 'rest' && slot !== 'hurt' && slot !== 'fallen';
 
 export const moveOf = (c: CharacterDef, slot: MoveSlot): OwnMove | undefined => (slot === 'signature' ? c.signature : c.moves?.[slot]);
 /** Someone with one of their moves changed, or back to the regular one. */
@@ -134,7 +138,9 @@ function Watch({ c, slot, move, asset, run }: { c: CharacterDef; slot: MoveSlot;
   const s = useWorkbenchStore();
   const spell = slot === 'cast' ? spellsOf(c, s.disciplines, s.skills)[0] ?? s.skills.find((k) => k.effects.includes('damage')) : undefined;
   const actor = useMemo(() => {
-    const changed = { ...c, ...withMove(c, slot, move) };
+    // Stealing, bursting in and other ways to attack are watched as the only attack, where they are easiest to see.
+    const blow = slot.startsWith('attack') || slot === 'cheap' || slot === 'steal';
+    const changed = blow ? { ...c, moves: { ...c.moves, attack: move, attack2: undefined, attack3: undefined, attack4: undefined } } : { ...c, ...withMove(c, slot, move) };
     // The other moves step aside, so this is the one that plays.
     return slot === 'signature' ? { ...changed, signature: { ...changed.signature!, when: 'always' } } : { ...changed, signature: undefined };
   }, [c, slot, move]);

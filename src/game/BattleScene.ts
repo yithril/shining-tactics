@@ -3,7 +3,8 @@ import { fightPlace } from '../engine/backdrop';
 import { audioManager } from '../engine/audio';
 import type { BattleCutscenePayload, BattleEngine, BattleUnitState, Loot } from '../engine/battleEngine';
 import { resolveCutsceneTiming } from '../engine/cutscenePreview';
-import { CONDITIONS, playsItself } from '../engine/conditions';
+import { CONDITIONS, playsItself, wardsOf } from '../engine/conditions';
+import { drawWards } from './wards';
 import { canPay, costWords, groupSpells, levelOf, type SpellGroup } from '../engine/kit';
 import { itemIcon, spellIcon, type MenuIconKind } from './menuIcons';
 import type { GameEventBus, GameEvents } from '../engine/events';
@@ -285,6 +286,7 @@ export class BattleScene extends Phaser.Scene {
 
   update(_time: number, delta: number) {
     if (this.isDestroyed) return;
+    this.showWards(_time / 1000);
     if (this.phase !== this.phaseTold) this.cfg.bus.emit('battle:phase', (this.phaseTold = this.phase));
     // The menu already stands around whoever is choosing.
     this.cursorContainer.setVisible(!this.squareHidden && this.phase !== 'menu');
@@ -1377,6 +1379,15 @@ export class BattleScene extends Phaser.Scene {
     if (this.phase !== 'busy') this.showTurnCard();
   }
 
+  /** Shields and wards turn round whoever has them, for as long as they last. */
+  private showWards(clock: number) {
+    for (const u of this.cfg.engine.units) {
+      const c = this.unitContainers.get(u.id);
+      const [back, front] = [c?.getByName('wardBack'), c?.getByName('wardFront')] as (Phaser.GameObjects.Graphics | null | undefined)[];
+      if (back && front) drawWards(back, front, u.alive ? wardsOf(u.conditions) : [], 17, clock);
+    }
+  }
+
   private syncUnitSprites() {
     const { engine } = this.cfg;
     for (const u of engine.units) {
@@ -1424,6 +1435,9 @@ export class BattleScene extends Phaser.Scene {
     this.figures.set(u.id, figure);
     container.setPosition(u.col * 32 + 16, u.row * 32 + 16).setDepth(10);
     container.addAt(this.add.graphics().setName('water'), 2);
+    // Shields go round them, but never over their health.
+    container.addAt(this.add.graphics().setName('wardFront'), container.getIndex(hpGfx));
+    container.addAt(this.add.graphics().setName('wardBack'), 0);
     this.redrawUnitBar(container, u);
     return container;
   }

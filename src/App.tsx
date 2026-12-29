@@ -4,6 +4,7 @@ import { GamePlayer } from './components/play/GamePlayer';
 import { saveNow, startAutosave, useSaveState } from './components/workbench/autosave';
 import { CastPage } from './components/workbench/CastPage';
 import { useJobs } from './components/workbench/heroMaker';
+import { Gallery } from './components/workbench/Gallery';
 import { Library } from './components/workbench/Library';
 import { PlacePage } from './components/workbench/Place';
 import { PublishView } from './components/workbench/PublishView';
@@ -85,6 +86,7 @@ export function App() {
           {tab('story', 'Story', 'story')}
           {tab('cast', 'Cast', 'cast')}
           {tab('library', 'Library', 'library')}
+          {tab('gallery', 'Gallery', 'gallery')}
         </nav>
         <span className="status" role="status">{drawing ? `Drawing ${drawing}…` : ''} {save.problem ? <b className="warn-text">{save.problem}</b> : save.saved ? 'Saved' : 'Saving…'}</span>
         <button className="wb-btn" disabled={!undoCount} onClick={() => useWorkbenchStore.temporal.getState().undo()}>Undo</button>
@@ -96,6 +98,7 @@ export function App() {
       {page === 'scene' && <ScenePage id={id} />}
       {page === 'publish' && <PublishView />}
       {page === 'cast' && <CastPage id={id} />}
+      {page === 'gallery' && <Gallery shelf={id} />}
       {page === 'library' && <Library shelf={id} id={more} configured={configured} />}
     </div>
   );

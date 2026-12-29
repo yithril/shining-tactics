@@ -19,7 +19,7 @@ import type {
   TileDef,
 } from '../schemas/gameSchemas';
 import { dealOut, decideEnemyAction } from './ai';
-import { afterTurn, conditionOf, CONDITIONS, FAVOR, has, heldBy, isPoisoned, poisonHarm, sideOf, SMOKE_DODGE, soften, statsNow, withCondition, type Condition } from './conditions';
+import { afterTurn, conditionOf, CONDITIONS, FAVOR, has, heldBy, isPoisoned, poisonHarm, sideOf, SMOKE_DODGE, soften, statsNow, wardsOf, withCondition, type Condition, type Ward } from './conditions';
 import { resolveBasicAttack, type AttackTwist, type RngFn, type StrikeResult } from './combat';
 import { resolveClassTitle } from './disciplines';
 import { BOW_ON_FLYER_PCT, CHEAP_SHOT_PCT, CHEAP_SHOT_REACH, cheapShotOdds, critOf, critTimes, dodgeOf, knows, rageOf, riposteOdds, sandOdds, shrugsOff, THROW_PCT, twiceOf } from './passives';
@@ -68,6 +68,8 @@ export interface BattleUnitState {
   herbsLeft: number;
   /** What is on them for a while. */
   conditions: Condition[];
+  /** What guarded them when they fell, so the fight that beat them still shows it. */
+  fellWith?: Ward[];
   undead: boolean;
   /** The spell they may throw back when hit. */
   answer?: CharacterDef['answer'];
@@ -152,6 +154,8 @@ export interface CutsceneUnit {
   maxMp?: number;
   /** Magic before this began, when it changes on the way. */
   mpBefore?: number;
+  /** What guards them, seen around them. */
+  wards?: Ward[];
   /** Fighting their own side, so they stand on the other one and face the other way. */
   turned?: boolean;
 }
@@ -210,6 +214,7 @@ export function toCutsceneUnit(u: BattleUnitState): CutsceneUnit {
     maxHp: u.stats.hp,
     mp: u.mp,
     maxMp: u.stats.mp,
+    wards: u.alive ? wardsOf(u.conditions) : u.fellWith,
   };
 }
 
@@ -845,6 +850,7 @@ export class BattleEngine {
     if (target.hp > 0) return;
     target.hp = 0;
     target.alive = false;
+    target.fellWith = wardsOf(target.conditions);
     target.conditions = [];
     this.newlyFallen.push(target.characterId);
     if (this.permadeath && target.faction === 'player') {

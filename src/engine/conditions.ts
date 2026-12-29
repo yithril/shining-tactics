@@ -56,6 +56,12 @@ export const CONDITIONS: Record<ConditionId, About> = {
   shelled: { name: 'In the shell', says: 'pulls into the shell!', colour: '#9b8a5a' },
 };
 
+/** What guards someone and is seen around them for as long as it lasts. */
+const GUARDS = ['shielded', 'iced', 'warded', 'protected', 'shelled'] as const satisfies readonly ConditionId[];
+export interface Ward { id: (typeof GUARDS)[number]; element?: ElementType }
+export const wardsOf = (conditions: readonly Pick<Condition, 'id' | 'element'>[]): Ward[] =>
+  GUARDS.flatMap((id) => { const c = conditions.find((x) => x.id === id); return c ? [{ id, element: c.element }] : []; });
+
 /** Chance out of 100 to shake off something bad while favored. */
 export const FAVOR = 50;
 /** Added to the chance to dodge in smoke. */

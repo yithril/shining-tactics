@@ -126,7 +126,12 @@ const imagesIn = (j: JobAnswer['last_response'] | JobAnswer): string[] =>
 
 /** Sends one request and waits until its pictures are ready. */
 export async function makePictures(path: string, body: unknown, onWait: (seconds: number) => void): Promise<string[]> {
-  const { status, json } = await call<JobAnswer>(`/api/pixellab${path}`, body);
+  let { status, json } = await call<JobAnswer>(`/api/pixellab${path}`, body);
+  // Too many at once: this one waits its turn. Nothing has been paid for it yet.
+  for (let n = 0; status === 429 && n < 80; n++) {
+    await new Promise((r) => window.setTimeout(r, 6000));
+    ({ status, json } = await call<JobAnswer>(`/api/pixellab${path}`, body));
+  }
   if (status < 200 || status >= 300) throw new Error(whyFailed(status, json));
   const now = imagesIn(json);
   if (now.length) return now;

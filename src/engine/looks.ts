@@ -55,13 +55,13 @@ export function lookOf(c: CharacterDef, promotion?: Promotion): Look {
   // Any picture not made yet falls back to the old one in the new colours.
   return {
     ...recoloured,
-    fresh: [promotion.assetId, promotion.portraitAssetId, promotion.battleArt?.assetId, ...Object.values(promotion.battleArt?.attacks ?? {}).map((s) => s?.assetId)].filter((x): x is string => Boolean(x)),
+    fresh: [promotion.assetId, promotion.portraitAssetId, promotion.battleArt?.assetId, ...Object.values(promotion.battleArt?.attacks ?? {}).map((s) => s?.assetId), ...Object.values(promotion.moves ?? {}).map((m) => m?.assetId)].filter((x): x is string => Boolean(x)),
     assetId: promotion.assetId ?? base.assetId,
     portraitAssetId: promotion.portraitAssetId ?? base.portraitAssetId,
     battleArt: promotion.battleArt ?? base.battleArt,
     // Drawn from how they looked before, so it would not match new fighting pictures.
     signature: promotion.battleArt ? undefined : base.signature,
-    moves: promotion.battleArt ? undefined : base.moves,
+    moves: promotion.battleArt ? promotion.moves : base.moves,
   };
 }
 

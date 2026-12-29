@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { cutBehind } from '../engine/portraitCut';
 import { ARROW_COLOUR, bowTips, FIST, PULLED, pullTo, splitAtHand, STRING_COLOUR, stringOf, turnedRound } from '../engine/grip';
-import { MOVE_SIZE, QUIET_BEAT, shownIn } from '../engine/signature';
+import { MOVE_SIZE, QUIET_BEAT, restBeat, shownIn } from '../engine/signature';
 import { BATTLE_COLS, BATTLE_SIZE, hover, IDLE_MS, MAP_SIZE, motionOf, POSES, recolor, stepShifts, walkFrame, walkSheet, type Facing, type Look, type Pose, type Weapon } from '../engine/looks';
 import { resolveAssetUrl } from '../engine/publish';
 import { drawBattleSheet, drawMapSheet, drawShield, drawWeapon, sheetSize, SHIELD_GRIP, STAND_IN_GRIP, standInMarks } from '../game/standIns';
@@ -204,7 +204,7 @@ export function BattlePicture({ look, assets, weapon: holds, hero, pose = 'ready
       const own = pose === 'attack' && parts.attack;
       const sheet = own || parts.base;
       const calmly = calm ? shownIn(calm) : [];
-      const at = calm ? calmly[Math.floor(now / QUIET_BEAT) % calmly.length] : own ? n : POSES[pose].from + n;
+      const at = calm ? calmly[Math.floor(now / restBeat(look)) % calmly.length] : own ? n : POSES[pose].from + n;
       const size = calm ? MOVE_SIZE : BATTLE_SIZE;
       const edge = 32 - (size - BATTLE_SIZE) / 2;
       const mark = calm ? calm.marks[at] ?? undefined : (shownMarks ?? (own ? parts.attackMarks : parts.baseMarks))[at];

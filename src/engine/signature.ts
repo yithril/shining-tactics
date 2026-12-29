@@ -5,17 +5,25 @@ import type { Look } from './looks';
 /** Each picture of a signature move is a little bigger than other battle pictures, so a spin or a leap fits. */
 export const MOVE_SIZE = 160;
 /** The moments that can be drawn only for one character. */
-export type MoveSlot = 'signature' | 'rest' | 'attack' | 'cast' | 'hurt' | 'fallen';
-export const MOVE_PICTURES: Record<MoveSlot, number> = { signature: 12, attack: 12, cast: 12, rest: 8, hurt: 6, fallen: 8 };
+export type MoveSlot = 'signature' | 'rest' | 'attack' | 'attack2' | 'attack3' | 'attack4' | 'cheap' | 'steal' | 'cast' | 'hurt' | 'fallen';
+export const MOVE_PICTURES: Record<MoveSlot, number> = { signature: 12, attack: 12, attack2: 12, attack3: 12, attack4: 12, cheap: 12, steal: 12, cast: 12, rest: 8, hurt: 6, fallen: 8 };
 /** How long each picture shows while they rest, get hurt or fall. */
 export const QUIET_BEAT = 130;
+/** Someone who flies beats their wings slowly while they wait. */
+export const restBeat = (look: Pick<Look, 'flies'>) => (look.flies ? 210 : QUIET_BEAT);
 /** Shorter than this and the eye cannot follow. */
 export const MOVE_BEAT = 75;
 
 /** What they do for this blow or spell, if it was drawn only for them: the signature move first, then their own usual one. */
-export function movesFor(look: Pick<Look, 'signature' | 'moves'>, now: { crit?: boolean; skillId?: string; spell?: boolean }): OwnMove | Signature | null {
-  return signatureFor(look, now) ?? (now.spell ? look.moves?.cast : look.moves?.attack) ?? null;
+export function movesFor(look: Pick<Look, 'signature' | 'moves'>, now: { crit?: boolean; skillId?: string; spell?: boolean }, roll = Math.random()): OwnMove | Signature | null {
+  const special = signatureFor(look, now);
+  if (special || now.spell) return special ?? look.moves?.cast ?? null;
+  // Someone with several ways to attack mixes them up. It changes nothing but the looks.
+  const ways = ATTACK_SLOTS.flatMap((k) => look.moves?.[k] ?? []);
+  return ways[Math.floor(roll * ways.length)] ?? null;
 }
+
+export const ATTACK_SLOTS = ['attack', 'attack2', 'attack3', 'attack4'] as const;
 
 function signatureFor({ signature: s }: Pick<Look, 'signature'>, now: { crit?: boolean; skillId?: string; spell?: boolean }): Signature | null {
   if (!s) return null;

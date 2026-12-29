@@ -84,7 +84,7 @@ export function picturesNeeded(d: GameData): Array<{ who: string; id: string }> 
     ...d.items.flatMap((i): Array<[string, string | undefined]> => [[i.name, i.assetId], [`${i.name}, in the hand`, i.heldPicture?.assetId]]),
     ...d.characters.flatMap((c) => [
       ...[...ownPictures(c), c.signature?.assetId, ...Object.values(c.moves ?? {}).map((m) => m?.assetId)].map((id): [string, string | undefined] => [c.name, id]),
-      ...(c.promotions ?? []).flatMap((p) => ownPictures(p).map((id): [string, string | undefined] => [`${c.name}, promoted`, id])),
+      ...(c.promotions ?? []).flatMap((p) => [...ownPictures(p), ...Object.values(p.moves ?? {}).map((m) => m?.assetId)].map((id): [string, string | undefined] => [`${c.name}, promoted`, id])),
     ]),
     ...d.townMaps.flatMap((t) => t.things.flatMap((x): Array<[string, string | undefined]> => [x.assetId, x.portraitAssetId, x.frontAssetId, x.backAssetId].map((id) => [`${t.name}: ${x.name}`, id]))),
     [d.campaign.storyteller.name, d.campaign.storyteller.assetId],

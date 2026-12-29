@@ -33,6 +33,8 @@ export function BattleStage({ payload, timing, place, run = 0, extra, onDone }: 
       cancelled = true;
       window.clearTimeout(timer);
       game?.destroy(true);
+      // One that was still starting up would otherwise leave its empty picture behind, on top of the next.
+      game?.canvas?.remove();
     };
   }, [payload, timing, place, run, textSpeed, assets]);
   return <div ref={box} className="battle-stage" />;

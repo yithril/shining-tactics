@@ -9,7 +9,13 @@ import type { AssetManifestEntry, CutsceneTiming, ElementType, HitLook, OwnMove,
 import { BACKDROP, placePicture, type FightPlace } from '../engine/backdrop';
 import { drawBackdrop } from './backdropArt';
 import { assetKey, BattleFigure, loadPictures, lookPictures } from './figures';
-import { blazeUp, blizzard, FRONT, formBolt, hurlBolt, landBolt, pour, shatter, spotAt, throwBolt, healingLight, missileOf, raiseLight, sendLight } from './spellFx';
+import { blazeUp, blizzard, BOXES, FAR, FRONT, formBolt, gloom, hurlBolt, poisonCloud, thunder, landBolt, pour, shatter, spotAt, throwBolt, healingLight, missileOf, raiseLight, sendLight, type Missile } from './spellFx';
+import { cataclysm, isCataclysm, mightOf, swell } from './bigSpells';
+import type { Ward } from '../engine/conditions';
+import { coneOfCold, spines } from './topSpells';
+import { swamp } from './signs';
+import { drawWards } from './wards';
+import { aid, aidSound, breath, coneHits, drainLife, isWard, greaterHealing, hasShow, runes, smite } from './helpSpells';
 
 export interface CutsceneInitData {
   payload: BattleCutscenePayload;
@@ -29,6 +35,8 @@ interface Actor {
   shadow: Phaser.GameObjects.Ellipse;
   /** How far off the ground they are. */
   lift: number;
+  /** What guards them, drawn behind and in front, and how clearly it shows. */
+  guard: { wards: readonly Ward[]; back: Phaser.GameObjects.Graphics; front: Phaser.GameObjects.Graphics; clear: number };
   x: number;
   y: number;
   scale: number;
@@ -45,6 +53,9 @@ export const ENEMY_SPOT = { x: 126, y: 108, scale: 0.85 };
 export const HERO_SPOT = { x: 346, y: 142, scale: 1.15 };
 /** From the middle of a battle picture down to the feet. */
 const FEET = 58;
+/** What magic sounds like while it gathers, and when a strong spell lands. */
+const CHARGES: Partial<Record<ElementType, SfxKind>> = { fire: 'charge_fire', ice: 'charge_ice', lightning: 'charge_lightning', shadow: 'charge_shadow' };
+const STRONG: Partial<Record<ElementType, SfxKind>> = { fire: 'fire_big', ice: 'ice_big', lightning: 'lightning_big', shadow: 'shadow_big' };
 /** How long each way of getting there takes, next to a leap. */
 const PACE: Record<Travel, number> = { leap: 1, swoop: 1.3, glide: 2, charge: 1, stay: 1.2 };
 const CLOSING_MS = 2600;
@@ -60,7 +71,7 @@ const ELEMENT_FX: Record<ElementType, { color: number; sfx: SfxKind }> = {
   earth: { color: 0xc99a5b, sfx: 'earth' },
   holy: { color: 0xffe875, sfx: 'holy' },
   lightning: { color: 0xd7b8ff, sfx: 'lightning' },
-  shadow: { color: 0x8a3fd6, sfx: 'cast' },
+  shadow: { color: 0x8a3fd6, sfx: 'shadow' },
 };
 
 /**
@@ -115,7 +126,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
 
   preload() {
     const p = this.payload;
-    const units = p.kind === 'attack' ? [p.attacker, p.defender] : p.kind === 'steal' ? [p.thief, p.victim] : [p.caster, ...p.targets];
+    const units = p.kind === 'attack' ? [p.attacker, p.defender, ...(p.then ?? []).map((b) => b.by)] : p.kind === 'steal' ? [p.thief, p.victim] : [p.caster, ...p.targets];
     loadPictures(this, this.assets, [placePicture(this.place), this.place?.tile?.assetId, ...units.flatMap((u) => [...lookPictures(u.look), u.weapon.picture?.assetId, u.weapon.shield?.picture?.assetId])]);
   }
 
@@ -123,10 +134,11 @@ export class BattleCutsceneScene extends Phaser.Scene {
     useFullDetail(this);
     this.cameras.main.fadeIn(FADE_MS, 0, 0, 0);
     this.drawBackground();
+    for (const o of this.children.list) (o as Phaser.GameObjects.Image).setDepth(FAR);
     this.leftBox = this.createStatusBox(10, '#ff9ca3');
     this.rightBox = this.createStatusBox(296, '#9ec0ff');
 
-    this.drawRetroBox(14, 214, 452, 46);
+    this.drawRetroBox(14, 214, 452, 46).setDepth(BOXES);
     this.message = this.add.text(26, 222, '', {
       ...SHARP_TEXT,
       fontSize: '13px',
@@ -168,7 +180,10 @@ export class BattleCutsceneScene extends Phaser.Scene {
     if (this.finished) return;
     this.type(delta);
     this.clock += delta;
-    for (const a of this.actors) a.shadow.setPosition(a.body.x, a.body.y + a.lift + FEET * a.scale);
+    for (const a of this.actors) {
+      a.shadow.setPosition(a.body.x, a.body.y + a.lift + FEET * a.scale);
+      drawWards(a.guard.back, a.guard.front, a.guard.wards, 66, this.clock / 1000, a.guard.clear);
+    }
     if (this.gamepadLock > 0) {
       this.gamepadLock -= delta;
       return;
@@ -223,6 +238,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
       const step = (n: number) => { if (!move) mover.figure.pose('attack', n, p.ranged); };
       if (move) this.playMove(mover, move, before, windupMs + strikeMs);
       step(0);
+      if (p.attacker.look.flies) this.sfx('wings');
       if (travel === 'swoop' && !p.ranged) await this.fly(mover, { x: mover.x - dir * 24, y: mover.y, lift: Math.min(48, mover.y - 66) }, windupMs, 'Sine.easeOut');
       else await this.tween(mover.body, windupMs, { x: mover.x - dir * (p.isCharge ? 62 : travel === 'glide' || travel === 'stay' ? 12 : 30), y: mover.y - dir * 4, ease: 'Sine.easeOut' });
 
@@ -358,12 +374,26 @@ export class BattleCutsceneScene extends Phaser.Scene {
       await this.say(`${b.by.name} bursts in!`);
     }
     this.children.bringToTop(mover.body);
-    mover.figure.pose('attack', 0);
-    await this.wait(back ? 220 : 60);
-    mover.figure.pose('attack', 1);
-    this.sfx(swingSound(false, b.by.weapon.kind, b.by.look.hitLook));
-    await this.leap(mover, victim.x - way * Math.max(60, roomFor(b.by.weapon.kind) * mover.scale), victim.y + (way < 0 ? 18 : -12), 46, back ? 260 : 420);
-    mover.figure.pose('attack', 2);
+    const at = { x: victim.x - way * Math.max(60, roomFor(b.by.weapon.kind) * mover.scale), y: victim.y + (way < 0 ? 18 : -12) };
+    const own = back ? null : this.ready(mover, b.by.look.moves?.cheap ?? null);
+    const { before, after } = own ? beats(own) : { before: [], after: [] };
+    if (own) {
+      // Slides in behind them first, so the whole flourish is seen where it counts.
+      mover.figure.own(own, before[0]);
+      await this.tween(mover.body, 300, { x: at.x - way * 34, y: at.y, ease: 'Cubic.easeOut' });
+      const ms = before.length * MOVE_BEAT;
+      this.playMove(mover, own, before, ms);
+      await this.wait(ms * 0.7);
+      this.sfx(swingSound(false, b.by.weapon.kind, b.by.look.hitLook));
+      await this.tween(mover.body, ms * 0.3, { x: at.x, ease: 'Quad.easeIn' });
+    } else {
+      mover.figure.pose('attack', 0);
+      await this.wait(back ? 220 : 60);
+      mover.figure.pose('attack', 1);
+      this.sfx(swingSound(false, b.by.weapon.kind, b.by.look.hitLook));
+      await this.leap(mover, at.x, at.y, 46, back ? 260 : 420);
+      mover.figure.pose('attack', 2);
+    }
     const s = b.strikes[0];
     const left = Math.max(0, b.hpBefore - s.damage);
     let words: Promise<void>;
@@ -382,7 +412,8 @@ export class BattleCutsceneScene extends Phaser.Scene {
     }
     await this.wait(t.impactMs);
     if (!b.ko) victim.figure.pose('ready');
-    mover.figure.pose('attack', 3);
+    if (own) this.playMove(mover, own, after, Math.max(t.recoverMs, after.length * MOVE_BEAT));
+    else mover.figure.pose('attack', 3);
     await this.leap(mover, back ? mover.x : way < 0 ? 580 : -100, mover.y, 30, t.recoverMs);
     if (back) this.settle(mover);
     else {
@@ -409,8 +440,15 @@ export class BattleCutsceneScene extends Phaser.Scene {
     this.sfx('step');
     // Low and quiet, with small quick steps.
     await this.fly(thief, { x: victim.x - dir * 60, y: victim.y + (dir < 0 ? 18 : -12), lift: 0 }, 620, 'Sine.easeInOut', (k) => Math.abs(Math.sin(k * Math.PI * 5)) * 3);
-    thief.figure.pose('cast', 2);
-    await this.wait(260);
+    const own = this.ready(thief, p.thief.look.moves?.steal ?? null);
+    const { before, after } = own ? beats(own) : { before: [], after: [] };
+    if (own) {
+      this.playMove(thief, own, before, before.length * MOVE_BEAT);
+      await this.wait(before.length * MOVE_BEAT);
+    } else {
+      thief.figure.pose('cast', 2);
+      await this.wait(260);
+    }
     this.sfx(p.got ? 'steal' : 'miss');
     void this.tween(victim.body, 90, { x: victim.x + dir * 8, yoyo: true, repeat: 1 });
     this.floatText(victim, p.got ? p.itemName : 'NO LUCK', p.got ? '#ffe875' : '#cfe4ff', Math.max(900, t.impactMs));
@@ -419,7 +457,8 @@ export class BattleCutsceneScene extends Phaser.Scene {
       victim.figure.pose('hurt');
       (hero ? this.leftBox : this.rightBox).setHp(Math.max(0, p.victim.hp - p.damage), 300);
     }
-    await this.wait(200);
+    if (own) this.playMove(thief, own, after, 200 + after.length * MOVE_BEAT);
+    await this.wait(own ? 200 + after.length * MOVE_BEAT : 200);
     await this.leap(thief, thief.x, thief.y, 34, Math.max(320, t.recoverMs));
     this.settle(thief);
     await words;
@@ -435,10 +474,18 @@ export class BattleCutsceneScene extends Phaser.Scene {
     const caster = this.createActor(p.caster, p.caster.faction === 'player');
     const dir = p.caster.faction === 'player' ? -1 : 1;
     const icy = p.kind === 'spell' && p.element === 'ice';
-    const spot = p.spot ?? 'hand';
+    const might = p.kind === 'spell' ? mightOf(p.skillId) : 1;
+    const doom = isCataclysm(p.skillId);
+    const spot = doom ? 'sky' : p.spot ?? 'hand';
     /** A spell that hurts is thrown; one that only slows or helps just gathers. Ice is a crystal, anything else a ball of light. */
-    const missile = { spot, color: icy ? undefined : fx.color, fire: p.element === 'fire' };
-    const bolt = p.kind === 'spell' && !p.physical && (p.targets.some((x) => x.hp < x.hpBefore) || !p.targets.length);
+    const missile: Missile = { spot, color: icy ? undefined : fx.color, fire: p.element === 'fire', of: p.element === 'lightning' || p.element === 'shadow' ? p.element : undefined, size: 1 + (might - 1) * 0.2 };
+    /** A cone of cold leaves the hand and widens until it swallows whoever stands in it. */
+    const cone = p.kind === 'spell' && Boolean(p.skillId?.startsWith('freeze_spray'));
+    const venom = p.kind === 'spell' && /^(poison_\d|miasma|plague)/.test(p.skillId ?? '');
+    /** What they do to themselves is not thrown, and slipping away throws nothing either. */
+    const inward = p.targets.length ? p.targets.every((x) => x.id === p.caster.id) : hasShow(p.skillId);
+    const helps = p.kind === 'spell' && !p.physical && hasShow(p.skillId);
+    const bolt = p.kind === 'spell' && !p.physical && !inward && (p.targets.some((x) => x.hp < x.hpBefore) || !p.targets.length);
     /** Healing is a golden ball that goes up from the healer and comes down on whoever needs it. */
     const heals = !p.physical && p.targets.some((x) => x.hp > x.hpBefore) && p.targets.every((x) => x.hp >= x.hpBefore);
     const power = p.kind === 'spell' ? Number(p.skillId?.split(':')[0].match(/_(\d+)$/)?.[1] ?? 1) : 1;
@@ -451,7 +498,8 @@ export class BattleCutsceneScene extends Phaser.Scene {
     // The magic it costs is seen going down.
     if (p.caster.mpBefore !== undefined) own.setMp(p.caster.mp ?? 0, 500);
     // Everyone casts in their own pictures: gather, hold, then let go.
-    this.sfx(p.kind === 'item' ? 'item' : p.physical ? 'windup' : 'cast');
+    const charge = CHARGES[p.element];
+    this.sfx(p.kind === 'item' ? 'item' : p.physical ? 'windup' : bolt && charge ? charge : 'cast');
     let flying: Phaser.GameObjects.Graphics | null = null;
     let light: Phaser.GameObjects.Container | null = null;
     const move = p.kind === 'spell' ? this.ready(caster, movesFor(p.caster.look, { spell: !p.physical, skillId: p.skillId })) : null;
@@ -462,8 +510,11 @@ export class BattleCutsceneScene extends Phaser.Scene {
       caster.figure.pose(pose, 0);
       this.time.delayedCall(windupMs * 0.4, () => caster.figure.pose(pose, 1));
     }
+    // Stronger magic writes itself on the ground first.
+    if (p.kind === 'spell' && !p.physical && might >= 2) runes(this, caster, fx.color, might, windupMs + t.strikeMs + 300);
     if (p.kind === 'item') await this.raiseItem(caster, windupMs);
-    else if (heals) light = await raiseLight(this, caster, dir, Math.max(700, windupMs), power);
+    else if (heals && !helps) light = await raiseLight(this, caster, dir, Math.max(700, windupMs), power);
+    else if (cone) await this.gather(caster, spotAt(caster, dir, spot), fx.color, windupMs);
     else if (bolt) flying = await formBolt(this, caster, dir, windupMs, missile);
     else if (p.physical) await this.wait(windupMs);
     else await this.gather(caster, spotAt(caster, dir, spot), fx.color, windupMs);
@@ -471,17 +522,28 @@ export class BattleCutsceneScene extends Phaser.Scene {
     else caster.figure.pose(pose, 2);
     if (p.physical) this.sfx(swingSound(false, p.caster.weapon.kind, p.caster.look.hitLook));
     else this.cameras.main.flash(Math.min(200, t.strikeMs), (fx.color >> 16) & 255, (fx.color >> 8) & 255, fx.color & 255);
-    if (light) {
+    if (cone) {
+      this.sfx('spell_fly');
+      coneOfCold(this, spotAt(caster, dir, spot), dir, power, t.strikeMs + t.recoverMs + 750);
+      await this.wait(t.strikeMs + t.recoverMs + 620);
+    } else if (light) {
       await sendLight(this, light, Math.max(420, t.strikeMs));
       await this.wait(t.recoverMs);
     } else if (flying) {
-      this.sfx('swing');
+      this.sfx('spell_fly');
       await throwBolt(this, flying, dir, t.strikeMs, missile);
       await this.wait(t.recoverMs);
     } else await this.wait(t.strikeMs + t.recoverMs);
     this.settle(caster);
 
     let shown: Actor = caster;
+    let dawn: (() => void) | undefined;
+    if (doom) {
+      this.hide(caster);
+      this.leftBox.show(null);
+      this.rightBox.show(null);
+      dawn = (await cataclysm(this, might, (kind) => this.sfx(kind))).over;
+    }
     for (const target of p.targets) {
       const isPlayer = target.faction === 'player';
       this.hide(shown);
@@ -490,28 +552,61 @@ export class BattleCutsceneScene extends Phaser.Scene {
       shown = target.id === p.caster.id ? caster : this.createActor(target, isPlayer);
       shown.body.setVisible(true).setPosition(shown.x, shown.y);
       shown.shadow.setVisible(true);
+      shown.guard.wards = target.wards ?? [];
+      const guards = helps && isWard(p.skillId);
+      if (guards) shown.guard.clear = 0;
       const box = isPlayer ? this.rightBox : this.leftBox;
       box.show(target, target.hpBefore, target.mpBefore);
 
       const damaging = target.hp < target.hpBefore;
+      const breathes = damaging && Boolean(p.skillId?.startsWith('dragon_breath'));
       let gone: Promise<void> | undefined;
-      if (bolt && damaging) await landBolt(this, shown, dir, Math.max(160, t.strikeMs * 0.6), missile);
-      else if (heals) {
+      if (cone && damaging) {
+        coneHits(this, shown, power, t.impactMs + 1000 + power * 200, dir);
+        await this.wait(260);
+      } else if (bolt && damaging && !doom) await landBolt(this, shown, dir, Math.max(160, t.strikeMs * 0.6), missile);
+      else if (heals && !helps) {
         this.sfx('fairy');
-        gone = (await healingLight(this, shown, 860, power)).gone;
+        // The first level is a ball of light. Each level after that heals in a way of its own.
+        if (power < 2) gone = (await healingLight(this, shown, 860, power)).gone;
+        else {
+          await this.wait(260);
+          greaterHealing(this, shown, power, t.impactMs + 900 + power * 350);
+        }
       }
-      else if (spot === 'sky' || spot === 'ground') pour(this, shown, fx.color, t.impactMs, spot === 'sky');
-      this.sfx(p.kind === 'item' ? 'holy' : p.physical ? 'hit' : fx.sfx);
+      else if (!helps && !breathes && (spot === 'sky' || spot === 'ground')) pour(this, shown, fx.color, t.impactMs, spot === 'sky');
+      this.sfx(breathes && p.element === 'none' ? (power >= 3 ? 'fire_big' : 'fire') : p.kind === 'item' ? 'holy' : p.physical ? 'hit' : venom ? 'poison' : helps && aidSound(p.skillId, might) ? aidSound(p.skillId, might)! : heals && power >= 3 ? 'boon_big' : damaging && !doom && might >= 3 ? STRONG[p.element] ?? fx.sfx : fx.sfx);
       const words = this.say(target.line);
-      if (icy) {
+      if (cone) { /* Already shown. */ }
+      else if (breathes) breath(this, shown, p.element, power, t.impactMs + 900 + power * 150, dir);
+      else if (p.kind === 'spell' && !p.physical && !helps && (damaging || venom)) swell(this, shown, p.element, might, t.impactMs + 900 + might * 120, dir, { venom, skillId: p.skillId });
+      if (helps) {
+        const ms = t.impactMs + 1000 + might * 200;
+        aid(this, shown, p.skillId, might, ms, dir, p.element);
+        // Whoever vanishes really does.
+        if (p.skillId === 'vanish') this.tweens.add({ targets: shown.figure.body, alpha: 0.22, delay: ms * 0.45, duration: ms * 0.25 });
+        // What the spell leaves on them comes into view as the spell itself fades.
+        if (guards) this.tweens.add({ targets: shown.guard, clear: 1, delay: ms * 0.6, duration: ms * 0.3 });
+      }
+      if (damaging && p.skillId?.startsWith('life_drain')) drainLife(this, shown, might, t.impactMs + 900, dir);
+      if (cone && damaging) { /* Already shown. */ }
+      else if (icy && (damaging || !helps)) {
         if (damaging) shatter(this, shown, FEET * shown.scale, t.impactMs + 500);
         // Keeps blowing while the words are read.
         blizzard(this, shown, t.impactMs + 900);
-      } else if (missile.fire && damaging) blazeUp(this, shown, t.impactMs + 400);
+      } else if (breathes) { /* Already shown. */ }
+      else if (p.skillId?.startsWith('spine_burst') && damaging) spines(this, shown, t.impactMs + 1100, dir);
+      else if (missile.fire && damaging && !/^(bomb|the_big_one)/.test(p.skillId ?? '')) blazeUp(this, shown, t.impactMs + 400);
+      else if (helps) { /* Already shown. */ }
+      else if (venom) poisonCloud(this, shown, t.impactMs + 1300);
+      else if (missile.of === 'lightning' && damaging && /^(shock|lightning_bolt)/.test(p.skillId ?? '')) { /* Already shown. */ }
+      else if (missile.of === 'lightning' && damaging) thunder(this, shown, t.impactMs + 500, power);
+      else if (missile.of === 'shadow' && damaging && !p.skillId?.startsWith('life_drain')) gloom(this, shown, t.impactMs + 900, power);
+      else if (p.element === 'holy' && damaging && p.kind === 'spell') smite(this, shown, might, t.impactMs + 700 + might * 200);
       else if (!heals) this.burst(shown, fx.color, t.impactMs, damaging);
       if (damaging) {
         shown.figure.pose('hurt');
-        this.cameras.main.shake(Math.min(400, t.impactMs), 0.012);
+        this.cameras.main.shake(Math.min(400, t.impactMs) + (might - 1) * 120, 0.012);
         void this.tween(shown.body, Math.max(40, t.impactMs * 0.1), { x: shown.x + (isPlayer ? 8 : -8), yoyo: true, repeat: 2 });
       }
       this.floatText(shown, target.note, target.hp > target.hpBefore ? '#9effba' : '#ffffff', t.impactMs);
@@ -525,7 +620,21 @@ export class BattleCutsceneScene extends Phaser.Scene {
       if (target.ko) await this.fall(shown, target.name);
     }
 
-    if (p.targets.length === 0) await this.sayAndPause(p.message);
+    dawn?.();
+    if (p.targets.length === 0) {
+      if (p.skillId?.startsWith('miasma')) {
+        this.hide(caster);
+        own.show(null);
+        this.sfx('poison');
+        swamp(this, might, 2600 + might * 300);
+      } else if (helps) {
+        // They melt away on the spot.
+        this.sfx(aidSound(p.skillId, might) ?? fx.sfx);
+        aid(this, caster, p.skillId, might, 1700, dir, p.element);
+        if (p.skillId === 'shadow_step') void this.tween(caster.body, 700, { alpha: 0 }).then(() => this.hide(caster));
+      }
+      await this.sayAndPause(p.message);
+    }
     // Back to whoever cast it, so what they earn is shown over them.
     else if (shown !== caster && (p.after.length || p.targets.some((x) => x.hp > x.hpBefore))) {
       this.hide(shown);
@@ -542,6 +651,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
   private async fall(actor: Actor, name: string) {
     this.sfx('ko');
     actor.figure.pose('fallen');
+    actor.guard.wards = [];
     await this.sayAndPause(`${name} was defeated!`);
     await this.tween(actor.body, 320, { alpha: 0 });
     this.hide(actor);
@@ -888,7 +998,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
       if (state.maxMp) line(1, state.mp, state.maxMp, 0x62b6ff, 0x24365f);
     };
     const parts = [low, tall, name, bar, ...rows.flatMap((r) => [r.label, r.count])];
-    parts.forEach((o) => o.setVisible(false));
+    parts.forEach((o) => o.setVisible(false).setDepth(BOXES));
     const slide = (to: { hp?: number; mp?: number }, ms: number) => {
       this.tweens.add({ targets: state, ...to, duration: Math.max(1, ms), onUpdate: paint, onComplete: paint });
     };
@@ -936,7 +1046,9 @@ export class BattleCutsceneScene extends Phaser.Scene {
     const figure = new BattleFigure(this, unit.look, unit.weapon, unit.turned ? !isPlayer : isPlayer, spot.x, spot.y);
     if (unit.turned) figure.turn();
     figure.body.setScale(spot.scale);
-    const actor: Actor = { figure, body: figure.body, shadow, lift: 0, ...spot };
+    const [back, front] = [this.add.graphics(), this.add.graphics()];
+    figure.body.addAt(back, 0).add(front);
+    const actor: Actor = { figure, body: figure.body, shadow, lift: 0, guard: { wards: unit.wards ?? [], back, front, clear: 1 }, ...spot };
     this.actors.push(actor);
     return actor;
   }

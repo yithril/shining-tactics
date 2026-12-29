@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { ARROW_COLOUR, bowTips, FIST, PULLED, pullTo, splitAtHand, STRING_COLOUR, stringOf, turnedRound } from '../engine/grip';
-import { MOVE_SIZE, QUIET_BEAT, shownIn } from '../engine/signature';
+import { MOVE_SIZE, QUIET_BEAT, restBeat, shownIn } from '../engine/signature';
 import { BATTLE_COLS, BATTLE_SIZE, hover, isThrown, LET_GO, MAP_SIZE, motionOf, POSES, recolor, stepShifts, walkFrame, walkSheet, type AttackMotion, type Facing, type Look, type Pose, type Weapon } from '../engine/looks';
 import { resolveAssetUrl } from '../engine/publish';
 import type { AssetManifestEntry, HandMark, HeldPicture, OwnMove } from '../schemas/gameSchemas';
@@ -280,7 +280,7 @@ export class BattleFigure {
     const quiet = name === 'ready' ? 'rest' : name === 'hurt' || name === 'fallen' ? name : null;
     const move = quiet && this.look.moves?.[quiet];
     const row = move && this.rows.get(move.assetId);
-    if (row) return this.start(row, shownIn(move), QUIET_BEAT, name === 'ready');
+    if (row) return this.start(row, shownIn(move), name === 'ready' ? restBeat(this.look) : QUIET_BEAT, name === 'ready');
     if (name === 'ready') return this.start(this.base, [0, 1], 380, true);
     const n = Math.min(step, POSES[name].count - 1);
     const thrown = far && name === 'attack' && isThrown(this.kind);

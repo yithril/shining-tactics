@@ -259,6 +259,12 @@ export const SignatureSchema = OwnMoveSchema.extend({
 });
 export type Signature = z.infer<typeof SignatureSchema>;
 
+/**
+ * `cheap` is how someone with Cheap Shot bursts into a friend's fight, and `steal` how a thief reaches in.
+ * `attack2` to `attack4` are other ways to attack: one is picked at random each time, only for looks.
+ */
+const OwnMovesSchema = z.object({ rest: OwnMoveSchema, attack: OwnMoveSchema, attack2: OwnMoveSchema, attack3: OwnMoveSchema, attack4: OwnMoveSchema, cheap: OwnMoveSchema, steal: OwnMoveSchema, cast: OwnMoveSchema, hurt: OwnMoveSchema, fallen: OwnMoveSchema }).partial().optional();
+
 /** One of the three things a hero can become. */
 export const PromotionSchema = z.object({
   disciplineId: z.string().min(1),
@@ -275,6 +281,8 @@ export const PromotionSchema = z.object({
   assetId: z.string().optional(),
   portraitAssetId: z.string().optional(),
   battleArt: BattleArtSchema.optional(),
+  /** Moments drawn only for this new look, such as wings beating at rest. */
+  moves: OwnMovesSchema,
 });
 
 /** Something a monster has on them, which a hero may be able to steal. */
@@ -358,7 +366,7 @@ export const CharacterDefSchema = z.object({
   attackWords: z.string().optional(),
   signature: SignatureSchema.optional(),
   /** Moments drawn only for them. Any that is missing is the regular one. */
-  moves: z.object({ rest: OwnMoveSchema, attack: OwnMoveSchema, cast: OwnMoveSchema, hurt: OwnMoveSchema, fallen: OwnMoveSchema }).partial().optional(),
+  moves: OwnMovesSchema,
   travel: TravelSchema.optional(),
   hitLook: HitLookSchema.optional(),
   /** Where the head is in the portrait, 0 to 1, so small pictures can be cut around it. */

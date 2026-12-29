@@ -87,9 +87,15 @@ export const backRequest = (style: GameStyle, front: SizedPicture, seed?: number
   );
 
 /** What has to happen in each moment, whatever was typed. */
+const BLOW = (side: string) => `The enemy is far to the ${side}, and the blow goes that way. One clear, strong movement with the whole body, then back to the first pose. `;
 const MOMENTS: Record<MoveSlot, (side: string) => string> = {
-  signature: (side) => `The enemy is far to the ${side}, and the blow goes that way. One clear, strong movement with the whole body, then back to the first pose. `,
-  attack: (side) => `The enemy is far to the ${side}, and the blow goes that way. One clear, strong movement with the whole body, then back to the first pose. `,
+  signature: BLOW,
+  attack: BLOW,
+  attack2: BLOW,
+  attack3: BLOW,
+  attack4: BLOW,
+  steal: (side) => `The person they steal from stands to the ${side}. Quick, light and silent, then back to the first pose. `,
+  cheap: (side) => `They have just burst in on someone looking the other way, far to the ${side}, and the blow goes that way. Quick and sneaky, then back to the first pose. `,
   cast: (side) => `Gathers power, holds it, then lets it go toward the ${side}, then back to the first pose. `,
   rest: () => 'A calm, slow movement while waiting on the same spot, that ends exactly where it began, so it can repeat without a jump. ',
   hurt: (side) => `Hit hard by something from the ${side}, knocked back, and still in pain at the end. `,

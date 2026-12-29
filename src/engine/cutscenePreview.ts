@@ -1,6 +1,6 @@
 import type { CharacterDef, CutsceneConfig, CutsceneTiming, Skill } from '../schemas/gameSchemas';
 import type { BattleCutscenePayload, CastTarget, CutsceneUnit } from './battleEngine';
-import { CONDITIONS } from './conditions';
+import { CONDITIONS, wardsOf } from './conditions';
 import { isKind } from './spells';
 import { lookOf, spotFor, type Weapon } from './looks';
 
@@ -78,7 +78,11 @@ export function buildPreviewCutscene(
     const harm = has('strike') ? Math.max(1, Math.round(((actor.stats.att - target.stats.def) * (skill.blow?.pct ?? 100)) / 100)) : skill.power;
     const damage = !friend && (has('damage') || has('strike')) && harm > 0 ? (outcome === 'ko' ? t.maxHp : Math.min(t.maxHp - 1, harm)) : 0;
     const hpBefore = t.maxHp - gained;
+    const own: Partial<Record<Skill['effects'][number], [string, string]>> = {
+      cure_poison: ['CURED', `${t.name} is cured!`], dispel: ['DISPELLED', `The magic on ${t.name} is gone!`], revive: ['+10', `${t.name} is back on their feet!`], kill_chance: ['RESISTS', `${t.name} holds on to life.`],
+    };
     const shown: Array<[string, string]> = [
+      ...skill.effects.flatMap((e) => (own[e] ? [own[e]!] : [])),
       ...(damage ? [[`-${damage}`, `${t.name} takes ${damage} damage.`] as [string, string]] : []),
       ...(!friend && has('apply_slow') ? [['SLOWER', `${t.name} slows down!`] as [string, string]] : []),
       ...(has('condition') ? (skill.gives ?? []).map((g) => [CONDITIONS[g.id].name.toUpperCase(), `${t.name} ${CONDITIONS[g.id].says}`] as [string, string]) : []),
@@ -93,7 +97,7 @@ export function buildPreviewCutscene(
       element: skill.element,
       spot: spotFor(a.look, skill),
       caster: { ...a, mp: a.mp! - Math.min(a.mp!, skill.mpCost), mpBefore: a.mp },
-      targets: shown.length ? [{ ...t, hp: t.maxHp - damage, hpBefore, note: shown.map((x) => x[0]).join(' '), line: shown.map((x) => x[1]).join(' '), ko: damage >= t.maxHp }] : [],
+      targets: shown.length ? [{ ...t, wards: wardsOf((skill.gives ?? []).map((g) => ({ id: g.id, element: skill.element }))), hp: t.maxHp - damage, hpBefore, note: shown.map((x) => x[0]).join(' '), line: shown.map((x) => x[1]).join(' '), ko: damage >= t.maxHp }] : [],
       message: has('transform_tile') ? 'The ground changes!' : `${skill.name}!`,
       after: a.faction === 'player' ? [`${a.name} gains 10 experience.`] : [],
     };

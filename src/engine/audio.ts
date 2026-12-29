@@ -85,7 +85,40 @@ export type SfxKind =
   | 'lightning'
   | 'item'
   | 'victory'
-  | 'defeat';
+  | 'defeat'
+  | 'charge_fire'
+  | 'charge_ice'
+  | 'charge_lightning'
+  | 'charge_shadow'
+  | 'spell_fly'
+  | 'fire_big'
+  | 'ice_big'
+  | 'lightning_big'
+  | 'shadow'
+  | 'shadow_big'
+  | 'poison'
+  | 'boon'
+  | 'boon_big'
+  | 'ward'
+  | 'hex'
+  | 'hex_big'
+  | 'lullaby'
+  | 'wings'
+  | 'doom_dark'
+  | 'doom_crack'
+  | 'doom_eye'
+  | 'doom_heart'
+  | 'doom_hands'
+  | 'doom_shriek'
+  | 'doom_draw'
+  | 'doom_blast';
+
+/** Which simple tone stands in for a sound whose file has not arrived. */
+const SOUNDS_LIKE: Partial<Record<SfxKind, SfxKind>> = {
+  charge_fire: 'cast', charge_ice: 'cast', charge_lightning: 'cast', charge_shadow: 'cast', spell_fly: 'swing', wings: 'swing',
+  fire_big: 'fire', ice_big: 'ice', lightning_big: 'lightning', shadow: 'burst', shadow_big: 'burst', poison: 'cast', boon: 'holy', boon_big: 'holy', ward: 'holy', hex: 'cast', hex_big: 'burst', lullaby: 'fairy',
+  doom_dark: 'ko', doom_crack: 'earth', doom_eye: 'crit', doom_heart: 'step', doom_hands: 'earth', doom_shriek: 'cast', doom_draw: 'cast', doom_blast: 'burst',
+};
 
 export interface BgmTrackConfig {
   src: string;
@@ -277,7 +310,7 @@ export class GameAudioManager {
       registered.howl.play();
       return;
     }
-    this.playRetroTone(kind);
+    this.playRetroTone(SOUNDS_LIKE[kind] ?? kind);
   }
 
   private playRetroTone(kind: SfxKind): void {

@@ -89,7 +89,7 @@ describe('moments drawn only for them', () => {
       expect(String(body.action).length).toBeLessThanOrEqual(1000);
       expect(MOVE_PICTURES[slot] % 2).toBe(0);
       expect(Boolean(body.last_frame)).toBe(slot === 'rest');
-      expect(String(body.action).includes('The enemy is far')).toBe(slot === 'signature' || slot === 'attack');
+      expect(String(body.action).includes('The enemy is far')).toBe(slot === 'signature' || slot.startsWith('attack'));
     }
   });
   it('has a mark for every kind of hit', () => {

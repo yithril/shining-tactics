@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { lookOf } from '../../engine/looks';
-import { HIT_LINES, travelOf, usualTravel, type MoveSlot } from '../../engine/signature';
+import { ATTACK_SLOTS, HIT_LINES, travelOf, usualTravel, type MoveSlot } from '../../engine/signature';
 import type { CharacterDef } from '../../schemas/gameSchemas';
 import { useWorkbenchStore } from '../../store/workbenchStore';
 import { BattleStage, foeFor, usePreview } from './BattleStage';
@@ -44,6 +44,9 @@ function FightPage({ id }: { id: string }) {
         <div><b>The hit looks like</b><span>{hit.label}</span>{change}</div>
         <Moment c={c} slot="rest" name="Resting" />
         <Moment c={c} slot="attack" name="Attacking" />
+        {c.kit?.passives?.some((p) => p.name === 'Cheap Shot') && <Moment c={c} slot="cheap" name="Bursting in" />}
+        {c.kit?.skills?.some((k) => k.skillId === 'steal') && <Moment c={c} slot="steal" name="Stealing" />}
+        {ATTACK_SLOTS.slice(1).filter((_, i) => moveOf(c, ATTACK_SLOTS[i])).map((k) => <Moment key={k} c={c} slot={k} name="Or attacking like this" />)}
       </div>
       <details>
         <summary>Casting, getting hurt and falling</summary>

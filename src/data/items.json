@@ -8,7 +8,13 @@
     "statBonus": {
       "att": 10
     },
-    "weaponKind": "axe"
+    "weaponKind": "axe",
+    "heldPicture": {
+      "gripX": 0.5,
+      "gripY": 0.75,
+      "angle": 0,
+      "assetId": "set__iron_axe__held_my8exyqr"
+    }
   },
   {
     "id": "short_sword",
@@ -36,7 +42,13 @@
     "statBonus": {
       "att": 6
     },
-    "weaponKind": "dagger"
+    "weaponKind": "dagger",
+    "heldPicture": {
+      "gripX": 0.5,
+      "gripY": 0.79,
+      "angle": 0,
+      "assetId": "set__dagger__held_my8eeajc"
+    }
   },
   {
     "id": "short_spear",
@@ -82,7 +94,13 @@
     "statBonus": {
       "att": 9
     },
-    "weaponKind": "gun"
+    "weaponKind": "gun",
+    "heldPicture": {
+      "gripX": 0.47,
+      "gripY": 0.66,
+      "angle": 0,
+      "assetId": "set__blunderbuss__held_my8eearn"
+    }
   },
   {
     "id": "wooden_staff",
@@ -112,10 +130,10 @@
     },
     "weaponKind": "staff",
     "heldPicture": {
+      "assetId": "set__skull_staff__held_long",
       "gripX": 0.5,
       "gripY": 0.5,
-      "angle": 0,
-      "assetId": "set__skull_staff__held_long"
+      "angle": 0
     }
   },
   {
@@ -401,5 +419,39 @@
     },
     "mov": -2,
     "rare": true
+  },
+  {
+    "id": "scimitar",
+    "name": "Scimitar",
+    "kind": "weapon",
+    "statBonus": {
+      "att": 6
+    },
+    "buyPrice": 100,
+    "sellPrice": 50,
+    "weaponKind": "dagger",
+    "heldPicture": {
+      "gripX": 0.5,
+      "gripY": 0.81,
+      "angle": 0,
+      "assetId": "set__scimitar__held_my8exydz"
+    }
+  },
+  {
+    "id": "desert_saber",
+    "name": "Desert Saber",
+    "kind": "weapon",
+    "statBonus": {
+      "att": 8
+    },
+    "buyPrice": 100,
+    "sellPrice": 50,
+    "weaponKind": "sword",
+    "heldPicture": {
+      "gripX": 0.494,
+      "gripY": 0.83,
+      "angle": 0,
+      "assetId": "set__desert_saber__held_my8exyie"
+    }
   }
 ]
