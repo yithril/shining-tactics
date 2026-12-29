@@ -5,6 +5,7 @@ import type { RngFn } from './combat';
 import { createInitialEconomyState } from './economy';
 import { buildForce, toCandidates, type Fighter } from './force';
 import { addGains, growthOf, NO_GAINS } from './growth';
+import { canPay, usualGains } from './kit';
 import { tileKey } from './pathfinding';
 import { createInitialRoster } from './roster';
 import { getSkillAffectedTiles, manhattan } from './targeting';
@@ -23,7 +24,7 @@ export function heroesAt(data: Data, ids: readonly string[], level: number): Fig
   const progress = Object.fromEntries(heroes.map((c) => {
     const growth = growthOf(c.disciplines, data.disciplines);
     const up = Math.max(0, level - c.level);
-    const gained = Object.fromEntries(Object.entries(growth).map(([k, [a, b]]) => [k, Math.round((up * (a + b)) / 2)])) as unknown as typeof NO_GAINS;
+    const gained = c.kit ? usualGains(c.kit, up) : Object.fromEntries(Object.entries(growth).map(([k, [a, b]]) => [k, Math.round((up * (a + b)) / 2)])) as unknown as typeof NO_GAINS;
     return [c.id, { level: Math.max(level, c.level), exp: 0, gains: addGains(NO_GAINS, gained) }];
   }));
   return buildForce(data.characters, { ...roster, activeIds: heroes.map((c) => c.id), progress }, createInitialEconomyState(data.items, heroes), data.items);
@@ -61,7 +62,7 @@ function heroTurn(e: BattleEngine, rng: RngFn) {
   if (u.hp < u.stats.hp * 0.35 && e.performHerb()) return;
   const spots = [...new Set([tileKey(home.col, home.row), ...e.getReachableForActive().keys()])].map((k) => k.split(',').map(Number));
   const skills = u.skills.flatMap((id) => e.skillRegistry.get(id) ?? [])
-    .filter((k) => k.mpCost <= u.mp && (k.effects.includes('heal') || (k.power > 0 && !k.effects.includes('egress'))));
+    .filter((k) => canPay(k, u) && (k.effects.includes('heal') || (k.power > 0 && !k.effects.includes('egress'))));
   const goal = e.map.win.kind === 'target' ? e.map.win.characterId : undefined;
   const worth = (f: BattleUnitState, harm: number) => Math.min(harm, f.hp) + (harm >= f.hp ? 12 : 0) + (f.characterId === goal ? 4 : 0);
   const blow = (f: BattleUnitState, extra = 0) => Math.max(1, u.stats.att + extra - Math.floor(f.stats.def * 0.6));
@@ -77,7 +78,7 @@ function heroTurn(e: BattleEngine, rng: RngFn) {
       if (d >= u.weaponRange[0] && d <= u.weaponRange[1]) offer(worth(f, blow(f)) - danger, col, row, () => e.performBasicAttack(f.id, rng));
     }
     for (const k of skills) {
-      const reach = k.range[1] + 1;
+      const reach = k.range[1] + (k.size ?? (k.shape === 'cone' ? 3 : 1));
       if (!k.effects.includes('heal') && !foes.some((f) => manhattan(f, u) <= reach)) continue;
       for (const aim of e.getLockOnTargets(k.id).slice(0, 6)) {
         const run = () => e.performSkill(k.id, aim.col, aim.row, rng);

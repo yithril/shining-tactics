@@ -19,7 +19,7 @@ export const StatGrowthRangeSchema = z.object({
 
 export const MovementClassSchema = z.enum(['foot', 'mounted', 'flyer', 'aquatic']);
 export const TargetingShapeSchema = z.enum(['single', 'tile', 'line', 'cone', 'diamond']);
-export const ElementSchema = z.enum(['none', 'ice', 'fire', 'earth', 'holy', 'lightning']);
+export const ElementSchema = z.enum(['none', 'ice', 'fire', 'earth', 'holy', 'lightning', 'shadow']);
 export const HazardTypeSchema = z.enum(['none', 'swept', 'instant_death']);
 export const AIProfileIdSchema = z.enum([
   'aggressive',
@@ -79,8 +79,14 @@ export const SkillSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
   mpCost: z.number().int().nonnegative(),
+  /** What those without magic pay instead: a part of their full health, out of 100. */
+  hpPct: z.number().int().min(1).max(100).optional(),
   range: z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()]),
   shape: TargetingShapeSchema,
+  /** How far a diamond spreads from its middle, or how deep a cone goes. */
+  size: z.number().int().min(1).max(9).optional(),
+  /** Designed, but the game cannot do it yet. Nobody can use it in battle. */
+  soon: z.boolean().optional(),
   element: ElementSchema,
   power: z.number().int().nonnegative(),
   effects: z.array(
@@ -228,6 +234,25 @@ export const CarriedSchema = z.object({
 export type Carried = z.infer<typeof CarriedSchema>;
 const GearSchema = z.object({ weaponId: z.string().optional(), shieldId: z.string().optional() });
 
+/** The chance of +0, +1, +2 and +3 at each level. */
+const OddsSchema = z.tuple([z.number(), z.number(), z.number(), z.number()]);
+const WhenSchema = { level: z.number().int().positive(), promoted: z.boolean().optional() };
+/** What makes a hero who they are. Comes from the design spreadsheet, see scripts/load_sheet.py. */
+export const KitSchema = z.object({
+  className: z.string().min(1),
+  weapons: z.array(z.lazy(() => WeaponKindSchema)),
+  skills: z.array(z.object({ skillId: z.string().min(1), ...WhenSchema })),
+  passives: z.array(z.object({ name: z.string().min(1), ...WhenSchema })),
+  growth: z.object({ hp: OddsSchema, mp: OddsSchema, att: OddsSchema, def: OddsSchema, agi: OddsSchema }),
+  /** Goes up when a level would give nothing. */
+  favorite: z.enum(['hp', 'mp', 'att', 'def', 'agi']),
+  /** Attack added by bare fists: early, middle and late in the game. */
+  fists: z.tuple([z.number(), z.number(), z.number()]).optional(),
+  /** Joins the Force already promoted. */
+  startsPromoted: z.boolean().optional(),
+});
+export type Kit = z.infer<typeof KitSchema>;
+
 export const CharacterDefSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
@@ -235,7 +260,9 @@ export const CharacterDefSchema = z.object({
   isLeader: z.boolean().default(false),
   isBoss: z.boolean().default(false),
   level: z.number().int().positive(),
-  disciplines: z.array(z.string().min(1)).min(1).max(3),
+  /** Monsters only: their class. Heroes have a kit instead. */
+  disciplines: z.array(z.string().min(1)).max(3),
+  kit: KitSchema.optional(),
   movementClass: MovementClassSchema,
   weaponRange: z.tuple([z.number().int().positive(), z.number().int().positive()]),
   stats: StatBlockSchema,
@@ -390,7 +417,7 @@ export const CampaignSchema = z.object({
 });
 
 /** How a weapon is held and used: swung, thrust, shot, or nothing in the hand. */
-export const WeaponKindSchema = z.enum(['none', 'sword', 'axe', 'staff', 'spear', 'bow']);
+export const WeaponKindSchema = z.enum(['none', 'sword', 'axe', 'staff', 'spear', 'bow', 'dagger', 'gun']);
 
 /** The weapon's own picture, drawn once and shown in anyone's hand. It points up when angle is 0. */
 export const HeldPictureSchema = z.object({
@@ -403,15 +430,18 @@ export const HeldPictureSchema = z.object({
 export const ItemDefSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
-  kind: z.enum(['weapon', 'shield', 'consumable', 'story']),
+  kind: z.enum(['weapon', 'shield', 'ring', 'consumable', 'story']),
   buyPrice: z.number().int().nonnegative(),
   sellPrice: z.number().int().nonnegative(),
   statBonus: z.object({
     att: z.number().int().optional(),
     def: z.number().int().optional(),
+    agi: z.number().int().optional(),
     mp: z.number().int().optional(),
     healHp: z.number().int().optional(),
   }),
+  /** Never in a shop that sells everything. */
+  rare: z.boolean().optional(),
   /** Only one in the whole game. It can't be sold or thrown away. */
   oneOfAKind: z.boolean().optional(),
   upgradeTo: z

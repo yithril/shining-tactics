@@ -1,5 +1,6 @@
 import type { BattleEngine } from '../../engine/battleEngine';
 import type { GameEventBus } from '../../engine/events';
+import { canPay, costWords } from '../../engine/kit';
 import type { Skill } from '../../schemas/gameSchemas';
 
 /** Turn order, the selected fighter and buttons for the active hero. */
@@ -51,11 +52,11 @@ export function BattlePanel({ engine, bus, skills, selectedId, onSelect }: {
                 key={id}
                 className="wb-btn"
                 style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'space-between' }}
-                disabled={active.mp < sk.mpCost}
+                disabled={!canPay(sk, active)}
                 onClick={() => bus.emit('ui:command', { type: 'mode_skill', skillId: id })}
               >
                 <span>{sk.name}</span>
-                <span>{sk.mpCost ? `${sk.mpCost} MP` : ''}</span>
+                <span>{costWords(sk, active)}</span>
               </button>
             );
           })}

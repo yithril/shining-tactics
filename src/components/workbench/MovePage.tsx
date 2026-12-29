@@ -1,3 +1,4 @@
+import { learnedBy } from '../../engine/kit';
 import { isKind } from '../../engine/spells';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { lookOf, weaponOf } from '../../engine/looks';
@@ -146,8 +147,8 @@ function Watch({ c, slot, move, asset, run }: { c: CharacterDef; slot: MoveSlot;
 }
 
 const spellsOf = (c: CharacterDef, disciplines: Discipline[], skills: Skill[]) => {
-  const learned = new Set(disciplines.filter((d) => c.disciplines.includes(d.id)).flatMap((d) => d.unlocks.map((u) => u.skillId)));
-  return skills.filter((k) => !k.effects.includes('egress') && learned.has(k.id));
+  const learned = new Set(learnedBy(c, disciplines).map((u) => u.skillId));
+  return skills.filter((k) => !k.soon && !k.effects.includes('egress') && learned.has(k.id));
 };
 
 /** Someone waiting for their turn, where they stand in a fight. */

@@ -1,0 +1,27 @@
+[
+  {
+    "id": "talked_to_aldous",
+    "label": "Spoke to Father Aldous",
+    "setBy": "NPC: priest_aldous"
+  },
+  {
+    "id": "kael_met_varn",
+    "label": "Kael Confronted Varn",
+    "setBy": "Trigger: Turn 3 Ch.1"
+  },
+  {
+    "id": "ch1_cleared",
+    "label": "Ch.1 Frozen Bridge Cleared",
+    "setBy": "Battle Victory: ch1_frozen_bridge"
+  },
+  {
+    "id": "stone_moved",
+    "label": "Stone moved",
+    "setBy": ""
+  },
+  {
+    "id": "sea_cave_won",
+    "label": "Sea Cave won",
+    "setBy": ""
+  }
+]

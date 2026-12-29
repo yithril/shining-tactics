@@ -1,119 +1,1664 @@
 [
   {
-    "id": "lance_charge",
-    "name": "Lance Charge",
-    "mpCost": 3,
-    "range": [
-      2,
-      4
-    ],
-    "shape": "line",
-    "element": "none",
-    "power": 6,
-    "effects": [
-      "dash_move",
-      "damage"
-    ],
-    "description": "Rush forward along a line and strike with boosted force."
-  },
-  {
-    "id": "frost_bolt",
-    "name": "Frost Bolt",
-    "mpCost": 4,
+    "id": "blaze_1",
+    "name": "Blaze I",
+    "mpCost": 2,
     "range": [
       1,
-      4
+      2
     ],
-    "shape": "line",
-    "element": "ice",
+    "shape": "single",
+    "element": "fire",
     "power": 8,
     "effects": [
-      "damage",
-      "transform_tile"
+      "damage"
     ],
-    "description": "Fire a piercing ice bolt that freezes water tiles into walkable ice."
+    "description": "Fire damage"
   },
   {
-    "id": "fire_bolt",
-    "name": "Fire Bolt",
-    "mpCost": 5,
+    "id": "blaze_2",
+    "name": "Blaze II",
+    "mpCost": 6,
     "range": [
       1,
-      4
+      2
     ],
-    "shape": "line",
+    "shape": "diamond",
+    "size": 1,
     "element": "fire",
     "power": 10,
     "effects": [
-      "damage",
-      "transform_tile"
+      "damage"
     ],
-    "description": "Hurl fire in a line. Melts ice under whoever stands on it."
+    "description": "Fire damage"
   },
   {
-    "id": "rock_slide",
-    "name": "Rock Slide",
-    "mpCost": 5,
+    "id": "blaze_3",
+    "name": "Blaze III",
+    "mpCost": 12,
     "range": [
       1,
       3
     ],
-    "shape": "line",
-    "element": "earth",
-    "power": 9,
+    "shape": "diamond",
+    "size": 2,
+    "element": "fire",
+    "power": 16,
     "effects": [
-      "damage",
-      "transform_tile"
+      "damage"
     ],
-    "description": "Send rocks tumbling in a line. Bridges pits for a few rounds."
+    "description": "Fire damage"
   },
   {
-    "id": "heal",
-    "name": "Heal",
-    "mpCost": 3,
+    "id": "blaze_4",
+    "name": "Blaze IV",
+    "mpCost": 20,
     "range": [
-      0,
+      1,
       3
     ],
-    "shape": "single",
-    "element": "holy",
-    "power": 12,
+    "shape": "diamond",
+    "size": 3,
+    "element": "fire",
+    "power": 24,
     "effects": [
-      "heal"
+      "damage"
     ],
-    "description": "Restore HP to one ally within reach."
+    "description": "Fire damage"
   },
   {
-    "id": "haste",
-    "name": "Haste",
-    "mpCost": 4,
+    "id": "inferno_1",
+    "name": "Inferno I",
+    "mpCost": 30,
     "range": [
-      0,
+      1,
       3
     ],
-    "shape": "single",
-    "element": "holy",
-    "power": 0,
+    "shape": "diamond",
+    "size": 4,
+    "element": "fire",
+    "power": 30,
     "effects": [
-      "apply_haste"
+      "damage"
     ],
-    "description": "Boost an ally's AGI so they act earlier in the turn timeline."
+    "description": "Heavy area fire damage"
   },
   {
-    "id": "slow",
-    "name": "Slow",
-    "mpCost": 4,
+    "id": "inferno_2",
+    "name": "Inferno II",
+    "mpCost": 45,
     "range": [
       1,
       4
     ],
     "shape": "diamond",
+    "size": 5,
+    "element": "fire",
+    "power": 40,
+    "effects": [
+      "damage"
+    ],
+    "description": "Heavy area fire damage"
+  },
+  {
+    "id": "combustion",
+    "name": "Combustion",
+    "mpCost": 6,
+    "range": [
+      1,
+      3
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "fire",
+    "power": 5,
+    "effects": [],
+    "description": "Burns the target each turn"
+  },
+  {
+    "id": "haste_1",
+    "name": "Haste I",
+    "mpCost": 6,
+    "range": [
+      0,
+      1
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "holy",
+    "power": 0,
+    "effects": [],
+    "description": "Movement +2, increased initiative"
+  },
+  {
+    "id": "haste_2",
+    "name": "Haste II",
+    "mpCost": 12,
+    "range": [
+      0,
+      2
+    ],
+    "shape": "diamond",
+    "size": 1,
+    "soon": true,
+    "element": "holy",
+    "power": 0,
+    "effects": [],
+    "description": "Movement +2, increased initiative"
+  },
+  {
+    "id": "blizzard_1",
+    "name": "Blizzard I",
+    "mpCost": 3,
+    "range": [
+      1,
+      3
+    ],
+    "shape": "single",
     "element": "ice",
+    "power": 10,
+    "effects": [
+      "damage",
+      "transform_tile"
+    ],
+    "description": "Ice damage"
+  },
+  {
+    "id": "blizzard_2",
+    "name": "Blizzard II",
+    "mpCost": 7,
+    "range": [
+      1,
+      3
+    ],
+    "shape": "diamond",
+    "size": 1,
+    "element": "ice",
+    "power": 12,
+    "effects": [
+      "damage",
+      "transform_tile"
+    ],
+    "description": "Ice damage"
+  },
+  {
+    "id": "blizzard_3",
+    "name": "Blizzard III",
+    "mpCost": 14,
+    "range": [
+      1,
+      3
+    ],
+    "shape": "diamond",
+    "size": 2,
+    "element": "ice",
+    "power": 18,
+    "effects": [
+      "damage",
+      "transform_tile"
+    ],
+    "description": "Ice damage"
+  },
+  {
+    "id": "freeze_spray_1",
+    "name": "Freeze Spray I",
+    "mpCost": 5,
+    "range": [
+      1,
+      1
+    ],
+    "shape": "cone",
+    "size": 2,
+    "element": "ice",
+    "power": 12,
+    "effects": [
+      "damage",
+      "transform_tile"
+    ],
+    "description": "Ice damage in a cone from the caster"
+  },
+  {
+    "id": "freeze_spray_2",
+    "name": "Freeze Spray II",
+    "mpCost": 9,
+    "range": [
+      1,
+      1
+    ],
+    "shape": "cone",
+    "size": 3,
+    "element": "ice",
+    "power": 16,
+    "effects": [
+      "damage",
+      "transform_tile"
+    ],
+    "description": "Ice damage in a cone from the caster"
+  },
+  {
+    "id": "freeze_spray_3",
+    "name": "Freeze Spray III",
+    "mpCost": 14,
+    "range": [
+      1,
+      1
+    ],
+    "shape": "cone",
+    "size": 4,
+    "element": "ice",
+    "power": 22,
+    "effects": [
+      "damage",
+      "transform_tile"
+    ],
+    "description": "Ice damage in a cone from the caster"
+  },
+  {
+    "id": "freeze_spray_4",
+    "name": "Freeze Spray IV",
+    "mpCost": 22,
+    "range": [
+      1,
+      1
+    ],
+    "shape": "cone",
+    "size": 5,
+    "element": "ice",
+    "power": 30,
+    "effects": [
+      "damage",
+      "transform_tile"
+    ],
+    "description": "Ice damage in a cone from the caster"
+  },
+  {
+    "id": "ice_shield_1",
+    "name": "Ice Shield I",
+    "mpCost": 5,
+    "range": [
+      0,
+      1
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "holy",
+    "power": 0,
+    "effects": [],
+    "description": "Defense +40%, Movement -1"
+  },
+  {
+    "id": "ice_shield_2",
+    "name": "Ice Shield II",
+    "mpCost": 12,
+    "range": [
+      0,
+      2
+    ],
+    "shape": "diamond",
+    "size": 1,
+    "soon": true,
+    "element": "holy",
+    "power": 0,
+    "effects": [],
+    "description": "Defense +40%, Movement -1"
+  },
+  {
+    "id": "deep_freeze",
+    "name": "Deep Freeze",
+    "mpCost": 12,
+    "range": [
+      1,
+      3
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "none",
+    "power": 0,
+    "effects": [],
+    "description": "Target is frozen and loses its turns; damage does not wake it. Bosses immune"
+  },
+  {
+    "id": "shock_1",
+    "name": "Shock I",
+    "mpCost": 2,
+    "hpPct": 5,
+    "range": [
+      1,
+      1
+    ],
+    "shape": "single",
+    "element": "lightning",
+    "power": 10,
+    "effects": [
+      "damage"
+    ],
+    "description": "Lightning damage"
+  },
+  {
+    "id": "shock_2",
+    "name": "Shock II",
+    "mpCost": 6,
+    "hpPct": 10,
+    "range": [
+      1,
+      2
+    ],
+    "shape": "diamond",
+    "size": 1,
+    "element": "lightning",
+    "power": 13,
+    "effects": [
+      "damage"
+    ],
+    "description": "Lightning damage"
+  },
+  {
+    "id": "lightning_bolt_1",
+    "name": "Lightning Bolt I",
+    "mpCost": 6,
+    "range": [
+      1,
+      7
+    ],
+    "shape": "line",
+    "element": "lightning",
+    "power": 12,
+    "effects": [
+      "damage"
+    ],
+    "description": "Lightning damage in a line from the caster"
+  },
+  {
+    "id": "lightning_bolt_2",
+    "name": "Lightning Bolt II",
+    "mpCost": 10,
+    "range": [
+      1,
+      12
+    ],
+    "shape": "line",
+    "element": "lightning",
+    "power": 18,
+    "effects": [
+      "damage"
+    ],
+    "description": "Lightning damage in a line from the caster"
+  },
+  {
+    "id": "lightning_bolt_3",
+    "name": "Lightning Bolt III",
+    "mpCost": 15,
+    "range": [
+      1,
+      17
+    ],
+    "shape": "line",
+    "element": "lightning",
+    "power": 25,
+    "effects": [
+      "damage"
+    ],
+    "description": "Lightning damage in a line from the caster"
+  },
+  {
+    "id": "lightning_bolt_4",
+    "name": "Lightning Bolt IV",
+    "mpCost": 22,
+    "range": [
+      1,
+      30
+    ],
+    "shape": "line",
+    "element": "lightning",
+    "power": 34,
+    "effects": [
+      "damage"
+    ],
+    "description": "Lightning damage in a line from the caster"
+  },
+  {
+    "id": "storm_1",
+    "name": "Storm I",
+    "mpCost": 16,
+    "range": [
+      1,
+      4
+    ],
+    "shape": "diamond",
+    "size": 2,
+    "element": "lightning",
+    "power": 20,
+    "effects": [
+      "damage"
+    ],
+    "description": "Long-range lightning damage"
+  },
+  {
+    "id": "storm_2",
+    "name": "Storm II",
+    "mpCost": 28,
+    "range": [
+      1,
+      6
+    ],
+    "shape": "diamond",
+    "size": 3,
+    "element": "lightning",
+    "power": 30,
+    "effects": [
+      "damage"
+    ],
+    "description": "Long-range lightning damage"
+  },
+  {
+    "id": "lightning_form",
+    "name": "Lightning Form",
+    "mpCost": 10,
+    "range": [
+      0,
+      0
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "holy",
+    "power": 0,
+    "effects": [],
+    "description": "Movement +3, passes through enemies, immune to lightning"
+  },
+  {
+    "id": "shadow_bolt_1",
+    "name": "Shadow Bolt I",
+    "mpCost": 3,
+    "range": [
+      1,
+      3
+    ],
+    "shape": "single",
+    "element": "shadow",
+    "power": 12,
+    "effects": [
+      "damage"
+    ],
+    "description": "Shadow damage"
+  },
+  {
+    "id": "shadow_bolt_2",
+    "name": "Shadow Bolt II",
+    "mpCost": 6,
+    "range": [
+      1,
+      4
+    ],
+    "shape": "single",
+    "element": "shadow",
+    "power": 20,
+    "effects": [
+      "damage"
+    ],
+    "description": "Shadow damage"
+  },
+  {
+    "id": "shadow_bolt_3",
+    "name": "Shadow Bolt III",
+    "mpCost": 10,
+    "range": [
+      1,
+      5
+    ],
+    "shape": "single",
+    "element": "shadow",
+    "power": 30,
+    "effects": [
+      "damage"
+    ],
+    "description": "Shadow damage"
+  },
+  {
+    "id": "shadow_bolt_4",
+    "name": "Shadow Bolt IV",
+    "mpCost": 16,
+    "range": [
+      1,
+      6
+    ],
+    "shape": "single",
+    "element": "shadow",
+    "power": 45,
+    "effects": [
+      "damage"
+    ],
+    "description": "Shadow damage"
+  },
+  {
+    "id": "life_drain_1",
+    "name": "Life Drain I",
+    "mpCost": 4,
+    "range": [
+      1,
+      1
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "shadow",
+    "power": 10,
+    "effects": [],
+    "description": "Heals the caster for the damage dealt"
+  },
+  {
+    "id": "life_drain_2",
+    "name": "Life Drain II",
+    "mpCost": 12,
+    "range": [
+      1,
+      4
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "shadow",
+    "power": 25,
+    "effects": [],
+    "description": "Heals the caster for the damage dealt"
+  },
+  {
+    "id": "weakness_1",
+    "name": "Weakness I",
+    "mpCost": 5,
+    "range": [
+      1,
+      4
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "none",
+    "power": 0,
+    "effects": [],
+    "description": "Attack -30%"
+  },
+  {
+    "id": "weakness_2",
+    "name": "Weakness II",
+    "mpCost": 12,
+    "range": [
+      1,
+      4
+    ],
+    "shape": "diamond",
+    "size": 1,
+    "soon": true,
+    "element": "none",
+    "power": 0,
+    "effects": [],
+    "description": "Attack -30%"
+  },
+  {
+    "id": "shadow_step",
+    "name": "Shadow Step",
+    "mpCost": 5,
+    "hpPct": 5,
+    "range": [
+      0,
+      5
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "none",
+    "power": 0,
+    "effects": [],
+    "description": "Teleports the caster to an empty tile"
+  },
+  {
+    "id": "sleep_1",
+    "name": "Sleep I",
+    "mpCost": 6,
+    "range": [
+      1,
+      3
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "none",
+    "power": 0,
+    "effects": [],
+    "description": "Loses turns until damaged"
+  },
+  {
+    "id": "sleep_2",
+    "name": "Sleep II",
+    "mpCost": 14,
+    "range": [
+      1,
+      3
+    ],
+    "shape": "diamond",
+    "size": 1,
+    "soon": true,
+    "element": "none",
+    "power": 0,
+    "effects": [],
+    "description": "Loses turns until damaged"
+  },
+  {
+    "id": "confusion_1",
+    "name": "Confusion I",
+    "mpCost": 6,
+    "range": [
+      1,
+      3
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "none",
+    "power": 0,
+    "effects": [],
+    "description": "Moves at random and attacks whoever is nearest"
+  },
+  {
+    "id": "confusion_2",
+    "name": "Confusion II",
+    "mpCost": 14,
+    "range": [
+      1,
+      3
+    ],
+    "shape": "diamond",
+    "size": 1,
+    "soon": true,
+    "element": "none",
+    "power": 0,
+    "effects": [],
+    "description": "Moves at random and attacks whoever is nearest"
+  },
+  {
+    "id": "charm",
+    "name": "Charm",
+    "mpCost": 15,
+    "range": [
+      1,
+      2
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "none",
+    "power": 0,
+    "effects": [],
+    "description": "Fights for your side. Bosses immune"
+  },
+  {
+    "id": "fear_1",
+    "name": "Fear I",
+    "mpCost": 5,
+    "range": [
+      1,
+      2
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "none",
+    "power": 0,
+    "effects": [],
+    "description": "Runs from the caster and cannot attack"
+  },
+  {
+    "id": "fear_2",
+    "name": "Fear II",
+    "mpCost": 12,
+    "range": [
+      1,
+      3
+    ],
+    "shape": "diamond",
+    "size": 1,
+    "soon": true,
+    "element": "none",
+    "power": 0,
+    "effects": [],
+    "description": "Runs from the caster and cannot attack"
+  },
+  {
+    "id": "poison_1",
+    "name": "Poison I",
+    "mpCost": 3,
+    "range": [
+      1,
+      3
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "none",
+    "power": 0,
+    "effects": [],
+    "description": "Poisons the target. Higher ranks only cover more tiles"
+  },
+  {
+    "id": "poison_2",
+    "name": "Poison II",
+    "mpCost": 8,
+    "range": [
+      1,
+      3
+    ],
+    "shape": "diamond",
+    "size": 1,
+    "soon": true,
+    "element": "none",
+    "power": 0,
+    "effects": [],
+    "description": "Poisons the target. Higher ranks only cover more tiles"
+  },
+  {
+    "id": "poison_3",
+    "name": "Poison III",
+    "mpCost": 14,
+    "range": [
+      1,
+      4
+    ],
+    "shape": "diamond",
+    "size": 2,
+    "soon": true,
+    "element": "none",
+    "power": 0,
+    "effects": [],
+    "description": "Poisons the target. Higher ranks only cover more tiles"
+  },
+  {
+    "id": "miasma_1",
+    "name": "Miasma I",
+    "mpCost": 10,
+    "range": [
+      1,
+      2
+    ],
+    "shape": "diamond",
+    "size": 1,
+    "soon": true,
+    "element": "none",
+    "power": 0,
+    "effects": [],
+    "description": "Cloud drifts one tile at random each turn and poisons any enemy who ends a turn inside"
+  },
+  {
+    "id": "miasma_2",
+    "name": "Miasma II",
+    "mpCost": 18,
+    "range": [
+      1,
+      3
+    ],
+    "shape": "diamond",
+    "size": 2,
+    "soon": true,
+    "element": "none",
+    "power": 0,
+    "effects": [],
+    "description": "Cloud drifts one tile at random each turn and poisons any enemy who ends a turn inside"
+  },
+  {
+    "id": "plague",
+    "name": "Plague",
+    "mpCost": 16,
+    "range": [
+      1,
+      3
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "none",
+    "power": 0,
+    "effects": [],
+    "description": "Poison that jumps to anyone standing next to a victim"
+  },
+  {
+    "id": "corrode_1",
+    "name": "Corrode I",
+    "mpCost": 5,
+    "range": [
+      1,
+      2
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "none",
+    "power": 0,
+    "effects": [],
+    "description": "Defense -30%"
+  },
+  {
+    "id": "corrode_2",
+    "name": "Corrode II",
+    "mpCost": 12,
+    "range": [
+      1,
+      3
+    ],
+    "shape": "diamond",
+    "size": 1,
+    "soon": true,
+    "element": "none",
+    "power": 0,
+    "effects": [],
+    "description": "Defense -30%"
+  },
+  {
+    "id": "heal_1",
+    "name": "Heal I",
+    "mpCost": 3,
+    "range": [
+      0,
+      1
+    ],
+    "shape": "single",
+    "element": "holy",
+    "power": 15,
+    "effects": [
+      "heal"
+    ],
+    "description": "Minor healing"
+  },
+  {
+    "id": "heal_2",
+    "name": "Heal II",
+    "mpCost": 5,
+    "range": [
+      0,
+      2
+    ],
+    "shape": "single",
+    "element": "holy",
+    "power": 25,
+    "effects": [
+      "heal"
+    ],
+    "description": "Moderate healing"
+  },
+  {
+    "id": "heal_3",
+    "name": "Heal III",
+    "mpCost": 12,
+    "range": [
+      0,
+      3
+    ],
+    "shape": "diamond",
+    "size": 1,
+    "element": "holy",
+    "power": 25,
+    "effects": [
+      "heal"
+    ],
+    "description": "Moderate area healing"
+  },
+  {
+    "id": "heal_4",
+    "name": "Heal IV",
+    "mpCost": 22,
+    "range": [
+      0,
+      3
+    ],
+    "shape": "diamond",
+    "size": 2,
+    "element": "holy",
+    "power": 45,
+    "effects": [
+      "heal"
+    ],
+    "description": "Major area healing"
+  },
+  {
+    "id": "antidote",
+    "name": "Antidote",
+    "mpCost": 3,
+    "range": [
+      0,
+      2
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "holy",
+    "power": 0,
+    "effects": [],
+    "description": "Removes poison"
+  },
+  {
+    "id": "dispel",
+    "name": "Dispel",
+    "mpCost": 6,
+    "range": [
+      0,
+      3
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "holy",
+    "power": 0,
+    "effects": [],
+    "description": "Removes negative magic from an ally or positive magic from an enemy"
+  },
+  {
+    "id": "resurrect",
+    "name": "Resurrect",
+    "mpCost": 20,
+    "range": [
+      1,
+      1
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "holy",
+    "power": 0,
+    "effects": [],
+    "description": "Revives a fallen ally with 25% HP"
+  },
+  {
+    "id": "shield_1",
+    "name": "Shield I",
+    "mpCost": 5,
+    "hpPct": 5,
+    "range": [
+      0,
+      2
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "holy",
+    "power": 0,
+    "effects": [],
+    "description": "Defense +30%"
+  },
+  {
+    "id": "shield_2",
+    "name": "Shield II",
+    "mpCost": 12,
+    "hpPct": 10,
+    "range": [
+      0,
+      3
+    ],
+    "shape": "diamond",
+    "size": 1,
+    "soon": true,
+    "element": "holy",
+    "power": 0,
+    "effects": [],
+    "description": "Defense +30%"
+  },
+  {
+    "id": "boost_1",
+    "name": "Boost I",
+    "mpCost": 5,
+    "range": [
+      0,
+      2
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "holy",
+    "power": 0,
+    "effects": [],
+    "description": "Attack +30%"
+  },
+  {
+    "id": "boost_2",
+    "name": "Boost II",
+    "mpCost": 12,
+    "range": [
+      0,
+      3
+    ],
+    "shape": "diamond",
+    "size": 1,
+    "soon": true,
+    "element": "holy",
+    "power": 0,
+    "effects": [],
+    "description": "Attack +30%"
+  },
+  {
+    "id": "elemental_shield",
+    "name": "Elemental Shield",
+    "mpCost": 8,
+    "range": [
+      0,
+      3
+    ],
+    "shape": "diamond",
+    "size": 1,
+    "soon": true,
+    "element": "holy",
+    "power": 0,
+    "effects": [],
+    "description": "Fire, ice, lightning or shadow damage -50%. Pick the element when casting"
+  },
+  {
+    "id": "haste",
+    "name": "Haste",
+    "mpCost": 12,
+    "range": [
+      0,
+      2
+    ],
+    "shape": "diamond",
+    "size": 1,
+    "soon": true,
+    "element": "holy",
+    "power": 0,
+    "effects": [],
+    "description": "Movement +2, increased initiative"
+  },
+  {
+    "id": "charge",
+    "name": "Charge",
+    "mpCost": 0,
+    "hpPct": 5,
+    "range": [
+      1,
+      4
+    ],
+    "shape": "line",
+    "element": "none",
     "power": 0,
     "effects": [
-      "apply_slow"
+      "dash_move"
     ],
-    "description": "Lower enemies' AGI inside a diamond area."
+    "description": "Rushes an enemy and attacks. Needs a clear straight path"
+  },
+  {
+    "id": "trample",
+    "name": "Trample",
+    "mpCost": 0,
+    "hpPct": 5,
+    "range": [
+      1,
+      1
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "none",
+    "power": 75,
+    "effects": [],
+    "description": "Damages and pushes an enemy back one tile"
+  },
+  {
+    "id": "meditation",
+    "name": "Meditation",
+    "mpCost": 0,
+    "range": [
+      0,
+      0
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "holy",
+    "power": 0,
+    "effects": [],
+    "description": "Restores 25% max HP and 15% max MP"
+  },
+  {
+    "id": "taunt",
+    "name": "Taunt",
+    "mpCost": 0,
+    "range": [
+      1,
+      1
+    ],
+    "shape": "diamond",
+    "size": 2,
+    "soon": true,
+    "element": "none",
+    "power": 0,
+    "effects": [],
+    "description": "Affected enemies attack the warrior when possible"
+  },
+  {
+    "id": "cleave",
+    "name": "Cleave",
+    "mpCost": 0,
+    "hpPct": 5,
+    "range": [
+      1,
+      1
+    ],
+    "shape": "cone",
+    "soon": true,
+    "element": "none",
+    "power": 80,
+    "effects": [],
+    "description": "Attacks three tiles in front of the warrior"
+  },
+  {
+    "id": "backstab",
+    "name": "Backstab",
+    "mpCost": 0,
+    "hpPct": 5,
+    "range": [
+      1,
+      1
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "none",
+    "power": 175,
+    "effects": [],
+    "description": "175% attack damage when an ally is on the opposite side of the enemy"
+  },
+  {
+    "id": "poison_weapon",
+    "name": "Poison Weapon",
+    "mpCost": 0,
+    "hpPct": 5,
+    "range": [
+      0,
+      0
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "none",
+    "power": 0,
+    "effects": [],
+    "description": "Successful attacks inflict poison"
+  },
+  {
+    "id": "vanish",
+    "name": "Vanish",
+    "mpCost": 0,
+    "hpPct": 5,
+    "range": [
+      0,
+      0
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "holy",
+    "power": 0,
+    "effects": [],
+    "description": "Cannot be directly targeted. Attacking breaks concealment"
+  },
+  {
+    "id": "execute",
+    "name": "Execute",
+    "mpCost": 0,
+    "hpPct": 10,
+    "range": [
+      1,
+      1
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "none",
+    "power": 0,
+    "effects": [],
+    "description": "Instantly kills non-boss enemies below 25% HP"
+  },
+  {
+    "id": "shadow_strike",
+    "name": "Shadow Strike",
+    "mpCost": 0,
+    "hpPct": 10,
+    "range": [
+      1,
+      4
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "none",
+    "power": 100,
+    "effects": [],
+    "description": "Teleports behind an enemy and attacks. Needs an empty tile there. No hero uses it"
+  },
+  {
+    "id": "smite_undead_1",
+    "name": "Smite Undead I",
+    "mpCost": 5,
+    "hpPct": 5,
+    "range": [
+      1,
+      2
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "holy",
+    "power": 25,
+    "effects": [],
+    "description": "Heavy damage to undead"
+  },
+  {
+    "id": "smite_undead_2",
+    "name": "Smite Undead II",
+    "mpCost": 14,
+    "hpPct": 10,
+    "range": [
+      1,
+      3
+    ],
+    "shape": "diamond",
+    "size": 1,
+    "soon": true,
+    "element": "holy",
+    "power": 25,
+    "effects": [],
+    "description": "Heavy area damage to undead"
+  },
+  {
+    "id": "divine_protection_1",
+    "name": "Divine Protection I",
+    "mpCost": 5,
+    "hpPct": 5,
+    "range": [
+      0,
+      2
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "holy",
+    "power": 0,
+    "effects": [],
+    "description": "Damage to the protected ally goes to the caster. Ends if the caster dies"
+  },
+  {
+    "id": "divine_protection_2",
+    "name": "Divine Protection II",
+    "mpCost": 12,
+    "hpPct": 10,
+    "range": [
+      0,
+      3
+    ],
+    "shape": "diamond",
+    "size": 1,
+    "soon": true,
+    "element": "holy",
+    "power": 0,
+    "effects": [],
+    "description": "Damage to the protected allies goes to the caster. Ends if the caster dies"
+  },
+  {
+    "id": "divine_protection_3",
+    "name": "Divine Protection III",
+    "mpCost": 20,
+    "hpPct": 15,
+    "range": [
+      0,
+      3
+    ],
+    "shape": "diamond",
+    "size": 2,
+    "soon": true,
+    "element": "holy",
+    "power": 0,
+    "effects": [],
+    "description": "Damage to the protected allies goes to the caster. Ends if the caster dies"
+  },
+  {
+    "id": "divine_favor_1",
+    "name": "Divine Favor I",
+    "mpCost": 4,
+    "range": [
+      0,
+      2
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "holy",
+    "power": 0,
+    "effects": [],
+    "description": "Status effect resistance +50%"
+  },
+  {
+    "id": "divine_favor_2",
+    "name": "Divine Favor II",
+    "mpCost": 10,
+    "range": [
+      0,
+      3
+    ],
+    "shape": "diamond",
+    "size": 1,
+    "soon": true,
+    "element": "holy",
+    "power": 0,
+    "effects": [],
+    "description": "Status effect resistance +50%"
+  },
+  {
+    "id": "soul_rend",
+    "name": "Soul Rend",
+    "mpCost": 15,
+    "range": [
+      1,
+      3
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "none",
+    "power": 0,
+    "effects": [],
+    "description": "Chance to instantly kill. Bosses immune"
+  },
+  {
+    "id": "blood_pact",
+    "name": "Blood Pact",
+    "mpCost": 0,
+    "range": [
+      0,
+      0
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "none",
+    "power": 0,
+    "effects": [],
+    "description": "Sacrifices 25% max HP to restore 40% max MP"
+  },
+  {
+    "id": "sacrifice",
+    "name": "Sacrifice",
+    "mpCost": 0,
+    "range": [
+      0,
+      3
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "holy",
+    "power": 0,
+    "effects": [],
+    "description": "Transfers caster HP to heal an ally"
+  },
+  {
+    "id": "cataclysm_1",
+    "name": "Cataclysm I",
+    "mpCost": 50,
+    "range": [
+      1,
+      1
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "shadow",
+    "power": 45,
+    "effects": [],
+    "description": "Massive shadow damage to every enemy on screen"
+  },
+  {
+    "id": "cataclysm_2",
+    "name": "Cataclysm II",
+    "mpCost": 80,
+    "range": [
+      1,
+      1
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "shadow",
+    "power": 65,
+    "effects": [],
+    "description": "Devastating shadow damage to every enemy on screen"
+  },
+  {
+    "id": "pin_shot",
+    "name": "Pin Shot",
+    "mpCost": 0,
+    "hpPct": 5,
+    "range": [
+      1,
+      3
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "none",
+    "power": 75,
+    "effects": [],
+    "description": "Damages the target and stops it from moving"
+  },
+  {
+    "id": "long_shot",
+    "name": "Long Shot",
+    "mpCost": 0,
+    "hpPct": 5,
+    "range": [
+      1,
+      5
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "none",
+    "power": 120,
+    "effects": [],
+    "description": "Only if the archer has not moved this turn"
+  },
+  {
+    "id": "volley",
+    "name": "Volley",
+    "mpCost": 0,
+    "hpPct": 10,
+    "range": [
+      1,
+      3
+    ],
+    "shape": "diamond",
+    "size": 1,
+    "soon": true,
+    "element": "none",
+    "power": 70,
+    "effects": [],
+    "description": "Rains arrows on an area"
+  },
+  {
+    "id": "bomb_1",
+    "name": "Bomb I",
+    "mpCost": 0,
+    "hpPct": 5,
+    "range": [
+      1,
+      3
+    ],
+    "shape": "diamond",
+    "size": 1,
+    "element": "fire",
+    "power": 10,
+    "effects": [
+      "damage"
+    ],
+    "description": "Thrown explosive"
+  },
+  {
+    "id": "bomb_2",
+    "name": "Bomb II",
+    "mpCost": 0,
+    "hpPct": 10,
+    "range": [
+      1,
+      3
+    ],
+    "shape": "diamond",
+    "size": 2,
+    "element": "fire",
+    "power": 18,
+    "effects": [
+      "damage"
+    ],
+    "description": "Bigger thrown explosive"
+  },
+  {
+    "id": "grappling_hook",
+    "name": "Grappling Hook",
+    "mpCost": 0,
+    "hpPct": 5,
+    "range": [
+      1,
+      4
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "none",
+    "power": 0,
+    "effects": [],
+    "description": "Pulls the target 2 tiles closer"
+  },
+  {
+    "id": "smoke_screen",
+    "name": "Smoke Screen",
+    "mpCost": 0,
+    "hpPct": 5,
+    "range": [
+      0,
+      2
+    ],
+    "shape": "diamond",
+    "size": 1,
+    "soon": true,
+    "element": "holy",
+    "power": 0,
+    "effects": [],
+    "description": "Allies in the smoke are harder to hit"
+  },
+  {
+    "id": "lunge",
+    "name": "Lunge",
+    "mpCost": 0,
+    "hpPct": 5,
+    "range": [
+      1,
+      2
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "none",
+    "power": 100,
+    "effects": [],
+    "description": "Strikes from 2 tiles away and ignores most of the target's Defense"
+  },
+  {
+    "id": "disarm",
+    "name": "Disarm",
+    "mpCost": 0,
+    "hpPct": 5,
+    "range": [
+      1,
+      1
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "none",
+    "power": 80,
+    "effects": [],
+    "description": "Hits and lowers the target's Attack by 30%"
+  },
+  {
+    "id": "dragon_breath_1",
+    "name": "Dragon Breath I",
+    "mpCost": 0,
+    "hpPct": 5,
+    "range": [
+      1,
+      1
+    ],
+    "shape": "cone",
+    "size": 2,
+    "soon": true,
+    "element": "none",
+    "power": 10,
+    "effects": [],
+    "description": "Breathes fire, ice or lightning, chosen when used"
+  },
+  {
+    "id": "dragon_breath_2",
+    "name": "Dragon Breath II",
+    "mpCost": 0,
+    "hpPct": 10,
+    "range": [
+      1,
+      1
+    ],
+    "shape": "cone",
+    "size": 3,
+    "soon": true,
+    "element": "none",
+    "power": 14,
+    "effects": [],
+    "description": "Same, wider"
+  },
+  {
+    "id": "dragon_breath_3",
+    "name": "Dragon Breath III",
+    "mpCost": 0,
+    "hpPct": 15,
+    "range": [
+      1,
+      1
+    ],
+    "shape": "cone",
+    "size": 4,
+    "soon": true,
+    "element": "none",
+    "power": 20,
+    "effects": [],
+    "description": "Same, widest"
+  },
+  {
+    "id": "dive",
+    "name": "Dive",
+    "mpCost": 0,
+    "hpPct": 5,
+    "range": [
+      1,
+      4
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "none",
+    "power": 100,
+    "effects": [],
+    "description": "Flies over anyone in between and attacks"
+  },
+  {
+    "id": "thrash",
+    "name": "Thrash",
+    "mpCost": 0,
+    "hpPct": 5,
+    "range": [
+      1,
+      1
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "none",
+    "power": 80,
+    "effects": [],
+    "description": "Hits every enemy next to him"
+  },
+  {
+    "id": "devour",
+    "name": "Devour",
+    "mpCost": 0,
+    "hpPct": 5,
+    "range": [
+      1,
+      1
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "none",
+    "power": 100,
+    "effects": [],
+    "description": "Bites one enemy and heals him for half the damage. Unlocks at promotion"
+  },
+  {
+    "id": "angry_charge",
+    "name": "Angry Charge",
+    "mpCost": 0,
+    "hpPct": 5,
+    "range": [
+      1,
+      4
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "none",
+    "power": 100,
+    "effects": [],
+    "description": "Rushes an enemy and attacks. His poison chance is doubled"
   },
   {
     "id": "steal",
@@ -129,7 +1674,103 @@
     "effects": [
       "steal"
     ],
-    "description": "Takes something an enemy is carrying."
+    "description": "Damages an enemy and has a chance to take its item"
+  },
+  {
+    "id": "spine_burst",
+    "name": "Spine Burst",
+    "mpCost": 0,
+    "hpPct": 10,
+    "range": [
+      1,
+      1
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "none",
+    "power": 10,
+    "effects": [],
+    "description": "Damages and poisons every enemy next to him. Unlocks at promotion"
+  },
+  {
+    "id": "feast",
+    "name": "Feast",
+    "mpCost": 25,
+    "range": [
+      0,
+      0
+    ],
+    "shape": "diamond",
+    "size": 2,
+    "soon": true,
+    "element": "holy",
+    "power": 0,
+    "effects": [],
+    "description": "Boost and Haste together on every ally nearby for 3 turns"
+  },
+  {
+    "id": "the_big_one",
+    "name": "The Big One",
+    "mpCost": 0,
+    "range": [
+      1,
+      4
+    ],
+    "shape": "diamond",
+    "size": 3,
+    "soon": true,
+    "element": "fire",
+    "power": 60,
+    "effects": [],
+    "description": "Built at headquarters with his gnome friend. Once per battle"
+  },
+  {
+    "id": "into_the_shell",
+    "name": "Into the Shell",
+    "mpCost": 0,
+    "range": [
+      0,
+      0
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "holy",
+    "power": 0,
+    "effects": [],
+    "description": "Uses his whole turn. Damage taken -90% until his next turn, and he recovers 10% HP"
+  },
+  {
+    "id": "blood_price",
+    "name": "Blood Price",
+    "mpCost": 0,
+    "hpPct": 20,
+    "range": [
+      1,
+      1
+    ],
+    "shape": "single",
+    "soon": true,
+    "element": "none",
+    "power": 100,
+    "effects": [],
+    "description": "Attacks twice for a big chunk of his own HP"
+  },
+  {
+    "id": "rally",
+    "name": "Rally",
+    "mpCost": 0,
+    "hpPct": 10,
+    "range": [
+      0,
+      0
+    ],
+    "shape": "diamond",
+    "size": 2,
+    "soon": true,
+    "element": "holy",
+    "power": 0,
+    "effects": [],
+    "description": "Boost for every ally nearby, 1 turn"
   },
   {
     "id": "egress",

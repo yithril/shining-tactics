@@ -61,7 +61,7 @@ function useSelected<T extends { id: string }>(list: readonly T[], initial?: str
   return [list.find((x) => x.id === id) ?? list[0], setId];
 }
 
-const ELEMENT_NAMES: Record<ElementType, string> = { ice: 'Ice', fire: 'Fire', earth: 'Earth', lightning: 'Lightning', holy: 'Holy', none: 'No element' };
+const ELEMENT_NAMES: Record<ElementType, string> = { ice: 'Ice', fire: 'Fire', earth: 'Earth', lightning: 'Lightning', holy: 'Holy', shadow: 'Shadow', none: 'No element' };
 const ELEMENTS = (Object.keys(ELEMENT_NAMES) as ElementType[]).filter((e) => e !== 'none');
 
 export function Tiles({ id, alone }: FormProps) {
@@ -302,10 +302,10 @@ export function Classes({ id, alone, done }: FormProps) {
   );
 }
 
-export const ITEM_KINDS: Record<ItemDef['kind'], string> = { weapon: 'Weapons', shield: 'Shields', consumable: 'Used up', story: 'Story items' };
+export const ITEM_KINDS: Record<ItemDef['kind'], string> = { weapon: 'Weapons', shield: 'Shields', ring: 'Rings', consumable: 'Used up', story: 'Story items' };
 
 export const does = (b: ItemDef['statBonus']) =>
-  ([['att', 'Attack'], ['def', 'Defense'], ['mp', 'Magic']] as const).flatMap(([k, n]) => (b[k] ? [`${n} +${b[k]}`] : [])).concat(b.healHp ? [`Heals ${b.healHp}`] : []).join(' · ') || 'Does nothing by itself';
+  ([['att', 'Attack'], ['def', 'Defense'], ['agi', 'Speed'], ['mp', 'Magic']] as const).flatMap(([k, n]) => (b[k] ? [`${n} +${b[k]}`] : [])).concat(b.healHp ? [`Heals ${b.healHp}`] : []).join(' · ') || 'Does nothing by itself';
 
 export function Items({ id, alone, done }: FormProps) {
   const s = useWorkbenchStore();
@@ -327,7 +327,7 @@ export function Items({ id, alone, done }: FormProps) {
     return (
       <div key={c.id} className="held-by">
         <Face c={c} size={44} /><strong>{c.name}</strong>
-        {canWear(i, c.disciplines) ? <span>{STAT_NAMES[r.stat]} {r.now} → <b data-up={r.then > r.now} data-down={r.then < r.now}>{r.then}</b></span> : <span className="muted">Can't use it</span>}
+        {canWear(i, c.disciplines, c.kit) ? <span>{STAT_NAMES[r.stat]} {r.now} → <b data-up={r.then > r.now} data-down={r.then < r.now}>{r.then}</b></span> : <span className="muted">Can't use it</span>}
       </div>
     );
   });
@@ -450,7 +450,7 @@ function OneOfAKind({ item, alone, uses, onChange }: { item: ItemDef; alone?: bo
 
 const WEAPON_KINDS: Array<{ value: WeaponKind; label: string }> = [
   { value: 'sword', label: 'Swung, like a sword' }, { value: 'axe', label: 'Swung, like an axe' }, { value: 'staff', label: 'Swung, like a staff' },
-  { value: 'spear', label: 'Thrust, like a spear' }, { value: 'bow', label: 'Shot, like a bow' },
+  { value: 'spear', label: 'Thrust, like a spear' }, { value: 'bow', label: 'Shot, like a bow' }, { value: 'dagger', label: 'Swung, like a dagger' }, { value: 'gun', label: 'Shot, like a gun' },
 ];
 
 /** The weapon or shield as everyone who holds it will show it. */

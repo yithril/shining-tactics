@@ -1,0 +1,122 @@
+[
+  {
+    "disciplines": [
+      "centaur",
+      "warrior",
+      "healer"
+    ],
+    "title": "Holy Paladin"
+  },
+  {
+    "disciplines": [
+      "centaur",
+      "warrior",
+      "mage"
+    ],
+    "title": "Arcane Cavalier"
+  },
+  {
+    "disciplines": [
+      "centaur",
+      "healer",
+      "mage"
+    ],
+    "title": "Astral Templar"
+  },
+  {
+    "disciplines": [
+      "warrior",
+      "healer",
+      "mage"
+    ],
+    "title": "Grand Crusader"
+  },
+  {
+    "disciplines": [
+      "centaur",
+      "warrior"
+    ],
+    "title": "Knight"
+  },
+  {
+    "disciplines": [
+      "centaur",
+      "mage"
+    ],
+    "title": "Spellrider"
+  },
+  {
+    "disciplines": [
+      "centaur",
+      "healer"
+    ],
+    "title": "Templar"
+  },
+  {
+    "disciplines": [
+      "warrior",
+      "healer"
+    ],
+    "title": "Paladin"
+  },
+  {
+    "disciplines": [
+      "warrior",
+      "mage"
+    ],
+    "title": "Battlemage"
+  },
+  {
+    "disciplines": [
+      "healer",
+      "mage"
+    ],
+    "title": "Oracle"
+  },
+  {
+    "disciplines": [
+      "warrior"
+    ],
+    "title": "Vanguard"
+  },
+  {
+    "disciplines": [
+      "healer"
+    ],
+    "title": "Cleric"
+  },
+  {
+    "disciplines": [
+      "mage"
+    ],
+    "title": "Arcanist"
+  },
+  {
+    "disciplines": [
+      "thief",
+      "warrior"
+    ],
+    "title": "Rogue"
+  },
+  {
+    "disciplines": [
+      "thief",
+      "mage"
+    ],
+    "title": "Trickster"
+  },
+  {
+    "disciplines": [
+      "thief",
+      "healer"
+    ],
+    "title": "Wanderer"
+  },
+  {
+    "disciplines": [
+      "centaur",
+      "thief"
+    ],
+    "title": "Outrider"
+  }
+]

@@ -3,6 +3,7 @@ import { fightPlace } from '../engine/backdrop';
 import { audioManager } from '../engine/audio';
 import type { BattleCutscenePayload, BattleEngine, BattleUnitState, Loot } from '../engine/battleEngine';
 import { resolveCutsceneTiming } from '../engine/cutscenePreview';
+import { canPay, costWords } from '../engine/kit';
 import { itemIcon, spellIcon, type MenuIconKind } from './menuIcons';
 import type { GameEventBus } from '../engine/events';
 import { tileKey, type GridCoord } from '../engine/pathfinding';
@@ -852,7 +853,7 @@ export class BattleScene extends Phaser.Scene {
     const skill = engine.skillRegistry.get(skillId);
     if (!skill) return;
 
-    if (active.mp < skill.mpCost) {
+    if (!canPay(skill, active)) {
       this.showRefusal('Not enough magic for that.');
       return;
     }
@@ -1007,7 +1008,7 @@ export class BattleScene extends Phaser.Scene {
   private choices(): MenuChoice[] {
     const { engine } = this.cfg;
     const active = engine.getActiveUnit();
-    if (!this.showsItems) return this.spellChoices().map((s) => ({ label: s.mpCost ? `${s.name}  ${s.mpCost} MP` : s.name, kind: spellIcon(s), tooDear: active.mp < s.mpCost, action: () => this.enterSkillMode(s.id) }));
+    if (!this.showsItems) return this.spellChoices().map((s) => ({ label: `${s.name}  ${costWords(s, active)}`.trim(), kind: spellIcon(s), tooDear: !canPay(s, active), action: () => this.enterSkillMode(s.id) }));
     return [
       ...(active.herbsLeft > 0 ? [{ label: `Herb × ${active.herbsLeft}`, kind: 'heal' as const, action: () => this.useSomething(() => engine.performHerb()) }] : []),
       ...engine.bagChoices().map(({ item, count }) => ({ label: `${item.name} × ${count}`, kind: itemIcon(item), action: () => this.useSomething(() => engine.performItem(item.id)) })),

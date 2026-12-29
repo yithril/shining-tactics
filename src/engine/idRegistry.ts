@@ -119,6 +119,8 @@ export function validateProjectIds(project: ValidatableProject): IdValidationRep
         errors.push(`Character "${c.id}" references missing disciplineId "${did}".`);
       }
     }
+    if (!c.kit && !c.disciplines.length) errors.push(`Character "${c.id}" has no class.`);
+    for (const k of c.kit?.skills ?? []) if (!skillIds.has(k.skillId)) errors.push(`Character "${c.id}" learns missing skillId "${k.skillId}".`);
     if (c.assetId && !assetIds.has(c.assetId)) {
       errors.push(`Character "${c.id}" references missing assetId "${c.assetId}".`);
     }

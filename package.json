@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "load:sheet": "python scripts/load_sheet.py",
     "validate:data": "node scripts/validate-data.mjs",
     "build": "tsc --noEmit && vite build",
     "build:game": "node scripts/build-game.mjs",

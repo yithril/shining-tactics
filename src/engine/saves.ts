@@ -3,7 +3,7 @@ import type { EconomyState } from './economy';
 import type { RosterState } from './roster';
 import { createStoryState, type StoryState } from './storyEngine';
 
-const SAVE_KEY = 'shining_tactics_save_v1';
+const SAVE_KEY = 'shining_tactics_save_v2';
 
 export interface GameSave {
   version: 2;

@@ -1,5 +1,6 @@
 import type { AIProfileDef, BattleMap, Skill, TileDef } from '../schemas/gameSchemas';
 import type { BattleUnitState } from './battleEngine';
+import { canPay } from './kit';
 import { getReachableTiles, tileKey, type GridCoord } from './pathfinding';
 import { manhattan } from './targeting';
 import type { RuntimeTile } from './tiles';
@@ -68,20 +69,20 @@ export function decideEnemyAction(
   });
 
   // Heals friends who have dropped below the slider
-  if (ai.healThresholdPct > 0 && unit.skills.includes('heal')) {
-    const healSkill = skillMap.get('heal');
+  const healSkill = unit.skills.flatMap((id) => skillMap.get(id) ?? []).filter((k) => k.effects.includes('heal') && canPay(k, unit)).sort((a, b) => b.power - a.power)[0];
+  if (ai.healThresholdPct > 0 && healSkill) {
     const wounded = aliveAllies
       .filter((a) => a.hp < a.stats.hp * (ai.healThresholdPct / 100))
       .sort((a, b) => a.hp / a.stats.hp - b.hp / b.stats.hp)[0];
 
-    if (healSkill && wounded && unit.mp >= healSkill.mpCost) {
+    if (wounded) {
       for (const pos of candidates) {
         const d = manhattan(pos, { col: wounded.col, row: wounded.row });
         if (d >= healSkill.range[0] && d <= healSkill.range[1]) {
           return {
             kind: 'skill',
             moveTo: pos,
-            skillId: 'heal',
+            skillId: healSkill.id,
             aim: { col: wounded.col, row: wounded.row },
           };
         }

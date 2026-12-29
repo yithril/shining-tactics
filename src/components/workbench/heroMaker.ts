@@ -126,7 +126,7 @@ export function ownAttackOf(c: CharacterDef): Extra | null {
   // A creature has nothing in its hands, so its one way of attacking is always right.
   if (c.creature) return null;
   const kind = weaponOf(now().items.find((i) => i.id === c.gear?.weaponId)).kind;
-  return ({ none: 'bare', spear: 'thrust', bow: 'shoot' } as const)[kind as 'none' | 'spear' | 'bow'] ?? null;
+  return ({ none: 'bare', spear: 'thrust', bow: 'shoot', gun: 'shoot' } as const)[kind as 'none' | 'spear' | 'bow' | 'gun'] ?? null;
 }
 export function whatIsMissing(c: CharacterDef, promotion?: Promotion): boolean {
   const own: Parts = promotion ?? c;

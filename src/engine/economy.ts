@@ -9,6 +9,7 @@ export interface InventoryItem {
   bonusAtt: number;
   bonusDef: number;
   bonusMp: number;
+  bonusAgi?: number;
 }
 
 export interface EconomyState {
@@ -20,7 +21,7 @@ export interface EconomyState {
   worn: Record<string, Partial<Record<GearSlot, string>>>;
 }
 
-export type GearSlot = 'weapon' | 'shield';
+export type GearSlot = 'weapon' | 'shield' | 'ring';
 
 export interface EconomyResult {
   state: EconomyState;
@@ -34,7 +35,7 @@ export function createInitialEconomyState(
 ): EconomyState {
   let state: EconomyState = { gold: 320, inventory: [], hqSpecialists: ['garrick'], nextInstanceNum: 1, worn: {} };
   for (const hero of heroes) state = giveStartingGear(state, hero, items);
-  const herb = items.find((i) => i.id === 'healing_herb');
+  const herb = items.find((i) => i.id === 'herb' || i.id === 'healing_herb');
   return herb ? addItem(state, herb) : state;
 }
 
@@ -56,6 +57,7 @@ export function addItem(state: EconomyState, itemDef: ItemDef): EconomyState {
         bonusAtt: itemDef.statBonus.att ?? 0,
         bonusDef: itemDef.statBonus.def ?? 0,
         bonusMp: itemDef.statBonus.mp ?? 0,
+        ...(itemDef.statBonus.agi ? { bonusAgi: itemDef.statBonus.agi } : {}),
       },
     ],
     nextInstanceNum: state.nextInstanceNum + 1,
@@ -88,14 +90,15 @@ export function wearItem(state: EconomyState, heroId: string, slot: GearSlot, in
   return { ...state, worn };
 }
 
-export function gearBonus(state: EconomyState, heroId: string): { att: number; def: number; mp: number } {
-  const total = { att: 0, def: 0, mp: 0 };
+export function gearBonus(state: EconomyState, heroId: string): { att: number; def: number; mp: number; agi: number } {
+  const total = { att: 0, def: 0, mp: 0, agi: 0 };
   for (const inst of Object.values(state.worn[heroId] ?? {})) {
     const item = state.inventory.find((i) => i.instanceId === inst);
     if (!item) continue;
     total.att += item.bonusAtt;
     total.def += item.bonusDef;
     total.mp += item.bonusMp;
+    total.agi += item.bonusAgi ?? 0;
   }
   return total;
 }

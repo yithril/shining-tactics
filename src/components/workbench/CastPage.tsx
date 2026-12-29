@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { resolveClassTitle, withPlainNames } from '../../engine/disciplines';
+import { learnedBy } from '../../engine/kit';
 import { lookOf, weaponOf } from '../../engine/looks';
 import { respectLock, respectPromotionLock } from '../../engine/pictureLock';
 import { isKind } from '../../engine/spells';
@@ -181,9 +182,9 @@ function Finished({ c }: { c: CharacterDef }) {
   const [last, setLast] = useState<string | null>(null);
   const [run, setRun] = useState(0);
   const [wrong, setWrong] = useState(false);
-  const spells = [...new Set(c.disciplines.flatMap((d) => s.disciplines.find((x) => x.id === d)?.unlocks ?? []).sort((a, b) => a.level - b.level).map((u) => u.skillId))]
+  const spells = [...new Set(learnedBy(c, s.disciplines).map((u) => u.skillId))]
     .map((id) => s.skills.find((k) => k.id === id))
-    .filter((k) => k && !k.effects.includes('egress'));
+    .filter((k) => k && !k.soon && !k.effects.includes('egress'));
   const kind = spells.some((k) => k!.id === action && isKind(k!));
   const { payload, timing } = usePreview(c, foeFor(s.characters, c, kind), action ?? 'attack');
   const play = (id: string) => { setAction(id); setLast(id); setRun((n) => n + 1); };
@@ -194,7 +195,7 @@ function Finished({ c }: { c: CharacterDef }) {
     <>
       <div className="who">
         <Face c={c} size={120} />
-        <div><TextField title label="Name" value={c.name} onCommit={(name) => change(c.id, { name })} /><span className="muted">Level {c.level} {resolveClassTitle(c.disciplines, withPlainNames(s.comboTitles, s.disciplines))}</span></div>
+        <div><TextField title label="Name" value={c.name} onCommit={(name) => change(c.id, { name })} /><span className="muted">Level {c.level} {c.kit?.className ?? resolveClassTitle(c.disciplines, withPlainNames(s.comboTitles, s.disciplines))}</span></div>
         <MapPicture look={lookOf(c)} assets={s.approvedAssets} size={96} />
       </div>
       <div className="stage-box">
@@ -274,7 +275,7 @@ function Choices({ c }: { c: CharacterDef }) {
   };
   return (
     <div className="fields three">
-      <Pick label="Class" value={key(c.disciplines)} groups={[{ options: combos.map((x) => ({ value: key(x), label: named(x) })) }, { options: [{ value: '+new', label: 'Make a new class…' }] }]} onChange={(v) => { if (v === '+new') return newClass(); const picked = combos.find((x) => key(x) === v); if (picked) change(c.id, { disciplines: picked }); }} />
+      {!c.kit && <Pick label="Class" value={key(c.disciplines)} groups={[{ options: combos.map((x) => ({ value: key(x), label: named(x) })) }, { options: [{ value: '+new', label: 'Make a new class…' }] }]} onChange={(v) => { if (v === '+new') return newClass(); const picked = combos.find((x) => key(x) === v); if (picked) change(c.id, { disciplines: picked }); }} />}
       <Pick label="Holds" value={c.gear?.weaponId ?? ''} groups={[{ options: [{ value: '', label: 'Nothing' }, ...toOptions(s.items.filter((i) => i.kind === 'weapon'))] }, { options: [{ value: '+new', label: 'Make a new weapon…' }] }]} onChange={(v) => v === '+new' ? newItem('weaponId') : change(c.id, { gear: { ...c.gear, weaponId: v || undefined } })} />
       {foe
         ? <Pick label="How it acts" value={c.aiProfile ?? 'aggressive'} groups={toOptions(s.aiProfiles)} onChange={(aiProfile) => change(c.id, { aiProfile })} />
@@ -412,7 +413,7 @@ function PromotionCard({ c, p, free, onChange, onRemove }: { c: CharacterDef; p:
       <div className="row"><MapPicture look={look} assets={s.approvedAssets} size={80} /><BattlePicture look={look} assets={s.approvedAssets} weapon={weapon} hero size={144} /></div>
       <div className="fields three">
         <TextField label="Becomes" value={p.name} placeholder={resolveClassTitle([...c.disciplines, p.disciplineId], withPlainNames(s.comboTitles, s.disciplines))} onCommit={(name) => onChange({ name: name.trim() })} />
-        <Pick label="Adds" value={p.disciplineId} groups={toOptions(s.disciplines.filter((d) => d.id === p.disciplineId || (!p.picturesLocked && !job?.doing && free.includes(d.id))))} onChange={(disciplineId) => onChange({ disciplineId })} />
+        {!c.kit && <Pick label="Adds" value={p.disciplineId} groups={toOptions(s.disciplines.filter((d) => d.id === p.disciplineId || (!p.picturesLocked && !job?.doing && free.includes(d.id))))} onChange={(disciplineId) => onChange({ disciplineId })} />}
         <Pick label="Look" value={p.look} groups={p.picturesLocked ? [{ value: p.look, label: 'Locked' }] : [{ value: 'colors', label: 'New colors' }, { value: 'extra', label: 'New colors and one extra' }, { value: 'new', label: 'A whole new look' }]} onChange={(v) => onChange({ look: v as Promotion['look'] })} />
       </div>
       <fieldset disabled={p.picturesLocked}><Colours value={p.palette} onChange={(palette) => onChange({ palette })} tip="Swaps the hero's own colors for these, with no new pictures." /></fieldset>

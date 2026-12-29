@@ -109,7 +109,7 @@ export function Line({ thing, label, steps, placeholder = 'Welcome, traveler!', 
   if (head?.do === 'say' && !own) return null;
   return <TextField label={label} multiline value={own ? head.text : ''} placeholder={placeholder} onCommit={(text) => onChange(text.trim() ? [{ do: 'say', who: thing.id, text }, ...(own ? rest : steps)] : own ? rest : steps)} />;
 }
-const ITEM_KINDS: Array<[ItemDef['kind'], string]> = [['weapon', 'Weapons'], ['shield', 'Shields'], ['consumable', 'Things to use']];
+const ITEM_KINDS: Array<[ItemDef['kind'], string]> = [['weapon', 'Weapons'], ['shield', 'Shields'], ['ring', 'Rings'], ['consumable', 'Things to use']];
 const itemGroups = (items: readonly ItemDef[]) => {
   const named = ITEM_KINDS.map(([kind, name]) => ({ name, options: toOptions(items.filter((i) => i.kind === kind)) }));
   return [...named, { name: 'Other', options: toOptions(items.filter((i) => !ITEM_KINDS.some(([k]) => k === i.kind))) }];

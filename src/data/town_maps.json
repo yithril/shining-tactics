@@ -40,9 +40,9 @@
         "priest": true
       },
       {
-        "id": "lyra_town",
+        "id": "kel_town",
         "kind": "person",
-        "name": "Lyra",
+        "name": "Kel",
         "col": 5,
         "row": 3,
         "color": "#1f9993",
@@ -58,9 +58,9 @@
         "accent": "#ff8b3d"
       },
       {
-        "id": "toren_town",
+        "id": "thane_town",
         "kind": "person",
-        "name": "Toren",
+        "name": "Thane",
         "col": 9,
         "row": 6,
         "color": "#5a3ec8",
@@ -94,7 +94,7 @@
         "col": 12,
         "row": 5,
         "gold": 100,
-        "itemId": "iron_sword"
+        "itemId": "short_sword"
       }
     ],
     "start": {

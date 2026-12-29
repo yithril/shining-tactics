@@ -275,7 +275,7 @@ export class GameSession {
   /** What the open shop sells. A shop without its own list sells everything but story items. */
   get stock(): ItemDef[] {
     const items = this.data.items.filter((i) => i.kind !== 'story');
-    return this.keeper ? items.filter((i) => this.keeper!.sells.includes(i.id)) : items;
+    return this.keeper ? items.filter((i) => this.keeper!.sells.includes(i.id)) : items.filter((i) => !i.rare);
   }
 
   openShop(keeper: GameSession['keeper'] = null) {

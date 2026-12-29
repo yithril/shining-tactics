@@ -1,0 +1,182 @@
+[
+  {
+    "id": "centaur",
+    "name": "Centaur",
+    "movementClass": "mounted",
+    "growthRanges": {
+      "hp": [
+        2,
+        4
+      ],
+      "mp": [
+        0,
+        1
+      ],
+      "att": [
+        1,
+        2
+      ],
+      "def": [
+        1,
+        2
+      ],
+      "agi": [
+        1,
+        2
+      ]
+    },
+    "unlocks": [
+      {
+        "level": 1,
+        "skillId": "lance_charge"
+      }
+    ]
+  },
+  {
+    "id": "warrior",
+    "name": "Warrior",
+    "movementClass": "foot",
+    "growthRanges": {
+      "hp": [
+        2,
+        4
+      ],
+      "mp": [
+        0,
+        1
+      ],
+      "att": [
+        1,
+        3
+      ],
+      "def": [
+        1,
+        2
+      ],
+      "agi": [
+        0,
+        2
+      ]
+    },
+    "unlocks": []
+  },
+  {
+    "id": "healer",
+    "name": "Healer",
+    "movementClass": "foot",
+    "growthRanges": {
+      "hp": [
+        1,
+        3
+      ],
+      "mp": [
+        2,
+        4
+      ],
+      "att": [
+        0,
+        1
+      ],
+      "def": [
+        1,
+        2
+      ],
+      "agi": [
+        1,
+        2
+      ]
+    },
+    "unlocks": [
+      {
+        "level": 1,
+        "skillId": "heal"
+      },
+      {
+        "level": 2,
+        "skillId": "haste"
+      },
+      {
+        "level": 3,
+        "skillId": "slow"
+      }
+    ]
+  },
+  {
+    "id": "mage",
+    "name": "Mage",
+    "movementClass": "foot",
+    "growthRanges": {
+      "hp": [
+        1,
+        2
+      ],
+      "mp": [
+        2,
+        5
+      ],
+      "att": [
+        0,
+        1
+      ],
+      "def": [
+        0,
+        1
+      ],
+      "agi": [
+        1,
+        2
+      ]
+    },
+    "unlocks": [
+      {
+        "level": 1,
+        "skillId": "frost_bolt"
+      },
+      {
+        "level": 3,
+        "skillId": "slow"
+      },
+      {
+        "level": 5,
+        "skillId": "fire_bolt"
+      },
+      {
+        "level": 7,
+        "skillId": "rock_slide"
+      }
+    ]
+  },
+  {
+    "id": "thief",
+    "name": "Thief",
+    "movementClass": "foot",
+    "growthRanges": {
+      "hp": [
+        1,
+        3
+      ],
+      "mp": [
+        0,
+        1
+      ],
+      "att": [
+        1,
+        2
+      ],
+      "def": [
+        0,
+        1
+      ],
+      "agi": [
+        2,
+        3
+      ]
+    },
+    "unlocks": [
+      {
+        "level": 1,
+        "skillId": "steal"
+      }
+    ]
+  }
+]

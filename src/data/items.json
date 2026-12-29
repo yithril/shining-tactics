@@ -1,89 +1,162 @@
 [
   {
-    "id": "bronze_lance",
-    "name": "Bronze Lance",
+    "id": "iron_axe",
+    "name": "Iron Axe",
     "kind": "weapon",
-    "buyPrice": 80,
-    "sellPrice": 40,
+    "buyPrice": 100,
+    "sellPrice": 50,
     "statBonus": {
-      "att": 3
+      "att": 10
     },
-    "upgradeTo": {
-      "name": "Steel Lance",
-      "cost": 140,
-      "bonusDelta": {
-        "att": 3
-      },
-      "specialistId": "garrick"
-    },
-    "weaponKind": "spear"
+    "weaponKind": "axe"
   },
   {
-    "id": "iron_sword",
-    "name": "Iron Sword",
+    "id": "short_sword",
+    "name": "Short Sword",
     "kind": "weapon",
-    "buyPrice": 70,
-    "sellPrice": 35,
+    "buyPrice": 100,
+    "sellPrice": 50,
     "statBonus": {
-      "att": 2
-    },
-    "upgradeTo": {
-      "name": "Runic Blade",
-      "cost": 150,
-      "bonusDelta": {
-        "att": 3
-      },
-      "specialistId": "garrick"
+      "att": 8
     },
     "weaponKind": "sword"
   },
   {
-    "id": "oak_staff",
-    "name": "Oak Staff",
+    "id": "dagger",
+    "name": "Dagger",
     "kind": "weapon",
-    "buyPrice": 65,
-    "sellPrice": 32,
+    "buyPrice": 100,
+    "sellPrice": 50,
     "statBonus": {
-      "att": 1,
-      "mp": 2
+      "att": 6
     },
-    "upgradeTo": {
-      "name": "Frost Staff",
-      "cost": 130,
-      "bonusDelta": {
-        "att": 3,
-        "mp": 2
-      },
-      "specialistId": "garrick"
+    "weaponKind": "dagger"
+  },
+  {
+    "id": "short_spear",
+    "name": "Short Spear",
+    "kind": "weapon",
+    "buyPrice": 100,
+    "sellPrice": 50,
+    "statBonus": {
+      "att": 9
+    },
+    "weaponKind": "spear"
+  },
+  {
+    "id": "short_bow",
+    "name": "Short Bow",
+    "kind": "weapon",
+    "buyPrice": 100,
+    "sellPrice": 50,
+    "statBonus": {
+      "att": 6
+    },
+    "weaponKind": "bow"
+  },
+  {
+    "id": "blunderbuss",
+    "name": "Blunderbuss",
+    "kind": "weapon",
+    "buyPrice": 100,
+    "sellPrice": 50,
+    "statBonus": {
+      "att": 9
+    },
+    "weaponKind": "gun"
+  },
+  {
+    "id": "wooden_staff",
+    "name": "Wooden Staff",
+    "kind": "weapon",
+    "buyPrice": 100,
+    "sellPrice": 50,
+    "statBonus": {
+      "att": 4
     },
     "weaponKind": "staff"
   },
   {
-    "id": "iron_shield",
-    "name": "Iron Shield",
-    "kind": "shield",
-    "buyPrice": 90,
-    "sellPrice": 45,
+    "id": "herb",
+    "name": "Herb",
+    "kind": "consumable",
+    "buyPrice": 10,
+    "sellPrice": 5,
     "statBonus": {
-      "def": 2
-    },
-    "upgradeTo": {
-      "name": "Aegis Buckler",
-      "cost": 160,
-      "bonusDelta": {
-        "def": 3
-      },
-      "specialistId": "garrick"
+      "healHp": 15
     }
   },
   {
-    "id": "healing_herb",
-    "name": "Healing Herb",
+    "id": "healing_seed",
+    "name": "Healing Seed",
     "kind": "consumable",
-    "buyPrice": 25,
-    "sellPrice": 12,
+    "buyPrice": 50,
+    "sellPrice": 25,
     "statBonus": {
-      "healHp": 10
+      "healHp": 35
     }
+  },
+  {
+    "id": "moonwater",
+    "name": "Moonwater",
+    "kind": "consumable",
+    "buyPrice": 0,
+    "sellPrice": 0,
+    "statBonus": {
+      "mp": 20
+    },
+    "rare": true
+  },
+  {
+    "id": "power_ring",
+    "name": "Power Ring",
+    "kind": "ring",
+    "buyPrice": 800,
+    "sellPrice": 400,
+    "statBonus": {
+      "att": 4
+    }
+  },
+  {
+    "id": "guard_ring",
+    "name": "Guard Ring",
+    "kind": "ring",
+    "buyPrice": 800,
+    "sellPrice": 400,
+    "statBonus": {
+      "def": 4
+    }
+  },
+  {
+    "id": "swift_ring",
+    "name": "Swift Ring",
+    "kind": "ring",
+    "buyPrice": 600,
+    "sellPrice": 300,
+    "statBonus": {
+      "agi": 6
+    }
+  },
+  {
+    "id": "mana_ring",
+    "name": "Mana Ring",
+    "kind": "ring",
+    "buyPrice": 1000,
+    "sellPrice": 500,
+    "statBonus": {
+      "mp": 10
+    }
+  },
+  {
+    "id": "apprentice_staff",
+    "name": "Apprentice Staff",
+    "kind": "weapon",
+    "buyPrice": 200,
+    "sellPrice": 100,
+    "statBonus": {
+      "att": 4,
+      "mp": 5
+    },
+    "weaponKind": "staff"
   }
 ]

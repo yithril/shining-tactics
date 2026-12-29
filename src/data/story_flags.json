@@ -5,8 +5,8 @@
     "setBy": "NPC: priest_aldous"
   },
   {
-    "id": "kael_met_varn",
-    "label": "Kael Confronted Varn",
+    "id": "amos_met_varn",
+    "label": "Amos Confronted Varn",
     "setBy": "Trigger: Turn 3 Ch.1"
   },
   {

@@ -1,0 +1,258 @@
+[
+  {
+    "id": "aldous_first",
+    "mapId": "oakhaven_town",
+    "when": "talk",
+    "target": "priest_aldous",
+    "steps": [
+      {
+        "do": "say",
+        "who": "priest_aldous",
+        "text": "Welcome, Kael! May the Light keep your Force."
+      },
+      {
+        "do": "moment",
+        "flag": "talked_to_aldous"
+      },
+      {
+        "do": "save"
+      }
+    ]
+  },
+  {
+    "id": "aldous_after_bridge",
+    "mapId": "oakhaven_town",
+    "when": "talk",
+    "target": "priest_aldous",
+    "onlyIf": [
+      {
+        "flag": "ch1_cleared"
+      }
+    ],
+    "steps": [
+      {
+        "do": "say",
+        "who": "priest_aldous",
+        "text": "You held the bridge! The Light is with you."
+      },
+      {
+        "do": "save"
+      }
+    ]
+  },
+  {
+    "id": "lyra_hint",
+    "mapId": "oakhaven_town",
+    "when": "talk",
+    "target": "lyra_town",
+    "steps": [
+      {
+        "do": "say",
+        "who": "lyra_town",
+        "text": "The HQ door is right there. Step in to choose who marches with you."
+      }
+    ]
+  },
+  {
+    "id": "garrick_shop",
+    "mapId": "oakhaven_town",
+    "when": "talk",
+    "target": "garrick",
+    "steps": [
+      {
+        "do": "say",
+        "who": "garrick",
+        "text": "Buy gear here, then bring gold and I will forge it stronger."
+      },
+      {
+        "do": "shop"
+      }
+    ]
+  },
+  {
+    "id": "toren_hint",
+    "mapId": "oakhaven_town",
+    "when": "talk",
+    "target": "toren_town",
+    "steps": [
+      {
+        "do": "say",
+        "who": "toren_town",
+        "text": "Try pushing those crates! One fits the switch, one guards a chest."
+      }
+    ]
+  },
+  {
+    "id": "varn_turn3",
+    "mapId": "ch1_frozen_bridge",
+    "when": "turn",
+    "turn": 3,
+    "steps": [
+      {
+        "do": "say",
+        "who": "boss_varn",
+        "text": "Kael?! You dare march against me?"
+      },
+      {
+        "do": "say",
+        "who": "kael",
+        "text": "You left me no choice, Varn."
+      },
+      {
+        "do": "moment",
+        "flag": "kael_met_varn"
+      }
+    ]
+  },
+  {
+    "id": "mermaid_talk",
+    "mapId": "mermaid_cove",
+    "when": "talk",
+    "target": "mermaid",
+    "steps": [
+      {
+        "do": "say",
+        "who": "mermaid",
+        "text": "You helped my sister. Let me help you."
+      },
+      {
+        "do": "move",
+        "thingId": "stone",
+        "how": "aside"
+      },
+      {
+        "do": "moment",
+        "flag": "stone_moved"
+      }
+    ]
+  },
+  {
+    "id": "cave_enter",
+    "mapId": "mermaid_cove",
+    "when": "step",
+    "col": 9,
+    "row": 2,
+    "onlyIf": [
+      {
+        "flag": "stone_moved"
+      }
+    ],
+    "steps": [
+      {
+        "do": "say",
+        "who": "kael",
+        "text": "Something is moving in there. Ready yourselves!"
+      },
+      {
+        "do": "fight",
+        "mapId": "sea_cave"
+      }
+    ]
+  },
+  {
+    "id": "cave_won",
+    "mapId": "sea_cave",
+    "when": "win",
+    "steps": [
+      {
+        "do": "gold",
+        "amount": 150
+      },
+      {
+        "do": "map",
+        "mapId": "mermaid_cove",
+        "col": 9,
+        "row": 3
+      }
+    ]
+  },
+  {
+    "id": "opening_scene",
+    "mapId": "",
+    "when": "stop",
+    "target": "opening",
+    "steps": [
+      {
+        "do": "say",
+        "who": "storyteller",
+        "text": "Oh! A visitor. Shall I tell you a story?"
+      },
+      {
+        "do": "say",
+        "who": "storyteller",
+        "text": "It begins in a small town, on a cold morning."
+      }
+    ]
+  },
+  {
+    "id": "act1_end_scene",
+    "mapId": "",
+    "when": "stop",
+    "target": "act_1_end",
+    "steps": [
+      {
+        "do": "say",
+        "who": "storyteller",
+        "text": "And so Kael crossed the frozen river."
+      },
+      {
+        "do": "say",
+        "who": "storyteller",
+        "text": "Shall we keep going?"
+      },
+      {
+        "do": "save"
+      }
+    ]
+  },
+  {
+    "id": "lost_scene",
+    "mapId": "",
+    "when": "lost",
+    "steps": [
+      {
+        "do": "say",
+        "who": "storyteller",
+        "text": "Oh no... that is not how the story goes."
+      },
+      {
+        "do": "say",
+        "who": "storyteller",
+        "text": "Shall we try that part again?"
+      },
+      {
+        "do": "map",
+        "mapId": "@last"
+      }
+    ]
+  },
+  {
+    "id": "the_end_scene",
+    "mapId": "",
+    "when": "finished",
+    "steps": [
+      {
+        "do": "say",
+        "who": "storyteller",
+        "text": "And that is where the story ends, for now."
+      },
+      {
+        "do": "title",
+        "text": "The End"
+      }
+    ]
+  },
+  {
+    "id": "hq_priest_talk",
+    "mapId": "oakhaven_hq",
+    "when": "talk",
+    "target": "hq_priest",
+    "steps": [
+      {
+        "do": "say",
+        "who": "hq_priest",
+        "text": "No light goes out for good. I can call the fallen back."
+      }
+    ]
+  }
+]

@@ -1,28 +1,5 @@
 [
   {
-    "id": "kael",
-    "name": "Kael",
-    "faction": "player",
-    "isLeader": true,
-    "isBoss": false,
-    "level": 1,
-    "disciplines": [
-      "centaur",
-      "warrior"
-    ],
-    "movementClass": "foot",
-    "weaponRange": [
-      1,
-      1
-    ],
-    "stats": {
-      "hp": 18,
-      "mp": 4,
-      "att": 11,
-      "def": 8,
-      "agi": 9,
-      "mov": 6
-    },
     "spritePalette": {
       "primary": "#38589e",
       "secondary": "#9e6a3b",
@@ -30,39 +7,15 @@
       "accent": "#f0c44d"
     },
     "portraitMood": "hero",
-    "assetId": "set__kael__map_my6kjo190",
-    "portraitAssetId": "set__kael__face_my6j41hn0",
     "joins": "start",
     "minBond": 0,
     "startBond": 0,
     "quote": "I lead the Shining Force. Up to 11 allies can ride with me.",
     "gear": {
-      "weaponId": "bronze_lance"
+      "weaponId": "short_sword"
     },
-    "promotions": [
-      {
-        "disciplineId": "healer",
-        "name": "",
-        "look": "colors",
-        "palette": {
-          "primary": "#e8e2cf",
-          "secondary": "#9e6a3b",
-          "cape": "#c92e3a",
-          "accent": "#ffc93c"
-        }
-      },
-      {
-        "disciplineId": "mage",
-        "name": "",
-        "look": "colors",
-        "palette": {
-          "primary": "#51307f",
-          "secondary": "#9e6a3b",
-          "cape": "#2b2350",
-          "accent": "#c05bff"
-        }
-      }
-    ],
+    "assetId": "set__kael__map_my6kjo190",
+    "portraitAssetId": "set__kael__face_my6j41hn0",
     "battleArt": {
       "assetId": "set__kael__battle_my6kkvqq0",
       "marks": [
@@ -243,18 +196,1263 @@
     },
     "frontAssetId": "set__kael__front_my6kh1ww0",
     "backAssetId": "set__kael__back_my6ki09b0",
-    "picturesLocked": true
+    "picturesLocked": true,
+    "id": "amos",
+    "name": "Amos",
+    "faction": "player",
+    "isLeader": true,
+    "isBoss": false,
+    "level": 1,
+    "disciplines": [],
+    "kit": {
+      "className": "Mouse Fighter",
+      "weapons": [
+        "sword"
+      ],
+      "skills": [
+        {
+          "skillId": "cleave",
+          "level": 1
+        },
+        {
+          "skillId": "charge",
+          "level": 1,
+          "promoted": true
+        },
+        {
+          "skillId": "trample",
+          "level": 20,
+          "promoted": true
+        },
+        {
+          "skillId": "rally",
+          "level": 36,
+          "promoted": true
+        }
+      ],
+      "passives": [
+        {
+          "name": "Inspiring Leader",
+          "level": 7
+        }
+      ],
+      "growth": {
+        "hp": [
+          0.15,
+          0.5,
+          0.35,
+          0.0
+        ],
+        "mp": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "att": [
+          0.25,
+          0.6,
+          0.15,
+          0.0
+        ],
+        "def": [
+          0.4,
+          0.5,
+          0.1,
+          0.0
+        ],
+        "agi": [
+          0.25,
+          0.6,
+          0.15,
+          0.0
+        ]
+      },
+      "favorite": "att"
+    },
+    "movementClass": "foot",
+    "weaponRange": [
+      1,
+      1
+    ],
+    "stats": {
+      "hp": 16,
+      "mp": 0,
+      "att": 6,
+      "def": 5,
+      "agi": 6,
+      "mov": 6
+    },
+    "promotions": [
+      {
+        "look": "colors",
+        "palette": {
+          "primary": "#563dd2",
+          "secondary": "#9e6a3b",
+          "cape": "#c92e3a",
+          "accent": "#ffc93c"
+        },
+        "disciplineId": "promoted",
+        "name": "Mouse Knight"
+      }
+    ]
   },
   {
-    "id": "lyra",
-    "name": "Lyra",
+    "spritePalette": {
+      "primary": "#6c0c24",
+      "secondary": "#6e4624",
+      "cape": "#e4843c",
+      "accent": "#b45424"
+    },
+    "portraitMood": "mage",
+    "joins": "start",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "wooden_staff"
+    },
+    "id": "tristran",
+    "name": "Tristran",
     "faction": "player",
     "isLeader": false,
     "isBoss": false,
     "level": 1,
-    "disciplines": [
-      "healer"
+    "disciplines": [],
+    "kit": {
+      "className": "Mage",
+      "weapons": [
+        "staff"
+      ],
+      "skills": [
+        {
+          "skillId": "blaze_1",
+          "level": 1
+        },
+        {
+          "skillId": "combustion",
+          "level": 5
+        },
+        {
+          "skillId": "blaze_2",
+          "level": 9
+        },
+        {
+          "skillId": "haste_1",
+          "level": 13
+        },
+        {
+          "skillId": "blaze_3",
+          "level": 1,
+          "promoted": true
+        },
+        {
+          "skillId": "haste_2",
+          "level": 20,
+          "promoted": true
+        },
+        {
+          "skillId": "inferno_1",
+          "level": 24,
+          "promoted": true
+        },
+        {
+          "skillId": "blaze_4",
+          "level": 30,
+          "promoted": true
+        },
+        {
+          "skillId": "inferno_2",
+          "level": 38,
+          "promoted": true
+        }
+      ],
+      "passives": [],
+      "growth": {
+        "hp": [
+          0.35,
+          0.5,
+          0.15,
+          0.0
+        ],
+        "mp": [
+          0.05,
+          0.4,
+          0.45,
+          0.1
+        ],
+        "att": [
+          0.8,
+          0.2,
+          0.0,
+          0.0
+        ],
+        "def": [
+          0.6,
+          0.4,
+          0.0,
+          0.0
+        ],
+        "agi": [
+          0.4,
+          0.5,
+          0.1,
+          0.0
+        ]
+      },
+      "favorite": "mp"
+    },
+    "movementClass": "foot",
+    "weaponRange": [
+      1,
+      1
     ],
+    "stats": {
+      "hp": 11,
+      "mp": 8,
+      "att": 3,
+      "def": 4,
+      "agi": 5,
+      "mov": 5
+    },
+    "portraitAssetId": "portrait_tristran",
+    "promotions": [
+      {
+        "look": "colors",
+        "palette": {
+          "primary": "#942503",
+          "secondary": "#6e4624",
+          "cape": "#e4843c",
+          "accent": "#ffc93c"
+        },
+        "disciplineId": "promoted",
+        "name": "Wizard"
+      }
+    ]
+  },
+  {
+    "spritePalette": {
+      "primary": "#242454",
+      "secondary": "#6e4624",
+      "cape": "#3c6c9c",
+      "accent": "#cccccc"
+    },
+    "portraitMood": "mage",
+    "joins": "ask",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "wooden_staff"
+    },
+    "id": "nyala",
+    "name": "Nyala",
+    "faction": "player",
+    "isLeader": false,
+    "isBoss": false,
+    "level": 1,
+    "disciplines": [],
+    "kit": {
+      "className": "Mage",
+      "weapons": [
+        "staff"
+      ],
+      "skills": [
+        {
+          "skillId": "blizzard_1",
+          "level": 1
+        },
+        {
+          "skillId": "freeze_spray_1",
+          "level": 4
+        },
+        {
+          "skillId": "blizzard_2",
+          "level": 8
+        },
+        {
+          "skillId": "ice_shield_1",
+          "level": 12
+        },
+        {
+          "skillId": "freeze_spray_2",
+          "level": 16
+        },
+        {
+          "skillId": "blizzard_3",
+          "level": 1,
+          "promoted": true
+        },
+        {
+          "skillId": "freeze_spray_3",
+          "level": 20,
+          "promoted": true
+        },
+        {
+          "skillId": "ice_shield_2",
+          "level": 24,
+          "promoted": true
+        },
+        {
+          "skillId": "deep_freeze",
+          "level": 28,
+          "promoted": true
+        },
+        {
+          "skillId": "freeze_spray_4",
+          "level": 36,
+          "promoted": true
+        }
+      ],
+      "passives": [],
+      "growth": {
+        "hp": [
+          0.35,
+          0.5,
+          0.15,
+          0.0
+        ],
+        "mp": [
+          0.05,
+          0.4,
+          0.45,
+          0.1
+        ],
+        "att": [
+          0.8,
+          0.2,
+          0.0,
+          0.0
+        ],
+        "def": [
+          0.6,
+          0.4,
+          0.0,
+          0.0
+        ],
+        "agi": [
+          0.25,
+          0.6,
+          0.15,
+          0.0
+        ]
+      },
+      "favorite": "agi"
+    },
+    "movementClass": "foot",
+    "weaponRange": [
+      1,
+      1
+    ],
+    "stats": {
+      "hp": 11,
+      "mp": 8,
+      "att": 3,
+      "def": 4,
+      "agi": 7,
+      "mov": 5
+    },
+    "portraitAssetId": "portrait_nyala",
+    "promotions": [
+      {
+        "look": "colors",
+        "palette": {
+          "primary": "#4f2c76",
+          "secondary": "#6e4624",
+          "cape": "#3c6c9c",
+          "accent": "#ffc93c"
+        },
+        "disciplineId": "promoted",
+        "name": "Wizard"
+      }
+    ]
+  },
+  {
+    "spritePalette": {
+      "primary": "#24246c",
+      "secondary": "#6e4624",
+      "cape": "#843c3c",
+      "accent": "#cc8424"
+    },
+    "portraitMood": "mage",
+    "joins": "ask",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "wooden_staff"
+    },
+    "id": "fenn",
+    "name": "Fenn",
+    "faction": "player",
+    "isLeader": false,
+    "isBoss": false,
+    "level": 1,
+    "disciplines": [],
+    "kit": {
+      "className": "Mage",
+      "weapons": [
+        "staff"
+      ],
+      "skills": [
+        {
+          "skillId": "shock_1",
+          "level": 1
+        },
+        {
+          "skillId": "lightning_bolt_1",
+          "level": 4
+        },
+        {
+          "skillId": "shock_2",
+          "level": 8
+        },
+        {
+          "skillId": "lightning_bolt_2",
+          "level": 12
+        },
+        {
+          "skillId": "storm_1",
+          "level": 17
+        },
+        {
+          "skillId": "lightning_form",
+          "level": 1,
+          "promoted": true
+        },
+        {
+          "skillId": "lightning_bolt_3",
+          "level": 22,
+          "promoted": true
+        },
+        {
+          "skillId": "storm_2",
+          "level": 28,
+          "promoted": true
+        },
+        {
+          "skillId": "lightning_bolt_4",
+          "level": 36,
+          "promoted": true
+        }
+      ],
+      "passives": [],
+      "growth": {
+        "hp": [
+          0.35,
+          0.5,
+          0.15,
+          0.0
+        ],
+        "mp": [
+          0.0,
+          0.25,
+          0.5,
+          0.25
+        ],
+        "att": [
+          0.8,
+          0.2,
+          0.0,
+          0.0
+        ],
+        "def": [
+          0.6,
+          0.4,
+          0.0,
+          0.0
+        ],
+        "agi": [
+          0.4,
+          0.5,
+          0.1,
+          0.0
+        ]
+      },
+      "favorite": "mp"
+    },
+    "movementClass": "foot",
+    "weaponRange": [
+      1,
+      1
+    ],
+    "stats": {
+      "hp": 10,
+      "mp": 9,
+      "att": 2,
+      "def": 3,
+      "agi": 6,
+      "mov": 5
+    },
+    "portraitAssetId": "portrait_fenn",
+    "promotions": [
+      {
+        "look": "colors",
+        "palette": {
+          "primary": "#5b2794",
+          "secondary": "#6e4624",
+          "cape": "#843c3c",
+          "accent": "#ffc93c"
+        },
+        "disciplineId": "promoted",
+        "name": "Wizard"
+      }
+    ]
+  },
+  {
+    "spritePalette": {
+      "primary": "#242454",
+      "secondary": "#6e4624",
+      "cape": "#0c8484",
+      "accent": "#54240c"
+    },
+    "portraitMood": "mage",
+    "joins": "ask",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "wooden_staff"
+    },
+    "id": "merril",
+    "name": "Merril",
+    "faction": "player",
+    "isLeader": false,
+    "isBoss": false,
+    "level": 1,
+    "disciplines": [],
+    "kit": {
+      "className": "Mage",
+      "weapons": [
+        "staff"
+      ],
+      "skills": [
+        {
+          "skillId": "poison_1",
+          "level": 1
+        },
+        {
+          "skillId": "miasma_1",
+          "level": 6
+        },
+        {
+          "skillId": "poison_2",
+          "level": 11
+        },
+        {
+          "skillId": "corrode_1",
+          "level": 1,
+          "promoted": true
+        },
+        {
+          "skillId": "miasma_2",
+          "level": 20,
+          "promoted": true
+        },
+        {
+          "skillId": "corrode_2",
+          "level": 24,
+          "promoted": true
+        },
+        {
+          "skillId": "poison_3",
+          "level": 28,
+          "promoted": true
+        },
+        {
+          "skillId": "plague",
+          "level": 36,
+          "promoted": true
+        }
+      ],
+      "passives": [],
+      "growth": {
+        "hp": [
+          0.35,
+          0.5,
+          0.15,
+          0.0
+        ],
+        "mp": [
+          0.05,
+          0.4,
+          0.45,
+          0.1
+        ],
+        "att": [
+          0.8,
+          0.2,
+          0.0,
+          0.0
+        ],
+        "def": [
+          0.6,
+          0.4,
+          0.0,
+          0.0
+        ],
+        "agi": [
+          0.6,
+          0.4,
+          0.0,
+          0.0
+        ]
+      },
+      "favorite": "mp"
+    },
+    "movementClass": "foot",
+    "weaponRange": [
+      1,
+      1
+    ],
+    "stats": {
+      "hp": 12,
+      "mp": 8,
+      "att": 2,
+      "def": 5,
+      "agi": 4,
+      "mov": 5
+    },
+    "portraitAssetId": "portrait_merril",
+    "promotions": [
+      {
+        "look": "colors",
+        "palette": {
+          "primary": "#4f2c76",
+          "secondary": "#6e4624",
+          "cape": "#0c8484",
+          "accent": "#ffc93c"
+        },
+        "disciplineId": "promoted",
+        "name": "Wizard"
+      }
+    ]
+  },
+  {
+    "spritePalette": {
+      "primary": "#846c9c",
+      "secondary": "#6e4624",
+      "cape": "#3c243c",
+      "accent": "#54546c"
+    },
+    "portraitMood": "mage",
+    "joins": "ask",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "wooden_staff"
+    },
+    "id": "elara",
+    "name": "Elara",
+    "faction": "player",
+    "isLeader": false,
+    "isBoss": false,
+    "level": 1,
+    "disciplines": [],
+    "kit": {
+      "className": "Dark Lady",
+      "weapons": [
+        "staff"
+      ],
+      "skills": [
+        {
+          "skillId": "shadow_bolt_1",
+          "level": 1
+        },
+        {
+          "skillId": "life_drain_1",
+          "level": 4
+        },
+        {
+          "skillId": "sleep_1",
+          "level": 8
+        },
+        {
+          "skillId": "shadow_bolt_2",
+          "level": 12
+        },
+        {
+          "skillId": "life_drain_2",
+          "level": 17
+        },
+        {
+          "skillId": "shadow_bolt_3",
+          "level": 1,
+          "promoted": true
+        },
+        {
+          "skillId": "shadow_bolt_4",
+          "level": 28,
+          "promoted": true
+        },
+        {
+          "skillId": "cataclysm_1",
+          "level": 35,
+          "promoted": true
+        },
+        {
+          "skillId": "cataclysm_2",
+          "level": 40,
+          "promoted": true
+        }
+      ],
+      "passives": [
+        {
+          "name": "Dark Heritage",
+          "level": 1
+        }
+      ],
+      "growth": {
+        "hp": [
+          0.35,
+          0.5,
+          0.15,
+          0.0
+        ],
+        "mp": [
+          0.0,
+          0.25,
+          0.5,
+          0.25
+        ],
+        "att": [
+          0.6,
+          0.4,
+          0.0,
+          0.0
+        ],
+        "def": [
+          0.6,
+          0.4,
+          0.0,
+          0.0
+        ],
+        "agi": [
+          0.4,
+          0.5,
+          0.1,
+          0.0
+        ]
+      },
+      "favorite": "mp"
+    },
+    "movementClass": "foot",
+    "weaponRange": [
+      1,
+      1
+    ],
+    "stats": {
+      "hp": 12,
+      "mp": 9,
+      "att": 3,
+      "def": 4,
+      "agi": 6,
+      "mov": 5
+    },
+    "portraitAssetId": "portrait_elara",
+    "promotions": [
+      {
+        "look": "colors",
+        "palette": {
+          "primary": "#ce89d0",
+          "secondary": "#6e4624",
+          "cape": "#3c243c",
+          "accent": "#ffc93c"
+        },
+        "disciplineId": "promoted",
+        "name": "Dark Mistress"
+      }
+    ]
+  },
+  {
+    "spritePalette": {
+      "primary": "#543c54",
+      "secondary": "#6e4624",
+      "cape": "#cc843c",
+      "accent": "#845424"
+    },
+    "portraitMood": "mage",
+    "joins": "ask",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "wooden_staff"
+    },
+    "id": "teodor",
+    "name": "Teodor",
+    "faction": "player",
+    "isLeader": false,
+    "isBoss": false,
+    "level": 20,
+    "disciplines": [],
+    "kit": {
+      "className": "Archmage",
+      "weapons": [
+        "staff"
+      ],
+      "skills": [
+        {
+          "skillId": "blaze_1",
+          "level": 1,
+          "promoted": true
+        },
+        {
+          "skillId": "blaze_2",
+          "level": 1,
+          "promoted": true
+        },
+        {
+          "skillId": "blaze_3",
+          "level": 1,
+          "promoted": true
+        },
+        {
+          "skillId": "blizzard_1",
+          "level": 1,
+          "promoted": true
+        },
+        {
+          "skillId": "blizzard_2",
+          "level": 1,
+          "promoted": true
+        },
+        {
+          "skillId": "blizzard_3",
+          "level": 1,
+          "promoted": true
+        },
+        {
+          "skillId": "lightning_bolt_1",
+          "level": 1,
+          "promoted": true
+        },
+        {
+          "skillId": "lightning_bolt_2",
+          "level": 1,
+          "promoted": true
+        },
+        {
+          "skillId": "lightning_bolt_3",
+          "level": 28,
+          "promoted": true
+        },
+        {
+          "skillId": "storm_1",
+          "level": 34,
+          "promoted": true
+        }
+      ],
+      "passives": [],
+      "growth": {
+        "hp": [
+          0.35,
+          0.5,
+          0.15,
+          0.0
+        ],
+        "mp": [
+          0.0,
+          0.25,
+          0.5,
+          0.25
+        ],
+        "att": [
+          0.8,
+          0.2,
+          0.0,
+          0.0
+        ],
+        "def": [
+          0.6,
+          0.4,
+          0.0,
+          0.0
+        ],
+        "agi": [
+          0.8,
+          0.2,
+          0.0,
+          0.0
+        ]
+      },
+      "favorite": "mp",
+      "startsPromoted": true
+    },
+    "movementClass": "foot",
+    "weaponRange": [
+      1,
+      1
+    ],
+    "stats": {
+      "hp": 26,
+      "mp": 50,
+      "att": 6,
+      "def": 11,
+      "agi": 7,
+      "mov": 4
+    },
+    "portraitAssetId": "portrait_teodor"
+  },
+  {
+    "spritePalette": {
+      "primary": "#b46c3c",
+      "secondary": "#6e4624",
+      "cape": "#6c3c24",
+      "accent": "#fcb454"
+    },
+    "portraitMood": "healer",
+    "joins": "start",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "wooden_staff"
+    },
+    "id": "kel",
+    "name": "Kel",
+    "faction": "player",
+    "isLeader": false,
+    "isBoss": false,
+    "level": 1,
+    "disciplines": [],
+    "kit": {
+      "className": "Acolyte",
+      "weapons": [
+        "staff"
+      ],
+      "skills": [
+        {
+          "skillId": "heal_1",
+          "level": 1
+        },
+        {
+          "skillId": "shield_1",
+          "level": 5
+        },
+        {
+          "skillId": "heal_2",
+          "level": 10
+        },
+        {
+          "skillId": "shield_2",
+          "level": 17
+        },
+        {
+          "skillId": "divine_favor_1",
+          "level": 1,
+          "promoted": true
+        },
+        {
+          "skillId": "heal_3",
+          "level": 20,
+          "promoted": true
+        },
+        {
+          "skillId": "resurrect",
+          "level": 26,
+          "promoted": true
+        },
+        {
+          "skillId": "divine_favor_2",
+          "level": 30,
+          "promoted": true
+        },
+        {
+          "skillId": "heal_4",
+          "level": 38,
+          "promoted": true
+        }
+      ],
+      "passives": [],
+      "growth": {
+        "hp": [
+          0.35,
+          0.5,
+          0.15,
+          0.0
+        ],
+        "mp": [
+          0.0,
+          0.25,
+          0.5,
+          0.25
+        ],
+        "att": [
+          0.8,
+          0.2,
+          0.0,
+          0.0
+        ],
+        "def": [
+          0.6,
+          0.4,
+          0.0,
+          0.0
+        ],
+        "agi": [
+          0.4,
+          0.5,
+          0.1,
+          0.0
+        ]
+      },
+      "favorite": "mp"
+    },
+    "movementClass": "foot",
+    "weaponRange": [
+      1,
+      1
+    ],
+    "stats": {
+      "hp": 12,
+      "mp": 10,
+      "att": 3,
+      "def": 4,
+      "agi": 5,
+      "mov": 5
+    },
+    "portraitAssetId": "portrait_kel",
+    "promotions": [
+      {
+        "look": "colors",
+        "palette": {
+          "primary": "#eed93f",
+          "secondary": "#6e4624",
+          "cape": "#6c3c24",
+          "accent": "#ffc93c"
+        },
+        "disciplineId": "promoted",
+        "name": "Priest"
+      }
+    ]
+  },
+  {
+    "spritePalette": {
+      "primary": "#fc9c84",
+      "secondary": "#6e4624",
+      "cape": "#cc6c6c",
+      "accent": "#fce4cc"
+    },
+    "portraitMood": "healer",
+    "joins": "ask",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "wooden_staff"
+    },
+    "id": "truffles",
+    "name": "Truffles",
+    "faction": "player",
+    "isLeader": false,
+    "isBoss": false,
+    "level": 1,
+    "disciplines": [],
+    "kit": {
+      "className": "Chef",
+      "weapons": [
+        "staff"
+      ],
+      "skills": [
+        {
+          "skillId": "heal_1",
+          "level": 1
+        },
+        {
+          "skillId": "boost_1",
+          "level": 5
+        },
+        {
+          "skillId": "heal_2",
+          "level": 10
+        },
+        {
+          "skillId": "haste",
+          "level": 1,
+          "promoted": true
+        },
+        {
+          "skillId": "boost_2",
+          "level": 20,
+          "promoted": true
+        },
+        {
+          "skillId": "heal_3",
+          "level": 26,
+          "promoted": true
+        },
+        {
+          "skillId": "feast",
+          "level": 36,
+          "promoted": true
+        }
+      ],
+      "passives": [
+        {
+          "name": "Home Cooking",
+          "level": 1
+        }
+      ],
+      "growth": {
+        "hp": [
+          0.15,
+          0.5,
+          0.35,
+          0.0
+        ],
+        "mp": [
+          0.15,
+          0.5,
+          0.35,
+          0.0
+        ],
+        "att": [
+          0.6,
+          0.4,
+          0.0,
+          0.0
+        ],
+        "def": [
+          0.6,
+          0.4,
+          0.0,
+          0.0
+        ],
+        "agi": [
+          0.6,
+          0.4,
+          0.0,
+          0.0
+        ]
+      },
+      "favorite": "hp"
+    },
+    "movementClass": "foot",
+    "weaponRange": [
+      1,
+      1
+    ],
+    "stats": {
+      "hp": 12,
+      "mp": 8,
+      "att": 4,
+      "def": 4,
+      "agi": 4,
+      "mov": 5
+    },
+    "portraitAssetId": "portrait_truffles",
+    "promotions": [
+      {
+        "look": "colors",
+        "palette": {
+          "primary": "#ffd479",
+          "secondary": "#6e4624",
+          "cape": "#cc6c6c",
+          "accent": "#ffc93c"
+        },
+        "disciplineId": "promoted",
+        "name": "Master Chef"
+      }
+    ]
+  },
+  {
+    "spritePalette": {
+      "primary": "#b42424",
+      "secondary": "#6e4624",
+      "cape": "#243c6c",
+      "accent": "#2484b4"
+    },
+    "portraitMood": "healer",
+    "joins": "ask",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "wooden_staff"
+    },
+    "id": "nahuato",
+    "name": "Nahuato",
+    "faction": "player",
+    "isLeader": false,
+    "isBoss": false,
+    "level": 1,
+    "disciplines": [],
+    "kit": {
+      "className": "Healer",
+      "weapons": [
+        "staff"
+      ],
+      "skills": [
+        {
+          "skillId": "heal_1",
+          "level": 1
+        },
+        {
+          "skillId": "dispel",
+          "level": 5
+        },
+        {
+          "skillId": "heal_2",
+          "level": 11
+        },
+        {
+          "skillId": "weakness_1",
+          "level": 1,
+          "promoted": true
+        },
+        {
+          "skillId": "fear_1",
+          "level": 20,
+          "promoted": true
+        },
+        {
+          "skillId": "weakness_2",
+          "level": 24,
+          "promoted": true
+        },
+        {
+          "skillId": "fear_2",
+          "level": 29,
+          "promoted": true
+        }
+      ],
+      "passives": [],
+      "growth": {
+        "hp": [
+          0.05,
+          0.4,
+          0.45,
+          0.1
+        ],
+        "mp": [
+          0.05,
+          0.4,
+          0.45,
+          0.1
+        ],
+        "att": [
+          0.6,
+          0.4,
+          0.0,
+          0.0
+        ],
+        "def": [
+          0.4,
+          0.5,
+          0.1,
+          0.0
+        ],
+        "agi": [
+          0.25,
+          0.6,
+          0.15,
+          0.0
+        ]
+      },
+      "favorite": "hp"
+    },
     "movementClass": "foot",
     "weaponRange": [
       1,
@@ -262,242 +1460,981 @@
     ],
     "stats": {
       "hp": 14,
-      "mp": 12,
-      "att": 6,
-      "def": 6,
-      "agi": 8,
-      "mov": 5
+      "mp": 8,
+      "att": 4,
+      "def": 5,
+      "agi": 7,
+      "mov": 7
     },
-    "spritePalette": {
-      "primary": "#5a1420",
-      "secondary": "#9e6a3b",
-      "cape": "#5a3ec8",
-      "accent": "#f0c44d"
-    },
-    "portraitMood": "healer",
-    "assetId": "set__lyra__map_my6mkinz0",
-    "portraitAssetId": "set__lyra__face_my6lgs4c0",
-    "joins": "start",
-    "minBond": 0,
-    "startBond": 2,
-    "quote": "I am always close by when an ally is in danger.",
-    "battleArt": {
-      "assetId": "set__lyra__battle_my6mld6v0",
-      "marks": [
-        {
-          "x": 0.202,
-          "y": 0.466,
-          "angle": -35,
-          "shield": {
-            "x": 0.596,
-            "y": 0.547
-          }
+    "portraitAssetId": "portrait_nahuato",
+    "promotions": [
+      {
+        "look": "colors",
+        "palette": {
+          "primary": "#ee811d",
+          "secondary": "#6e4624",
+          "cape": "#243c6c",
+          "accent": "#ffc93c"
         },
-        {
-          "x": 0.175,
-          "y": 0.598,
-          "angle": -35,
-          "shield": {
-            "x": 0.599,
-            "y": 0.567
-          }
-        },
-        {
-          "x": 0.683,
-          "y": 0.283,
-          "angle": 45,
-          "shield": {
-            "x": 0.33,
-            "y": 0.547
-          }
-        },
-        {
-          "x": 0.296,
-          "y": 0.115,
-          "angle": 15,
-          "shield": {
-            "x": 0.697,
-            "y": 0.455
-          }
-        },
-        {
-          "x": 0.051,
-          "y": 0.45,
-          "angle": -90,
-          "shield": {
-            "x": 0.564,
-            "y": 0.504
-          }
-        },
-        {
-          "x": 0.156,
-          "y": 0.796,
-          "angle": -130,
-          "shield": {
-            "x": 0.519,
-            "y": 0.545
-          }
-        },
-        {
-          "x": 0.64,
-          "y": 0.67,
-          "angle": 145,
-          "shield": {
-            "x": 0.613,
-            "y": 0.567
-          }
-        },
-        {
-          "x": 0.68,
-          "y": 0.681,
-          "angle": 145,
-          "shield": {
-            "x": 0.652,
-            "y": 0.585
-          }
-        },
-        {
-          "x": 0.538,
-          "y": 0.547,
-          "angle": 145,
-          "behind": true,
-          "shield": {
-            "x": 0.611,
-            "y": 0.512
-          }
-        },
-        {
-          "x": 0.482,
-          "y": 0.552,
-          "angle": 145,
-          "behind": true,
-          "shield": {
-            "x": 0.57,
-            "y": 0.536
-          }
-        },
-        {
-          "x": 0.599,
-          "y": 0.517,
-          "angle": 145,
-          "behind": true,
-          "shield": {
-            "x": 0.599,
-            "y": 0.511
-          }
-        },
-        {
-          "x": 0.652,
-          "y": 0.556,
-          "angle": 145,
-          "behind": true,
-          "shield": {
-            "x": 0.639,
-            "y": 0.5
-          }
-        },
-        {
-          "x": 0.231,
-          "y": 0.473,
-          "angle": -150,
-          "shield": {
-            "x": 0.628,
-            "y": 0.635
-          }
-        },
-        {
-          "x": 0.268,
-          "y": 0.906,
-          "angle": -90,
-          "shield": {
-            "x": 0.329,
-            "y": 0.77
-          }
-        }
-      ],
-      "attacks": {
-        "bare": {
-          "assetId": "set__lyra__bare_my6mj8pg0",
-          "marks": [
-            {
-              "x": 0.625,
-              "y": 0.383,
-              "angle": 0,
-              "shield": {
-                "x": 0.305,
-                "y": 0.563
-              }
-            },
-            {
-              "x": 0.629,
-              "y": 0.319,
-              "angle": 0,
-              "shield": {
-                "x": 0.328,
-                "y": 0.481
-              }
-            },
-            {
-              "x": 0.09,
-              "y": 0.416,
-              "angle": 0,
-              "shield": {
-                "x": 0.557,
-                "y": 0.483
-              }
-            },
-            {
-              "x": 0.212,
-              "y": 0.486,
-              "angle": 0,
-              "shield": {
-                "x": 0.557,
-                "y": 0.492
-              }
-            }
-          ]
-        }
+        "disciplineId": "promoted",
+        "name": "Shaman"
       }
-    },
-    "frontAssetId": "set__lyra__front_my6med2l3",
-    "backAssetId": "set__lyra__back_my6mil813"
+    ]
   },
   {
-    "id": "toren",
-    "name": "Toren",
+    "spritePalette": {
+      "primary": "#6c2424",
+      "secondary": "#6e4624",
+      "cape": "#cc843c",
+      "accent": "#fcb454"
+    },
+    "portraitMood": "healer",
+    "joins": "ask",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "wooden_staff"
+    },
+    "id": "lucien",
+    "name": "Lucien",
     "faction": "player",
     "isLeader": false,
     "isBoss": false,
     "level": 1,
-    "disciplines": [
-      "mage"
-    ],
+    "disciplines": [],
+    "kit": {
+      "className": "Acolyte",
+      "weapons": [
+        "staff"
+      ],
+      "skills": [
+        {
+          "skillId": "meditation",
+          "level": 1
+        },
+        {
+          "skillId": "heal_1",
+          "level": 4
+        },
+        {
+          "skillId": "heal_2",
+          "level": 12
+        },
+        {
+          "skillId": "elemental_shield",
+          "level": 1,
+          "promoted": true
+        }
+      ],
+      "passives": [
+        {
+          "name": "Evasion",
+          "level": 1
+        },
+        {
+          "name": "Flurry",
+          "level": 8
+        },
+        {
+          "name": "Deflect Arrows",
+          "level": 16
+        }
+      ],
+      "growth": {
+        "hp": [
+          0.15,
+          0.5,
+          0.35,
+          0.0
+        ],
+        "mp": [
+          0.15,
+          0.5,
+          0.35,
+          0.0
+        ],
+        "att": [
+          0.25,
+          0.6,
+          0.15,
+          0.0
+        ],
+        "def": [
+          0.4,
+          0.5,
+          0.1,
+          0.0
+        ],
+        "agi": [
+          0.4,
+          0.5,
+          0.1,
+          0.0
+        ]
+      },
+      "favorite": "att"
+    },
     "movementClass": "foot",
     "weaponRange": [
       1,
-      2
+      1
     ],
     "stats": {
-      "hp": 13,
-      "mp": 14,
-      "att": 5,
+      "hp": 12,
+      "mp": 7,
+      "att": 6,
       "def": 5,
-      "agi": 10,
+      "agi": 6,
+      "mov": 6
+    },
+    "portraitAssetId": "portrait_lucien",
+    "promotions": [
+      {
+        "look": "colors",
+        "palette": {
+          "primary": "#945b27",
+          "secondary": "#6e4624",
+          "cape": "#cc843c",
+          "accent": "#ffc93c"
+        },
+        "disciplineId": "promoted",
+        "name": "Chakra Master"
+      }
+    ]
+  },
+  {
+    "spritePalette": {
+      "primary": "#242454",
+      "secondary": "#6e4624",
+      "cape": "#6c3c3c",
+      "accent": "#9c8484"
+    },
+    "portraitMood": "hero",
+    "joins": "ask",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "short_bow"
+    },
+    "id": "aldric",
+    "name": "Aldric",
+    "faction": "player",
+    "isLeader": false,
+    "isBoss": false,
+    "level": 1,
+    "disciplines": [],
+    "kit": {
+      "className": "Archer",
+      "weapons": [
+        "bow",
+        "sword"
+      ],
+      "skills": [
+        {
+          "skillId": "long_shot",
+          "level": 1
+        },
+        {
+          "skillId": "volley",
+          "level": 1,
+          "promoted": true
+        },
+        {
+          "skillId": "cleave",
+          "level": 22,
+          "promoted": true
+        }
+      ],
+      "passives": [
+        {
+          "name": "Unshakable",
+          "level": 7
+        }
+      ],
+      "growth": {
+        "hp": [
+          0.15,
+          0.5,
+          0.35,
+          0.0
+        ],
+        "mp": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "att": [
+          0.25,
+          0.6,
+          0.15,
+          0.0
+        ],
+        "def": [
+          0.4,
+          0.5,
+          0.1,
+          0.0
+        ],
+        "agi": [
+          0.4,
+          0.5,
+          0.1,
+          0.0
+        ]
+      },
+      "favorite": "att"
+    },
+    "movementClass": "foot",
+    "weaponRange": [
+      1,
+      1
+    ],
+    "stats": {
+      "hp": 16,
+      "mp": 0,
+      "att": 6,
+      "def": 5,
+      "agi": 5,
       "mov": 5
     },
+    "portraitAssetId": "portrait_aldric",
+    "promotions": [
+      {
+        "look": "colors",
+        "palette": {
+          "primary": "#4f2c76",
+          "secondary": "#6e4624",
+          "cape": "#6c3c3c",
+          "accent": "#ffc93c"
+        },
+        "disciplineId": "promoted",
+        "name": "Royal Archer"
+      }
+    ]
+  },
+  {
+    "spritePalette": {
+      "primary": "#6c9ccc",
+      "secondary": "#6e4624",
+      "cape": "#542424",
+      "accent": "#243c54"
+    },
+    "portraitMood": "hero",
+    "joins": "ask",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "short_bow"
+    },
+    "id": "rook",
+    "name": "Rook",
+    "faction": "player",
+    "isLeader": false,
+    "isBoss": false,
+    "level": 1,
+    "disciplines": [],
+    "kit": {
+      "className": "Hawkeye",
+      "weapons": [
+        "bow"
+      ],
+      "skills": [
+        {
+          "skillId": "pin_shot",
+          "level": 1
+        },
+        {
+          "skillId": "vanish",
+          "level": 1,
+          "promoted": true
+        }
+      ],
+      "passives": [
+        {
+          "name": "Flight",
+          "level": 1
+        },
+        {
+          "name": "Deadly Precision",
+          "level": 8
+        }
+      ],
+      "growth": {
+        "hp": [
+          0.35,
+          0.5,
+          0.15,
+          0.0
+        ],
+        "mp": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "att": [
+          0.15,
+          0.6,
+          0.25,
+          0.0
+        ],
+        "def": [
+          0.6,
+          0.4,
+          0.0,
+          0.0
+        ],
+        "agi": [
+          0.15,
+          0.6,
+          0.25,
+          0.0
+        ]
+      },
+      "favorite": "att"
+    },
+    "movementClass": "flyer",
+    "weaponRange": [
+      1,
+      1
+    ],
+    "stats": {
+      "hp": 15,
+      "mp": 0,
+      "att": 7,
+      "def": 4,
+      "agi": 8,
+      "mov": 7
+    },
+    "portraitAssetId": "portrait_rook",
+    "promotions": [
+      {
+        "look": "colors",
+        "palette": {
+          "primary": "#7b7eff",
+          "secondary": "#6e4624",
+          "cape": "#542424",
+          "accent": "#ffc93c"
+        },
+        "disciplineId": "promoted",
+        "name": "Deadshot"
+      }
+    ]
+  },
+  {
+    "spritePalette": {
+      "primary": "#7a5c34",
+      "secondary": "#6e4624",
+      "cape": "#8c3b2e",
+      "accent": "#e0b040"
+    },
+    "portraitMood": "hero",
+    "joins": "ask",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "blunderbuss"
+    },
+    "id": "fizzle",
+    "name": "Fizzle",
+    "faction": "player",
+    "isLeader": false,
+    "isBoss": false,
+    "level": 1,
+    "disciplines": [],
+    "kit": {
+      "className": "Gnome Artificer",
+      "weapons": [
+        "gun"
+      ],
+      "skills": [
+        {
+          "skillId": "bomb_1",
+          "level": 1
+        },
+        {
+          "skillId": "grappling_hook",
+          "level": 6
+        },
+        {
+          "skillId": "smoke_screen",
+          "level": 12
+        },
+        {
+          "skillId": "bomb_2",
+          "level": 1,
+          "promoted": true
+        }
+      ],
+      "passives": [
+        {
+          "name": "Gadgeteer",
+          "level": 1
+        }
+      ],
+      "growth": {
+        "hp": [
+          0.35,
+          0.5,
+          0.15,
+          0.0
+        ],
+        "mp": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "att": [
+          0.25,
+          0.6,
+          0.15,
+          0.0
+        ],
+        "def": [
+          0.6,
+          0.4,
+          0.0,
+          0.0
+        ],
+        "agi": [
+          0.6,
+          0.4,
+          0.0,
+          0.0
+        ]
+      },
+      "favorite": "att"
+    },
+    "movementClass": "foot",
+    "weaponRange": [
+      1,
+      1
+    ],
+    "stats": {
+      "hp": 15,
+      "mp": 0,
+      "att": 6,
+      "def": 5,
+      "agi": 4,
+      "mov": 5
+    },
+    "promotions": [
+      {
+        "look": "colors",
+        "palette": {
+          "primary": "#a0a53d",
+          "secondary": "#6e4624",
+          "cape": "#8c3b2e",
+          "accent": "#ffc93c"
+        },
+        "disciplineId": "promoted",
+        "name": "Master Artificer"
+      }
+    ]
+  },
+  {
+    "spritePalette": {
+      "primary": "#3c3c54",
+      "secondary": "#6e4624",
+      "cape": "#e49c84",
+      "accent": "#546c84"
+    },
+    "portraitMood": "hero",
+    "joins": "ask",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "dagger"
+    },
+    "id": "imara",
+    "name": "Imara",
+    "faction": "player",
+    "isLeader": false,
+    "isBoss": false,
+    "level": 1,
+    "disciplines": [],
+    "kit": {
+      "className": "Thief",
+      "weapons": [
+        "dagger"
+      ],
+      "skills": [
+        {
+          "skillId": "steal",
+          "level": 1
+        },
+        {
+          "skillId": "backstab",
+          "level": 4
+        },
+        {
+          "skillId": "vanish",
+          "level": 14
+        },
+        {
+          "skillId": "shadow_step",
+          "level": 1,
+          "promoted": true
+        }
+      ],
+      "passives": [
+        {
+          "name": "Deadly Precision",
+          "level": 9
+        }
+      ],
+      "growth": {
+        "hp": [
+          0.35,
+          0.5,
+          0.15,
+          0.0
+        ],
+        "mp": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "att": [
+          0.4,
+          0.5,
+          0.1,
+          0.0
+        ],
+        "def": [
+          0.6,
+          0.4,
+          0.0,
+          0.0
+        ],
+        "agi": [
+          0.15,
+          0.6,
+          0.25,
+          0.0
+        ]
+      },
+      "favorite": "agi"
+    },
+    "movementClass": "foot",
+    "weaponRange": [
+      1,
+      1
+    ],
+    "stats": {
+      "hp": 15,
+      "mp": 0,
+      "att": 6,
+      "def": 5,
+      "agi": 9,
+      "mov": 6
+    },
+    "portraitAssetId": "portrait_imara",
+    "promotions": [
+      {
+        "look": "colors",
+        "palette": {
+          "primary": "#635176",
+          "secondary": "#6e4624",
+          "cape": "#e49c84",
+          "accent": "#ffc93c"
+        },
+        "disciplineId": "promoted",
+        "name": "Shadowblade"
+      }
+    ]
+  },
+  {
+    "spritePalette": {
+      "primary": "#3c3c54",
+      "secondary": "#6e4624",
+      "cape": "#b46c54",
+      "accent": "#e4ccb4"
+    },
+    "portraitMood": "hero",
+    "joins": "ask",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "dagger"
+    },
+    "id": "sylia",
+    "name": "Sylia",
+    "faction": "player",
+    "isLeader": false,
+    "isBoss": false,
+    "level": 1,
+    "disciplines": [],
+    "kit": {
+      "className": "Duelist",
+      "weapons": [
+        "dagger"
+      ],
+      "skills": [
+        {
+          "skillId": "lunge",
+          "level": 1
+        },
+        {
+          "skillId": "disarm",
+          "level": 20,
+          "promoted": true
+        }
+      ],
+      "passives": [
+        {
+          "name": "Riposte",
+          "level": 1
+        },
+        {
+          "name": "Deadly Precision",
+          "level": 5
+        },
+        {
+          "name": "Cheap Shot",
+          "level": 8
+        },
+        {
+          "name": "Paralyzing Crit",
+          "level": 1,
+          "promoted": true
+        }
+      ],
+      "growth": {
+        "hp": [
+          0.35,
+          0.5,
+          0.15,
+          0.0
+        ],
+        "mp": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "att": [
+          0.25,
+          0.6,
+          0.15,
+          0.0
+        ],
+        "def": [
+          0.6,
+          0.4,
+          0.0,
+          0.0
+        ],
+        "agi": [
+          0.15,
+          0.6,
+          0.25,
+          0.0
+        ]
+      },
+      "favorite": "att"
+    },
+    "movementClass": "foot",
+    "weaponRange": [
+      1,
+      1
+    ],
+    "stats": {
+      "hp": 16,
+      "mp": 0,
+      "att": 6,
+      "def": 5,
+      "agi": 8,
+      "mov": 6
+    },
+    "portraitAssetId": "portrait_sylia",
+    "promotions": [
+      {
+        "look": "colors",
+        "palette": {
+          "primary": "#635176",
+          "secondary": "#6e4624",
+          "cape": "#b46c54",
+          "accent": "#ffc93c"
+        },
+        "disciplineId": "promoted",
+        "name": "Blade Dancer"
+      }
+    ]
+  },
+  {
+    "spritePalette": {
+      "primary": "#542424",
+      "secondary": "#6e4624",
+      "cape": "#cc843c",
+      "accent": "#3c3c6c"
+    },
+    "portraitMood": "hero",
+    "joins": "ask",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "short_sword"
+    },
+    "id": "alzabree",
+    "name": "Alzabree",
+    "faction": "player",
+    "isLeader": false,
+    "isBoss": false,
+    "level": 1,
+    "disciplines": [],
+    "kit": {
+      "className": "Nomad",
+      "weapons": [
+        "sword"
+      ],
+      "skills": [
+        {
+          "skillId": "disarm",
+          "level": 1
+        },
+        {
+          "skillId": "lunge",
+          "level": 20,
+          "promoted": true
+        }
+      ],
+      "passives": [
+        {
+          "name": "Riposte",
+          "level": 1
+        },
+        {
+          "name": "Sand in the Eyes",
+          "level": 1
+        },
+        {
+          "name": "Cheap Shot",
+          "level": 8
+        },
+        {
+          "name": "Paralyzing Crit",
+          "level": 1,
+          "promoted": true
+        }
+      ],
+      "growth": {
+        "hp": [
+          0.15,
+          0.5,
+          0.35,
+          0.0
+        ],
+        "mp": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "att": [
+          0.4,
+          0.5,
+          0.1,
+          0.0
+        ],
+        "def": [
+          0.4,
+          0.5,
+          0.1,
+          0.0
+        ],
+        "agi": [
+          0.25,
+          0.6,
+          0.15,
+          0.0
+        ]
+      },
+      "favorite": "agi"
+    },
+    "movementClass": "foot",
+    "weaponRange": [
+      1,
+      1
+    ],
+    "stats": {
+      "hp": 15,
+      "mp": 0,
+      "att": 6,
+      "def": 5,
+      "agi": 7,
+      "mov": 6
+    },
+    "portraitAssetId": "portrait_alzabree",
+    "promotions": [
+      {
+        "look": "colors",
+        "palette": {
+          "primary": "#764f2c",
+          "secondary": "#6e4624",
+          "cape": "#cc843c",
+          "accent": "#ffc93c"
+        },
+        "disciplineId": "promoted",
+        "name": "Dervish"
+      }
+    ]
+  },
+  {
+    "spritePalette": {
+      "primary": "#9c2454",
+      "secondary": "#6e4624",
+      "cape": "#fc8424",
+      "accent": "#540c24"
+    },
+    "portraitMood": "hero",
+    "joins": "ask",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "short_sword"
+    },
+    "id": "jaxwin",
+    "name": "Jaxwin",
+    "faction": "player",
+    "isLeader": false,
+    "isBoss": false,
+    "level": 1,
+    "disciplines": [],
+    "kit": {
+      "className": "Minstrel",
+      "weapons": [
+        "sword"
+      ],
+      "skills": [
+        {
+          "skillId": "sleep_1",
+          "level": 1
+        },
+        {
+          "skillId": "heal_1",
+          "level": 4
+        },
+        {
+          "skillId": "confusion_1",
+          "level": 8
+        },
+        {
+          "skillId": "heal_2",
+          "level": 14
+        },
+        {
+          "skillId": "shock_1",
+          "level": 1,
+          "promoted": true
+        },
+        {
+          "skillId": "sleep_2",
+          "level": 20,
+          "promoted": true
+        },
+        {
+          "skillId": "confusion_2",
+          "level": 25,
+          "promoted": true
+        },
+        {
+          "skillId": "shock_2",
+          "level": 29,
+          "promoted": true
+        }
+      ],
+      "passives": [],
+      "growth": {
+        "hp": [
+          0.35,
+          0.5,
+          0.15,
+          0.0
+        ],
+        "mp": [
+          0.15,
+          0.5,
+          0.35,
+          0.0
+        ],
+        "att": [
+          0.6,
+          0.4,
+          0.0,
+          0.0
+        ],
+        "def": [
+          0.6,
+          0.4,
+          0.0,
+          0.0
+        ],
+        "agi": [
+          0.4,
+          0.5,
+          0.1,
+          0.0
+        ]
+      },
+      "favorite": "mp"
+    },
+    "movementClass": "foot",
+    "weaponRange": [
+      1,
+      1
+    ],
+    "stats": {
+      "hp": 12,
+      "mp": 8,
+      "att": 4,
+      "def": 5,
+      "agi": 5,
+      "mov": 5
+    },
+    "portraitAssetId": "portrait_jaxwin",
+    "promotions": [
+      {
+        "look": "colors",
+        "palette": {
+          "primary": "#d02e20",
+          "secondary": "#6e4624",
+          "cape": "#fc8424",
+          "accent": "#ffc93c"
+        },
+        "disciplineId": "promoted",
+        "name": "Bard"
+      }
+    ]
+  },
+  {
     "spritePalette": {
       "primary": "#5a1420",
       "secondary": "#6e4624",
       "cape": "#2d4578",
       "accent": "#f0c44d"
     },
-    "portraitMood": "mage",
-    "assetId": "set__toren__map_my6myrcy0",
-    "portraitAssetId": "set__toren__face_my6mvuqg0",
+    "portraitMood": "hero",
     "joins": "start",
     "minBond": 0,
-    "startBond": 2,
-    "quote": "One Frost Bolt freezes a river solid for three turns.",
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "short_sword"
+    },
+    "assetId": "set__toren__map_my6myrcy0",
+    "portraitAssetId": "set__toren__face_my6mvuqg0",
     "battleArt": {
       "assetId": "set__toren__battle_my6n34it0",
       "marks": [
@@ -679,306 +2616,1047 @@
       }
     },
     "frontAssetId": "set__toren__front_my6mx2hz3",
-    "backAssetId": "set__toren__back_my6mxqcn0"
-  },
-  {
-    "id": "ser_aldric",
-    "name": "Ser Aldric",
+    "backAssetId": "set__toren__back_my6mxqcn0",
+    "id": "thane",
+    "name": "Thane",
     "faction": "player",
     "isLeader": false,
     "isBoss": false,
     "level": 1,
-    "disciplines": [
-      "centaur",
-      "warrior"
-    ],
-    "movementClass": "mounted",
+    "disciplines": [],
+    "kit": {
+      "className": "Warrior",
+      "weapons": [
+        "sword"
+      ],
+      "skills": [
+        {
+          "skillId": "taunt",
+          "level": 1
+        },
+        {
+          "skillId": "shield_1",
+          "level": 1,
+          "promoted": true
+        },
+        {
+          "skillId": "shield_2",
+          "level": 22,
+          "promoted": true
+        }
+      ],
+      "passives": [
+        {
+          "name": "Immovable",
+          "level": 8
+        },
+        {
+          "name": "Last Stand",
+          "level": 36,
+          "promoted": true
+        }
+      ],
+      "growth": {
+        "hp": [
+          0.0,
+          0.25,
+          0.5,
+          0.25
+        ],
+        "mp": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "att": [
+          0.25,
+          0.6,
+          0.15,
+          0.0
+        ],
+        "def": [
+          0.25,
+          0.6,
+          0.15,
+          0.0
+        ],
+        "agi": [
+          0.8,
+          0.2,
+          0.0,
+          0.0
+        ]
+      },
+      "favorite": "hp"
+    },
+    "movementClass": "foot",
     "weaponRange": [
       1,
       1
     ],
     "stats": {
       "hp": 18,
-      "mp": 4,
-      "att": 10,
-      "def": 8,
-      "agi": 8,
-      "mov": 6
+      "mp": 0,
+      "att": 7,
+      "def": 6,
+      "agi": 3,
+      "mov": 4
     },
+    "promotions": [
+      {
+        "look": "colors",
+        "palette": {
+          "primary": "#7d3312",
+          "secondary": "#6e4624",
+          "cape": "#2d4578",
+          "accent": "#ffc93c"
+        },
+        "disciplineId": "promoted",
+        "name": "Battlemaster"
+      }
+    ]
+  },
+  {
     "spritePalette": {
-      "primary": "#365080",
-      "secondary": "#7d5130",
-      "cape": "#d9a432",
-      "accent": "#f5e29e"
+      "primary": "#6c3c24",
+      "secondary": "#6e4624",
+      "cape": "#e48424",
+      "accent": "#fccc9c"
     },
     "portraitMood": "hero",
     "joins": "ask",
-    "minBond": 2,
-    "startBond": 1,
-    "rivalId": "marcus",
-    "quote": "Strong steel, sworn honor—just don't expect me beside Marcus."
-  },
-  {
-    "id": "marcus",
-    "name": "Marcus",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "id": "rikki_tikki",
+    "name": "Rikki Tikki",
     "faction": "player",
     "isLeader": false,
     "isBoss": false,
     "level": 1,
-    "disciplines": [
-      "warrior",
-      "mage"
-    ],
+    "disciplines": [],
+    "kit": {
+      "className": "Acolyte",
+      "weapons": [
+        "none"
+      ],
+      "skills": [
+        {
+          "skillId": "taunt",
+          "level": 1
+        },
+        {
+          "skillId": "meditation",
+          "level": 7
+        },
+        {
+          "skillId": "shock_1",
+          "level": 1,
+          "promoted": true
+        },
+        {
+          "skillId": "shock_2",
+          "level": 24,
+          "promoted": true
+        }
+      ],
+      "passives": [
+        {
+          "name": "Lucky Streak",
+          "level": 1
+        }
+      ],
+      "growth": {
+        "hp": [
+          0.15,
+          0.5,
+          0.35,
+          0.0
+        ],
+        "mp": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "att": [
+          0.4,
+          0.5,
+          0.1,
+          0.0
+        ],
+        "def": [
+          0.6,
+          0.4,
+          0.0,
+          0.0
+        ],
+        "agi": [
+          0.15,
+          0.6,
+          0.25,
+          0.0
+        ]
+      },
+      "favorite": "agi",
+      "fists": [
+        6,
+        11,
+        17
+      ]
+    },
     "movementClass": "foot",
     "weaponRange": [
       1,
-      2
+      1
+    ],
+    "stats": {
+      "hp": 16,
+      "mp": 0,
+      "att": 5,
+      "def": 5,
+      "agi": 9,
+      "mov": 7
+    },
+    "portraitAssetId": "portrait_rikki_tikki",
+    "promotions": [
+      {
+        "look": "colors",
+        "palette": {
+          "primary": "#948027",
+          "secondary": "#6e4624",
+          "cape": "#e48424",
+          "accent": "#ffc93c"
+        },
+        "disciplineId": "promoted",
+        "name": "Chakra Master"
+      }
+    ]
+  },
+  {
+    "spritePalette": {
+      "primary": "#3c3c54",
+      "secondary": "#6e4624",
+      "cape": "#6c5484",
+      "accent": "#9c6cb4"
+    },
+    "portraitMood": "hero",
+    "joins": "ask",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "short_sword"
+    },
+    "id": "bastion",
+    "name": "Bastion",
+    "faction": "player",
+    "isLeader": false,
+    "isBoss": false,
+    "level": 10,
+    "disciplines": [],
+    "kit": {
+      "className": "Living Suit of Armor",
+      "weapons": [
+        "sword"
+      ],
+      "skills": [
+        {
+          "skillId": "cleave",
+          "level": 1
+        },
+        {
+          "skillId": "shield_1",
+          "level": 1,
+          "promoted": true
+        },
+        {
+          "skillId": "shield_2",
+          "level": 22,
+          "promoted": true
+        }
+      ],
+      "passives": [
+        {
+          "name": "Living Armor",
+          "level": 1
+        }
+      ],
+      "growth": {
+        "hp": [
+          0.0,
+          0.25,
+          0.5,
+          0.25
+        ],
+        "mp": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "att": [
+          0.4,
+          0.5,
+          0.1,
+          0.0
+        ],
+        "def": [
+          0.15,
+          0.6,
+          0.25,
+          0.0
+        ],
+        "agi": [
+          0.6,
+          0.4,
+          0.0,
+          0.0
+        ]
+      },
+      "favorite": "def",
+      "startsPromoted": true
+    },
+    "movementClass": "foot",
+    "weaponRange": [
+      1,
+      1
+    ],
+    "stats": {
+      "hp": 37,
+      "mp": 0,
+      "att": 12,
+      "def": 18,
+      "agi": 8,
+      "mov": 5
+    },
+    "portraitAssetId": "portrait_bastion"
+  },
+  {
+    "spritePalette": {
+      "primary": "#9c543c",
+      "secondary": "#6e4624",
+      "cape": "#fc6c24",
+      "accent": "#542424"
+    },
+    "portraitMood": "hero",
+    "joins": "ask",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "short_spear"
+    },
+    "id": "almund",
+    "name": "Almund",
+    "faction": "player",
+    "isLeader": false,
+    "isBoss": false,
+    "level": 1,
+    "disciplines": [],
+    "kit": {
+      "className": "Herald",
+      "weapons": [
+        "spear"
+      ],
+      "skills": [
+        {
+          "skillId": "charge",
+          "level": 1
+        },
+        {
+          "skillId": "trample",
+          "level": 8
+        },
+        {
+          "skillId": "shield_1",
+          "level": 1,
+          "promoted": true
+        },
+        {
+          "skillId": "shield_2",
+          "level": 22,
+          "promoted": true
+        },
+        {
+          "skillId": "into_the_shell",
+          "level": 36,
+          "promoted": true
+        }
+      ],
+      "passives": [],
+      "growth": {
+        "hp": [
+          0.05,
+          0.4,
+          0.45,
+          0.1
+        ],
+        "mp": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "att": [
+          0.4,
+          0.5,
+          0.1,
+          0.0
+        ],
+        "def": [
+          0.15,
+          0.6,
+          0.25,
+          0.0
+        ],
+        "agi": [
+          0.8,
+          0.2,
+          0.0,
+          0.0
+        ]
+      },
+      "favorite": "def"
+    },
+    "movementClass": "foot",
+    "weaponRange": [
+      1,
+      1
+    ],
+    "stats": {
+      "hp": 18,
+      "mp": 0,
+      "att": 5,
+      "def": 8,
+      "agi": 2,
+      "mov": 4
+    },
+    "portraitAssetId": "portrait_almund",
+    "promotions": [
+      {
+        "look": "colors",
+        "palette": {
+          "primary": "#d0aa43",
+          "secondary": "#6e4624",
+          "cape": "#fc6c24",
+          "accent": "#ffc93c"
+        },
+        "disciplineId": "promoted",
+        "name": "Tortoise Knight"
+      }
+    ]
+  },
+  {
+    "spritePalette": {
+      "primary": "#543c3c",
+      "secondary": "#6e4624",
+      "cape": "#b46c24",
+      "accent": "#e49c3c"
+    },
+    "portraitMood": "hero",
+    "joins": "ask",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "iron_axe"
+    },
+    "id": "grum",
+    "name": "Grum",
+    "faction": "player",
+    "isLeader": false,
+    "isBoss": false,
+    "level": 1,
+    "disciplines": [],
+    "kit": {
+      "className": "Warrior",
+      "weapons": [
+        "axe"
+      ],
+      "skills": [
+        {
+          "skillId": "cleave",
+          "level": 1
+        },
+        {
+          "skillId": "trample",
+          "level": 1,
+          "promoted": true
+        }
+      ],
+      "passives": [],
+      "growth": {
+        "hp": [
+          0.05,
+          0.4,
+          0.45,
+          0.1
+        ],
+        "mp": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "att": [
+          0.15,
+          0.6,
+          0.25,
+          0.0
+        ],
+        "def": [
+          0.4,
+          0.5,
+          0.1,
+          0.0
+        ],
+        "agi": [
+          0.8,
+          0.2,
+          0.0,
+          0.0
+        ]
+      },
+      "favorite": "att"
+    },
+    "movementClass": "foot",
+    "weaponRange": [
+      1,
+      1
+    ],
+    "stats": {
+      "hp": 18,
+      "mp": 0,
+      "att": 8,
+      "def": 5,
+      "agi": 3,
+      "mov": 4
+    },
+    "portraitAssetId": "portrait_grum",
+    "promotions": [
+      {
+        "look": "colors",
+        "palette": {
+          "primary": "#766351",
+          "secondary": "#6e4624",
+          "cape": "#b46c24",
+          "accent": "#ffc93c"
+        },
+        "disciplineId": "promoted",
+        "name": "Battlemaster"
+      }
+    ]
+  },
+  {
+    "spritePalette": {
+      "primary": "#9c543c",
+      "secondary": "#6e4624",
+      "cape": "#542424",
+      "accent": "#e48454"
+    },
+    "portraitMood": "hero",
+    "joins": "ask",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "iron_axe"
+    },
+    "id": "rodigar",
+    "name": "Rodigar",
+    "faction": "player",
+    "isLeader": false,
+    "isBoss": false,
+    "level": 1,
+    "disciplines": [],
+    "kit": {
+      "className": "Berserker",
+      "weapons": [
+        "axe"
+      ],
+      "skills": [
+        {
+          "skillId": "cleave",
+          "level": 1
+        },
+        {
+          "skillId": "blood_price",
+          "level": 1,
+          "promoted": true
+        }
+      ],
+      "passives": [
+        {
+          "name": "Rage",
+          "level": 6
+        }
+      ],
+      "growth": {
+        "hp": [
+          0.0,
+          0.25,
+          0.5,
+          0.25
+        ],
+        "mp": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "att": [
+          0.15,
+          0.6,
+          0.25,
+          0.0
+        ],
+        "def": [
+          0.8,
+          0.2,
+          0.0,
+          0.0
+        ],
+        "agi": [
+          0.4,
+          0.5,
+          0.1,
+          0.0
+        ]
+      },
+      "favorite": "hp"
+    },
+    "movementClass": "foot",
+    "weaponRange": [
+      1,
+      1
+    ],
+    "stats": {
+      "hp": 19,
+      "mp": 0,
+      "att": 8,
+      "def": 3,
+      "agi": 5,
+      "mov": 5
+    },
+    "portraitAssetId": "portrait_rodigar",
+    "promotions": [
+      {
+        "look": "colors",
+        "palette": {
+          "primary": "#d0aa43",
+          "secondary": "#6e4624",
+          "cape": "#542424",
+          "accent": "#ffc93c"
+        },
+        "disciplineId": "promoted",
+        "name": "Battlemaster"
+      }
+    ]
+  },
+  {
+    "spritePalette": {
+      "primary": "#543c3c",
+      "secondary": "#6e4624",
+      "cape": "#9c6c3c",
+      "accent": "#ccb49c"
+    },
+    "portraitMood": "hero",
+    "joins": "ask",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "iron_axe"
+    },
+    "id": "jabari",
+    "name": "Jabari",
+    "faction": "player",
+    "isLeader": false,
+    "isBoss": false,
+    "level": 1,
+    "disciplines": [],
+    "kit": {
+      "className": "Mercenary",
+      "weapons": [
+        "axe"
+      ],
+      "skills": [
+        {
+          "skillId": "cleave",
+          "level": 1
+        },
+        {
+          "skillId": "execute",
+          "level": 1,
+          "promoted": true
+        }
+      ],
+      "passives": [
+        {
+          "name": "Long Throw",
+          "level": 7
+        }
+      ],
+      "growth": {
+        "hp": [
+          0.05,
+          0.4,
+          0.45,
+          0.1
+        ],
+        "mp": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "att": [
+          0.25,
+          0.6,
+          0.15,
+          0.0
+        ],
+        "def": [
+          0.4,
+          0.5,
+          0.1,
+          0.0
+        ],
+        "agi": [
+          0.4,
+          0.5,
+          0.1,
+          0.0
+        ]
+      },
+      "favorite": "att"
+    },
+    "movementClass": "foot",
+    "weaponRange": [
+      1,
+      1
+    ],
+    "stats": {
+      "hp": 17,
+      "mp": 0,
+      "att": 7,
+      "def": 5,
+      "agi": 5,
+      "mov": 5
+    },
+    "portraitAssetId": "portrait_jabari",
+    "promotions": [
+      {
+        "look": "colors",
+        "palette": {
+          "primary": "#766351",
+          "secondary": "#6e4624",
+          "cape": "#9c6c3c",
+          "accent": "#ffc93c"
+        },
+        "disciplineId": "promoted",
+        "name": "Headhunter"
+      }
+    ]
+  },
+  {
+    "spritePalette": {
+      "primary": "#b45454",
+      "secondary": "#6e4624",
+      "cape": "#54546c",
+      "accent": "#e4ccb4"
+    },
+    "portraitMood": "hero",
+    "joins": "ask",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "hitLook": "bite",
+    "id": "kados",
+    "name": "Kados",
+    "faction": "player",
+    "isLeader": false,
+    "isBoss": false,
+    "level": 10,
+    "disciplines": [],
+    "kit": {
+      "className": "Shark Berserker",
+      "weapons": [
+        "none"
+      ],
+      "skills": [
+        {
+          "skillId": "thrash",
+          "level": 1
+        },
+        {
+          "skillId": "devour",
+          "level": 1,
+          "promoted": true
+        }
+      ],
+      "passives": [
+        {
+          "name": "Blood Frenzy",
+          "level": 7
+        },
+        {
+          "name": "Feeding Frenzy",
+          "level": 36,
+          "promoted": true
+        }
+      ],
+      "growth": {
+        "hp": [
+          0.0,
+          0.25,
+          0.5,
+          0.25
+        ],
+        "mp": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "att": [
+          0.15,
+          0.6,
+          0.25,
+          0.0
+        ],
+        "def": [
+          0.6,
+          0.4,
+          0.0,
+          0.0
+        ],
+        "agi": [
+          0.4,
+          0.5,
+          0.1,
+          0.0
+        ]
+      },
+      "favorite": "att",
+      "fists": [
+        10,
+        18,
+        28
+      ],
+      "startsPromoted": true
+    },
+    "movementClass": "foot",
+    "weaponRange": [
+      1,
+      1
+    ],
+    "stats": {
+      "hp": 37,
+      "mp": 0,
+      "att": 18,
+      "def": 7,
+      "agi": 12,
+      "mov": 6
+    },
+    "portraitAssetId": "portrait_kados"
+  },
+  {
+    "spritePalette": {
+      "primary": "#fc5424",
+      "secondary": "#6e4624",
+      "cape": "#cc2454",
+      "accent": "#fccc9c"
+    },
+    "portraitMood": "hero",
+    "joins": "ask",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "creature": true,
+    "hitLook": "sting",
+    "travel": "charge",
+    "id": "puff",
+    "name": "Puff",
+    "faction": "player",
+    "isLeader": false,
+    "isBoss": false,
+    "level": 1,
+    "disciplines": [],
+    "kit": {
+      "className": "Puffer",
+      "weapons": [
+        "none"
+      ],
+      "skills": [
+        {
+          "skillId": "angry_charge",
+          "level": 1
+        },
+        {
+          "skillId": "spine_burst",
+          "level": 1,
+          "promoted": true
+        }
+      ],
+      "passives": [
+        {
+          "name": "Poison Spines",
+          "level": 1
+        },
+        {
+          "name": "Flight",
+          "level": 1
+        }
+      ],
+      "growth": {
+        "hp": [
+          0.15,
+          0.5,
+          0.35,
+          0.0
+        ],
+        "mp": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "att": [
+          0.4,
+          0.5,
+          0.1,
+          0.0
+        ],
+        "def": [
+          0.15,
+          0.6,
+          0.25,
+          0.0
+        ],
+        "agi": [
+          0.6,
+          0.4,
+          0.0,
+          0.0
+        ]
+      },
+      "favorite": "def",
+      "fists": [
+        6,
+        11,
+        17
+      ]
+    },
+    "movementClass": "flyer",
+    "weaponRange": [
+      1,
+      1
     ],
     "stats": {
       "hp": 15,
-      "mp": 9,
-      "att": 8,
-      "def": 7,
-      "agi": 9,
-      "mov": 5
-    },
-    "spritePalette": {
-      "primary": "#7a2c44",
-      "secondary": "#33293d",
-      "cape": "#b52f46",
-      "accent": "#7af0ff"
-    },
-    "portraitMood": "mage",
-    "joins": "ask",
-    "minBond": 0,
-    "startBond": 2,
-    "rivalId": "ser_aldric",
-    "quote": "If Aldric's marching in your Force, count me out."
-  },
-  {
-    "id": "elena",
-    "name": "Elena",
-    "faction": "player",
-    "isLeader": false,
-    "isBoss": false,
-    "level": 1,
-    "disciplines": [
-      "centaur",
-      "healer"
-    ],
-    "movementClass": "mounted",
-    "weaponRange": [
-      1,
-      1
-    ],
-    "stats": {
-      "hp": 16,
-      "mp": 8,
-      "att": 8,
-      "def": 7,
-      "agi": 9,
-      "mov": 6
-    },
-    "spritePalette": {
-      "primary": "#26876d",
-      "secondary": "#a66c41",
-      "cape": "#e8f2f5",
-      "accent": "#ffe875"
-    },
-    "portraitMood": "healer",
-    "joins": "ask",
-    "minBond": 0,
-    "startBond": 1,
-    "quote": "A Templar keeps the front line standing and hasted."
-  },
-  {
-    "id": "bram",
-    "name": "Bram",
-    "faction": "player",
-    "isLeader": false,
-    "isBoss": false,
-    "level": 1,
-    "disciplines": [
-      "warrior"
-    ],
-    "movementClass": "foot",
-    "weaponRange": [
-      1,
-      1
-    ],
-    "stats": {
-      "hp": 17,
-      "mp": 3,
-      "att": 10,
-      "def": 8,
-      "agi": 7,
-      "mov": 5
-    },
-    "spritePalette": {
-      "primary": "#5a6378",
-      "secondary": "#3b3f4f",
-      "cape": "#8f4e2a",
-      "accent": "#e0b660"
-    },
-    "portraitMood": "hero",
-    "joins": "ask",
-    "minBond": 0,
-    "startBond": 1,
-    "quote": "Point me at the bridge. I'll hold it."
-  },
-  {
-    "id": "sable",
-    "name": "Sable",
-    "faction": "player",
-    "isLeader": false,
-    "isBoss": false,
-    "level": 1,
-    "disciplines": [
-      "healer",
-      "mage"
-    ],
-    "movementClass": "foot",
-    "weaponRange": [
-      1,
-      2
-    ],
-    "stats": {
-      "hp": 14,
-      "mp": 13,
-      "att": 6,
-      "def": 6,
-      "agi": 9,
-      "mov": 5
-    },
-    "spritePalette": {
-      "primary": "#49377a",
-      "secondary": "#1d2945",
-      "cape": "#2aa8a2",
-      "accent": "#c8b6ff"
-    },
-    "portraitMood": "healer",
-    "joins": "ask",
-    "minBond": 0,
-    "startBond": 1,
-    "quote": "Light mends, frost halts—timing wins battles."
-  },
-  {
-    "id": "rowan",
-    "name": "Rowan",
-    "faction": "player",
-    "isLeader": false,
-    "isBoss": false,
-    "level": 1,
-    "disciplines": [
-      "centaur",
-      "mage"
-    ],
-    "movementClass": "mounted",
-    "weaponRange": [
-      1,
-      2
-    ],
-    "stats": {
-      "hp": 16,
-      "mp": 9,
-      "att": 8,
-      "def": 7,
-      "agi": 10,
-      "mov": 6
-    },
-    "spritePalette": {
-      "primary": "#2d5ea6",
-      "secondary": "#5c3b24",
-      "cape": "#6f44bf",
-      "accent": "#9cf4ff"
-    },
-    "portraitMood": "mage",
-    "joins": "ask",
-    "minBond": 0,
-    "startBond": 1,
-    "quote": "Spellrider reporting—bolt spells at full gallop."
-  },
-  {
-    "id": "mira",
-    "name": "Mira",
-    "faction": "player",
-    "isLeader": false,
-    "isBoss": false,
-    "level": 1,
-    "disciplines": [
-      "warrior",
-      "healer"
-    ],
-    "movementClass": "foot",
-    "weaponRange": [
-      1,
-      1
-    ],
-    "stats": {
-      "hp": 16,
-      "mp": 8,
-      "att": 8,
-      "def": 7,
-      "agi": 8,
-      "mov": 5
-    },
-    "spritePalette": {
-      "primary": "#b88a35",
-      "secondary": "#40495e",
-      "cape": "#f2f5fc",
-      "accent": "#ffdf75"
-    },
-    "portraitMood": "healer",
-    "joins": "ask",
-    "minBond": 0,
-    "startBond": 1,
-    "quote": "Shield first, mend second, victory third."
-  },
-  {
-    "id": "fen",
-    "name": "Fen",
-    "faction": "player",
-    "isLeader": false,
-    "isBoss": false,
-    "level": 1,
-    "disciplines": [
-      "mage"
-    ],
-    "movementClass": "foot",
-    "weaponRange": [
-      1,
-      2
-    ],
-    "stats": {
-      "hp": 13,
-      "mp": 14,
+      "mp": 0,
       "att": 5,
-      "def": 5,
-      "agi": 10,
+      "def": 7,
+      "agi": 5,
       "mov": 5
     },
-    "spritePalette": {
-      "primary": "#24779c",
-      "secondary": "#1a304d",
-      "cape": "#3ba6d1",
-      "accent": "#c4f7ff"
-    },
-    "portraitMood": "mage",
-    "joins": "ask",
-    "minBond": 0,
-    "startBond": 1,
-    "quote": "Leave the ice bridges to me."
+    "portraitAssetId": "portrait_puff",
+    "promotions": [
+      {
+        "look": "colors",
+        "palette": {
+          "primary": "#ffb70f",
+          "secondary": "#6e4624",
+          "cape": "#cc2454",
+          "accent": "#ffc93c"
+        },
+        "disciplineId": "promoted",
+        "name": "DreadSpike"
+      }
+    ]
   },
   {
-    "id": "corin",
-    "name": "Corin",
+    "spritePalette": {
+      "primary": "#545454",
+      "secondary": "#6e4624",
+      "cape": "#848484",
+      "accent": "#e4b484"
+    },
+    "portraitMood": "hero",
+    "joins": "ask",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "short_spear"
+    },
+    "id": "pheodon",
+    "name": "Pheodon",
     "faction": "player",
     "isLeader": false,
     "isBoss": false,
     "level": 1,
-    "disciplines": [
-      "warrior"
-    ],
+    "disciplines": [],
+    "kit": {
+      "className": "Warrior",
+      "weapons": [
+        "spear",
+        "sword"
+      ],
+      "skills": [
+        {
+          "skillId": "charge",
+          "level": 1
+        },
+        {
+          "skillId": "trample",
+          "level": 1,
+          "promoted": true
+        }
+      ],
+      "passives": [
+        {
+          "name": "Momentum",
+          "level": 8
+        }
+      ],
+      "growth": {
+        "hp": [
+          0.05,
+          0.4,
+          0.45,
+          0.1
+        ],
+        "mp": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "att": [
+          0.25,
+          0.6,
+          0.15,
+          0.0
+        ],
+        "def": [
+          0.25,
+          0.6,
+          0.15,
+          0.0
+        ],
+        "agi": [
+          0.4,
+          0.5,
+          0.1,
+          0.0
+        ]
+      },
+      "favorite": "def"
+    },
     "movementClass": "foot",
     "weaponRange": [
       1,
@@ -986,94 +3664,260 @@
     ],
     "stats": {
       "hp": 17,
-      "mp": 3,
-      "att": 10,
-      "def": 8,
-      "agi": 7,
-      "mov": 5
-    },
-    "spritePalette": {
-      "primary": "#7a4d2c",
-      "secondary": "#4a3221",
-      "cape": "#b53c2e",
-      "accent": "#f0c869"
-    },
-    "portraitMood": "hero",
-    "joins": "ask",
-    "minBond": 0,
-    "startBond": 1,
-    "quote": "Shield up. Just give the word."
-  },
-  {
-    "id": "nyx",
-    "name": "Nyx",
-    "faction": "player",
-    "isLeader": false,
-    "isBoss": false,
-    "level": 1,
-    "disciplines": [
-      "healer"
-    ],
-    "movementClass": "foot",
-    "weaponRange": [
-      1,
-      1
-    ],
-    "stats": {
-      "hp": 14,
-      "mp": 12,
-      "att": 6,
+      "mp": 0,
+      "att": 7,
       "def": 6,
-      "agi": 8,
-      "mov": 5
-    },
-    "spritePalette": {
-      "primary": "#2b4269",
-      "secondary": "#382952",
-      "cape": "#7862b8",
-      "accent": "#a8e6ff"
-    },
-    "portraitMood": "healer",
-    "joins": "ask",
-    "minBond": 0,
-    "startBond": 1,
-    "quote": "A slowed foe never reaches our back line."
-  },
-  {
-    "id": "darius",
-    "name": "Darius",
-    "faction": "player",
-    "isLeader": false,
-    "isBoss": false,
-    "level": 1,
-    "disciplines": [
-      "centaur",
-      "warrior"
-    ],
-    "movementClass": "mounted",
-    "weaponRange": [
-      1,
-      1
-    ],
-    "stats": {
-      "hp": 18,
-      "mp": 4,
-      "att": 10,
-      "def": 8,
-      "agi": 8,
+      "agi": 5,
       "mov": 6
     },
+    "portraitAssetId": "portrait_pheodon",
+    "promotions": [
+      {
+        "look": "colors",
+        "palette": {
+          "primary": "#767676",
+          "secondary": "#6e4624",
+          "cape": "#848484",
+          "accent": "#ffc93c"
+        },
+        "disciplineId": "promoted",
+        "name": "Knight"
+      }
+    ]
+  },
+  {
     "spritePalette": {
-      "primary": "#2e6b46",
-      "secondary": "#7d4b2b",
-      "cape": "#214d33",
-      "accent": "#e8c458"
+      "primary": "#84243c",
+      "secondary": "#6e4624",
+      "cape": "#e4cccc",
+      "accent": "#3c0c24"
     },
     "portraitMood": "hero",
     "joins": "ask",
     "minBond": 0,
-    "startBond": 1,
-    "quote": "Always room for one more lance in the charge!"
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "short_spear"
+    },
+    "id": "seraph",
+    "name": "Seraph",
+    "faction": "player",
+    "isLeader": false,
+    "isBoss": false,
+    "level": 1,
+    "disciplines": [],
+    "kit": {
+      "className": "Bird Knight",
+      "weapons": [
+        "spear",
+        "sword"
+      ],
+      "skills": [
+        {
+          "skillId": "charge",
+          "level": 1
+        },
+        {
+          "skillId": "divine_protection_1",
+          "level": 1,
+          "promoted": true
+        },
+        {
+          "skillId": "smite_undead_1",
+          "level": 20,
+          "promoted": true
+        },
+        {
+          "skillId": "divine_protection_2",
+          "level": 25,
+          "promoted": true
+        },
+        {
+          "skillId": "smite_undead_2",
+          "level": 29,
+          "promoted": true
+        },
+        {
+          "skillId": "divine_protection_3",
+          "level": 36,
+          "promoted": true
+        }
+      ],
+      "passives": [
+        {
+          "name": "Flight",
+          "level": 1
+        }
+      ],
+      "growth": {
+        "hp": [
+          0.05,
+          0.4,
+          0.45,
+          0.1
+        ],
+        "mp": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "att": [
+          0.6,
+          0.4,
+          0.0,
+          0.0
+        ],
+        "def": [
+          0.25,
+          0.6,
+          0.15,
+          0.0
+        ],
+        "agi": [
+          0.4,
+          0.5,
+          0.1,
+          0.0
+        ]
+      },
+      "favorite": "def"
+    },
+    "movementClass": "flyer",
+    "weaponRange": [
+      1,
+      1
+    ],
+    "stats": {
+      "hp": 16,
+      "mp": 0,
+      "att": 5,
+      "def": 7,
+      "agi": 5,
+      "mov": 6
+    },
+    "portraitAssetId": "portrait_seraph",
+    "promotions": [
+      {
+        "look": "colors",
+        "palette": {
+          "primary": "#b24424",
+          "secondary": "#6e4624",
+          "cape": "#e4cccc",
+          "accent": "#ffc93c"
+        },
+        "disciplineId": "promoted",
+        "name": "Bird Paladin"
+      }
+    ]
+  },
+  {
+    "spritePalette": {
+      "primary": "#842424",
+      "secondary": "#6e4624",
+      "cape": "#b46c3c",
+      "accent": "#3c2454"
+    },
+    "portraitMood": "hero",
+    "joins": "ask",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "short_spear"
+    },
+    "id": "zath",
+    "name": "Zath",
+    "faction": "player",
+    "isLeader": false,
+    "isBoss": false,
+    "level": 20,
+    "disciplines": [],
+    "kit": {
+      "className": "Dragon Prince",
+      "weapons": [
+        "spear",
+        "sword"
+      ],
+      "skills": [
+        {
+          "skillId": "dragon_breath_1",
+          "level": 1,
+          "promoted": true
+        },
+        {
+          "skillId": "dragon_breath_2",
+          "level": 1,
+          "promoted": true
+        },
+        {
+          "skillId": "dive",
+          "level": 1,
+          "promoted": true
+        },
+        {
+          "skillId": "dragon_breath_3",
+          "level": 36,
+          "promoted": true
+        }
+      ],
+      "passives": [
+        {
+          "name": "Flight",
+          "level": 1,
+          "promoted": true
+        }
+      ],
+      "growth": {
+        "hp": [
+          0.05,
+          0.4,
+          0.45,
+          0.1
+        ],
+        "mp": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "att": [
+          0.15,
+          0.6,
+          0.25,
+          0.0
+        ],
+        "def": [
+          0.4,
+          0.5,
+          0.1,
+          0.0
+        ],
+        "agi": [
+          0.25,
+          0.6,
+          0.15,
+          0.0
+        ]
+      },
+      "favorite": "att",
+      "startsPromoted": true
+    },
+    "movementClass": "flyer",
+    "weaponRange": [
+      1,
+      1
+    ],
+    "stats": {
+      "hp": 47,
+      "mp": 0,
+      "att": 29,
+      "def": 19,
+      "agi": 23,
+      "mov": 7
+    },
+    "portraitAssetId": "portrait_zath"
   },
   {
     "id": "boss_varn",

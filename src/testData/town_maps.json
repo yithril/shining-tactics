@@ -1,0 +1,300 @@
+[
+  {
+    "id": "oakhaven_town",
+    "name": "Oakhaven Town",
+    "kind": "town",
+    "cols": 15,
+    "rows": 9,
+    "groundRows": [
+      "GUUUUUGUUUGVVVG",
+      "GUUUUUGUUUGVVVG",
+      "GSSDSSGSDSGSDSG",
+      "GCCCCCCCCCCCCCG",
+      "GCCCCCCCCCCCCCC",
+      "GCCCCCCCCCCCCGG",
+      "GGGGGCCCCGGGGGG",
+      "GGGGGCCCCGGGGGG",
+      "GGGGGGCCCGGGGGG"
+    ],
+    "topRows": [
+      "T.............T",
+      "T.............T",
+      "T.............T",
+      "...............",
+      "......F........",
+      "...............",
+      "T.............T",
+      "T.............T",
+      "TTTTT.....TTTTT"
+    ],
+    "tileSet": "Village",
+    "things": [
+      {
+        "id": "priest_aldous",
+        "kind": "person",
+        "name": "Father Aldous",
+        "col": 2,
+        "row": 3,
+        "color": "#e6eefc",
+        "accent": "#f0c44d",
+        "priest": true
+      },
+      {
+        "id": "lyra_town",
+        "kind": "person",
+        "name": "Lyra",
+        "col": 5,
+        "row": 3,
+        "color": "#1f9993",
+        "accent": "#f2cf66"
+      },
+      {
+        "id": "garrick",
+        "kind": "person",
+        "name": "Garrick",
+        "col": 11,
+        "row": 3,
+        "color": "#8f5236",
+        "accent": "#ff8b3d"
+      },
+      {
+        "id": "toren_town",
+        "kind": "person",
+        "name": "Toren",
+        "col": 9,
+        "row": 6,
+        "color": "#5a3ec8",
+        "accent": "#7af0ff"
+      },
+      {
+        "id": "floor_switch",
+        "kind": "switch",
+        "name": "Floor switch",
+        "col": 5,
+        "row": 5
+      },
+      {
+        "id": "crate_switch",
+        "kind": "crate",
+        "name": "Crate",
+        "col": 6,
+        "row": 5
+      },
+      {
+        "id": "crate_chest",
+        "kind": "crate",
+        "name": "Crate",
+        "col": 11,
+        "row": 5
+      },
+      {
+        "id": "courtyard_chest",
+        "kind": "chest",
+        "name": "Courtyard chest",
+        "col": 12,
+        "row": 5,
+        "gold": 100,
+        "itemId": "iron_sword"
+      }
+    ],
+    "start": {
+      "col": 7,
+      "row": 6
+    },
+    "portals": [
+      {
+        "id": "hq_door",
+        "label": "HQ Keep",
+        "col": 8,
+        "row": 2,
+        "targetMapId": "oakhaven_hq",
+        "targetCol": 7,
+        "targetRow": 7,
+        "fastTravelEnabled": true
+      },
+      {
+        "id": "east_battle",
+        "label": "Frozen Bridge",
+        "col": 14,
+        "row": 4,
+        "targetMapId": "ch1_frozen_bridge",
+        "targetCol": 2,
+        "targetRow": 3,
+        "fastTravelEnabled": true
+      },
+      {
+        "id": "south_world",
+        "label": "World Map",
+        "col": 7,
+        "row": 8,
+        "targetMapId": "overworld_valeria",
+        "targetCol": 3,
+        "targetRow": 5,
+        "fastTravelEnabled": true
+      }
+    ]
+  },
+  {
+    "id": "oakhaven_hq",
+    "name": "Oakhaven HQ Hall",
+    "kind": "hq",
+    "cols": 15,
+    "rows": 9,
+    "groundRows": [
+      "SSSSSSSSSSSSSSS",
+      "SLLLLLLLLLLLLLS",
+      "SLLLLLLLLLLLLLS",
+      "SSSLSSCCCSSLSSS",
+      "SHHHHHCCCHHHHHS",
+      "SHHHHHCCCHHHHHS",
+      "SHHHHHCCCHHHHHS",
+      "SHHHHHCCCHHHHHS",
+      "SSSSSSSCSSSSSSS"
+    ],
+    "topRows": [
+      "...............",
+      "...............",
+      "...............",
+      "...O.......O...",
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "..............."
+    ],
+    "tileSet": "Indoors",
+    "things": [
+      {
+        "id": "bookshelf_1",
+        "kind": "object",
+        "name": "Bookshelf",
+        "col": 1,
+        "row": 0,
+        "look": "bookshelf"
+      },
+      {
+        "id": "bookshelf_2",
+        "kind": "object",
+        "name": "Bookshelf",
+        "col": 2,
+        "row": 0,
+        "look": "bookshelf"
+      },
+      {
+        "id": "bookshelf_3",
+        "kind": "object",
+        "name": "Bookshelf",
+        "col": 12,
+        "row": 0,
+        "look": "bookshelf"
+      },
+      {
+        "id": "bookshelf_4",
+        "kind": "object",
+        "name": "Bookshelf",
+        "col": 13,
+        "row": 0,
+        "look": "bookshelf"
+      },
+      {
+        "id": "fireplace",
+        "kind": "object",
+        "name": "Fireplace",
+        "col": 7,
+        "row": 0,
+        "look": "fireplace"
+      },
+      {
+        "id": "hq_priest",
+        "kind": "person",
+        "name": "HQ Priest",
+        "col": 2,
+        "row": 5,
+        "color": "#e8e6f0",
+        "accent": "#f0c44d",
+        "priest": true
+      }
+    ],
+    "start": {
+      "col": 7,
+      "row": 7
+    },
+    "portals": [
+      {
+        "id": "hq_exit",
+        "label": "Back to town",
+        "col": 7,
+        "row": 8,
+        "targetMapId": "@last",
+        "targetCol": 0,
+        "targetRow": 0,
+        "fastTravelEnabled": true
+      }
+    ]
+  },
+  {
+    "id": "mermaid_cove",
+    "name": "Mermaid Cove",
+    "kind": "town",
+    "cols": 15,
+    "rows": 9,
+    "groundRows": [
+      "MMMMMMMMMMMMMMM",
+      "MMMMMMMMMMMMMMM",
+      "MMMMMMMMMDMMMMM",
+      "GGGGGGAAAAAGGGG",
+      "WWWGGGAGGGGGGGG",
+      "WWWWGAAAGGGGGGG",
+      "WWWWWGGAGGGGGGG",
+      "WWWWWWGAGGGGGGG",
+      "WWWWWWWAGGGGGGG"
+    ],
+    "topRows": [
+      "...............",
+      "...............",
+      "...............",
+      "..............T",
+      ".............TT",
+      "..............T",
+      "...............",
+      "...............",
+      ".............TT"
+    ],
+    "tileSet": "Outdoors",
+    "things": [
+      {
+        "id": "mermaid",
+        "kind": "person",
+        "name": "Mermaid",
+        "col": 4,
+        "row": 5,
+        "color": "#1f9993",
+        "accent": "#c4512d"
+      },
+      {
+        "id": "stone",
+        "kind": "object",
+        "name": "Stone",
+        "col": 9,
+        "row": 3,
+        "look": "stone"
+      }
+    ],
+    "start": {
+      "col": 7,
+      "row": 7
+    },
+    "portals": [
+      {
+        "id": "cove_road",
+        "label": "World Map",
+        "col": 7,
+        "row": 8,
+        "targetMapId": "overworld_valeria",
+        "targetCol": 12,
+        "targetRow": 6,
+        "fastTravelEnabled": true
+      }
+    ]
+  }
+]

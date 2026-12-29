@@ -2,6 +2,6 @@
   "walkSpeed": 3.5,
   "textSpeed": 22,
   "promoteLevel": 10,
-  "freeHerbs": 2,
+  "freeHerbs": 0,
   "raiseCost": 10
 }

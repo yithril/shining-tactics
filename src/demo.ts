@@ -42,7 +42,7 @@ export function demoData(data: GameData): GameData {
         'General Varn and his goblins are waiting on the far side...',
       ]),
       tells('demo_won', { when: 'stop', target: 'demo_won' }, [
-        'You did it! Kael and his friends crossed the bridge.',
+        'You did it! Amos and his friends crossed the bridge.',
         'That is as far as this story goes, for now.',
         'Thanks for playing!',
       ]),

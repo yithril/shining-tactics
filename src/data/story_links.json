@@ -8,7 +8,7 @@
       {
         "do": "say",
         "who": "priest_aldous",
-        "text": "Welcome, Kael! May the Light keep your Force."
+        "text": "Welcome, Amos! May the Light keep your Force."
       },
       {
         "do": "moment",
@@ -41,14 +41,14 @@
     ]
   },
   {
-    "id": "lyra_hint",
+    "id": "kel_hint",
     "mapId": "oakhaven_town",
     "when": "talk",
-    "target": "lyra_town",
+    "target": "kel_town",
     "steps": [
       {
         "do": "say",
-        "who": "lyra_town",
+        "who": "kel_town",
         "text": "The HQ door is right there. Step in to choose who marches with you."
       }
     ]
@@ -70,14 +70,14 @@
     ]
   },
   {
-    "id": "toren_hint",
+    "id": "thane_hint",
     "mapId": "oakhaven_town",
     "when": "talk",
-    "target": "toren_town",
+    "target": "thane_town",
     "steps": [
       {
         "do": "say",
-        "who": "toren_town",
+        "who": "thane_town",
         "text": "Try pushing those crates! One fits the switch, one guards a chest."
       }
     ]
@@ -91,16 +91,16 @@
       {
         "do": "say",
         "who": "boss_varn",
-        "text": "Kael?! You dare march against me?"
+        "text": "Amos?! You dare march against me?"
       },
       {
         "do": "say",
-        "who": "kael",
+        "who": "amos",
         "text": "You left me no choice, Varn."
       },
       {
         "do": "moment",
-        "flag": "kael_met_varn"
+        "flag": "amos_met_varn"
       }
     ]
   },
@@ -140,7 +140,7 @@
     "steps": [
       {
         "do": "say",
-        "who": "kael",
+        "who": "amos",
         "text": "Something is moving in there. Ready yourselves!"
       },
       {
@@ -193,7 +193,7 @@
       {
         "do": "say",
         "who": "storyteller",
-        "text": "And so Kael crossed the frozen river."
+        "text": "And so Amos crossed the frozen river."
       },
       {
         "do": "say",

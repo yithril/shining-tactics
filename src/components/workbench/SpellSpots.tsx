@@ -1,3 +1,4 @@
+import { learnedBy } from '../../engine/kit';
 import { isKind } from '../../engine/spells';
 import { useState } from 'react';
 import { lookOf, spotFor } from '../../engine/looks';
@@ -12,7 +13,7 @@ import { Over } from './placeTools';
 
 const SPOTS: Array<[SpellSpot, string]> = [['hand', 'In their hand'], ['head', 'Above their head'], ['ground', 'Out of the ground'], ['sky', 'Down from the sky']];
 const nameOf = (spot: SpellSpot, who?: CharacterDef) => (spot === 'hand' && who?.creature ? 'In front of them' : SPOTS.find(([v]) => v === spot)![1]);
-const GLOW: Record<ElementType, string> = { none: '#ffffff', ice: '#74d4ff', fire: '#ff8a3c', earth: '#c99a5b', holy: '#ffe875', lightning: '#d7b8ff' };
+const GLOW: Record<ElementType, string> = { none: '#ffffff', ice: '#74d4ff', fire: '#ff8a3c', earth: '#c99a5b', holy: '#ffe875', lightning: '#d7b8ff', shadow: '#8a3fd6' };
 const EMPTY = { kind: 'none' as const };
 
 /** Says where a spell appears, and opens the page to change it: for everyone, or only for `who`. */
@@ -33,9 +34,8 @@ function SpotPage({ skillId, whoId }: { skillId: string; whoId?: string }) {
   const [run, setRun] = useState(0);
   const skill = s.skills.find((k) => k.id === skillId)!;
   const who = s.characters.find((c) => c.id === whoId);
-  const learns = s.disciplines.filter((d) => d.unlocks.some((u) => u.skillId === skillId)).map((d) => d.id);
   const drawn = s.characters.filter((c) => c.battleArt && c.faction === 'player');
-  const caster = who ?? drawn.find((c) => c.disciplines.some((d) => learns.includes(d))) ?? drawn[0] ?? s.characters[0];
+  const caster = who ?? drawn.find((c) => learnedBy(c, s.disciplines).some((u) => u.skillId === skillId)) ?? drawn[0] ?? s.characters[0];
   const kind = isKind(skill);
   const target = foeFor(s.characters, caster, kind);
   // Showing the spell's usual spot, whatever this caster does.

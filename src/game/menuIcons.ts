@@ -15,13 +15,16 @@ export function spellIcon(skill: Skill): MenuIconKind {
   if (skill.effects.includes('apply_haste')) return 'haste';
   if (skill.effects.includes('apply_slow') && !skill.effects.includes('damage')) return 'slow';
   if (skill.element === 'holy') return 'heal';
+  if (skill.element === 'shadow') return 'magic';
   return skill.element === 'none' ? 'charge' : skill.element;
 }
 
 export function itemIcon(item: ItemDef): MenuIconKind {
   if (item.kind === 'story') return 'gem';
   if (item.kind === 'shield') return 'stay';
+  if (item.kind === 'ring') return 'gem';
   if (item.kind === 'consumable') return item.statBonus.healHp ? 'herb' : 'drink';
   const kind = item.weaponKind ?? 'sword';
-  return kind === 'sword' || kind === 'none' ? 'attack' : kind;
+  if (kind === 'gun') return 'bow';
+  return kind === 'sword' || kind === 'none' || kind === 'dagger' ? 'attack' : kind;
 }

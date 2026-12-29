@@ -66,12 +66,12 @@ export function lookOf(c: CharacterDef, promotion?: Promotion): Look {
 /** What someone holds. A bow takes both hands, so no shield shows with it. */
 export const weaponOf = (item: ItemDef | undefined, shield?: ItemDef): Weapon => ({
   ...(item ? { kind: item.weaponKind ?? 'sword', picture: item.heldPicture } : { kind: 'none' as const }),
-  ...(shield && item?.weaponKind !== 'bow' ? { shield: { picture: shield.heldPicture } } : {}),
+  ...(shield && item?.weaponKind !== 'bow' && item?.weaponKind !== 'gun' ? { shield: { picture: shield.heldPicture } } : {}),
 });
 
 export type AttackMotion = 'swing' | 'thrust' | 'shoot' | 'bare';
 export const motionOf = (kind: WeaponKind): AttackMotion =>
-  kind === 'none' ? 'bare' : kind === 'spear' ? 'thrust' : kind === 'bow' ? 'shoot' : 'swing';
+  kind === 'none' ? 'bare' : kind === 'spear' ? 'thrust' : kind === 'bow' || kind === 'gun' ? 'shoot' : 'swing';
 
 // ---------- Pictures inside a sheet ----------
 

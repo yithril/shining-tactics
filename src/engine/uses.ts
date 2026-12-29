@@ -36,6 +36,7 @@ export function usesOf(d: Omit<GameData, 'gameStyle'>, kind: UseKind, id: string
   } else if (kind === 'skills') {
     uses = [
       ...d.disciplines.flatMap((x) => x.unlocks.filter((u) => u.skillId === id).map((u) => `${x.name}, level ${u.level}`)),
+      ...d.characters.flatMap((c) => (c.kit?.skills ?? []).filter((k) => k.skillId === id).map((k) => `${c.name}, level ${k.level}${k.promoted ? ', once promoted' : ''}`)),
       ...d.characters.filter((c) => c.signature?.when === id).map((c) => `${c.name}'s signature move`),
     ];
   } else if (kind === 'disciplines') {
@@ -129,7 +130,7 @@ export function brokenPointers(d: Omit<GameData, 'gameStyle'>): string[] {
   }
   const lessons = new Set(d.disciplines.map((x) => x.id));
   for (const c of d.characters) {
-    if (c.promotions?.some((p) => !lessons.has(p.disciplineId))) out.push(`${c.name}: a class they could be promoted to was deleted.`);
+    if (!c.kit && c.promotions?.some((p) => !lessons.has(p.disciplineId))) out.push(`${c.name}: a class they could be promoted to was deleted.`);
   }
   for (const m of d.battleMaps) {
     for (const p of m.placements) {

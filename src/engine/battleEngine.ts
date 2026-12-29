@@ -18,7 +18,8 @@ import type {
 } from '../schemas/gameSchemas';
 import { decideEnemyAction } from './ai';
 import { resolveBasicAttack, type RngFn, type StrikeResult } from './combat';
-import { getUnlockedSkillIds, resolveClassTitle } from './disciplines';
+import { resolveClassTitle } from './disciplines';
+import { canPay, pay, rollKitLevel, skillIdsOf, type Learner } from './kit';
 import type { Fighter } from './force';
 import { addGains, earnExp, expForFoe, growthLines, growthOf, NO_GAINS, type Gains } from './growth';
 import { lookOf, spotFor, weaponOf, type Look, type Weapon } from './looks';
@@ -44,6 +45,10 @@ export interface BattleUnitState {
   isBoss: boolean;
   level: number;
   disciplines: string[];
+  kit?: CharacterDef['kit'];
+  promoted?: boolean;
+  /** Levels and points gained before this battle. */
+  grown: { levels: number; gains: Gains };
   classTitle: string;
   movementClass: MovementClass;
   weaponRange: [number, number];
@@ -271,8 +276,13 @@ export class BattleEngine {
     this.pushLog(`Battle started: ${map.chapter} — ${map.name}.`);
   }
 
+  /** What someone knows, without what the game cannot do yet. */
+  private usable(who: Learner): string[] {
+    return skillIdsOf(who, this.disciplines).filter((id) => !this.skillRegistry.get(id)?.soon);
+  }
+
   private addUnit(def: Fighter, col: number, row: number): BattleUnitState {
-    const unlocked = getUnlockedSkillIds(def.disciplines, def.level, this.disciplines);
+    const unlocked = this.usable(def);
     if (def.isLeader && !unlocked.includes('egress')) unlocked.push('egress');
     const same = this.units.filter((u) => u.characterId === def.id).length;
     const enemy = def.faction === 'enemy';
@@ -287,7 +297,10 @@ export class BattleEngine {
       isBoss: def.isBoss,
       level: def.level,
       disciplines: [...def.disciplines],
-      classTitle: def.title ?? resolveClassTitle(def.disciplines, this.comboTitles),
+      kit: def.kit,
+      promoted: def.promoted,
+      grown: def.grown ?? { levels: 0, gains: NO_GAINS },
+      classTitle: def.title ?? def.kit?.className ?? resolveClassTitle(def.disciplines, this.comboTitles),
       movementClass: def.movementClass,
       weaponRange: [...def.weaponRange] as [number, number],
       stats,
@@ -652,7 +665,10 @@ export class BattleEngine {
       (sum, f) => sum + expForFoe(hero.level, { level: f.unit.level, maxHp: f.unit.stats.hp, dealt: f.dealt, ko: !f.unit.alive }),
       extra,
     );
-    const res = earnExp(hero, amount, growthOf(hero.disciplines, this.disciplines), rng);
+    const { kit, grown, gains: here } = hero;
+    const before0 = { levels: grown.levels, gains: addGains(grown.gains, here) };
+    const res = earnExp(hero, amount, kit ? (up, got, roll) => rollKitLevel(kit, before0.levels + up, addGains(before0.gains, got), roll) : growthOf(hero.disciplines, this.disciplines), rng);
+    hero.grown = { ...grown, levels: grown.levels + res.levelsUp };
     const before = hero.skills;
     hero.exp = res.exp;
     if (res.levelsUp) {
@@ -661,7 +677,7 @@ export class BattleEngine {
       hero.stats = { ...hero.stats, ...addGains(hero.stats, res.gains) };
       hero.hp += res.gains.hp;
       hero.mp += res.gains.mp;
-      hero.skills = [...new Set([...before, ...getUnlockedSkillIds(hero.disciplines, hero.level, this.disciplines)])];
+      hero.skills = [...new Set([...before, ...this.usable(hero)])];
     }
     const learned = hero.skills.filter((id) => !before.includes(id)).map((id) => this.skillRegistry.get(id)?.name ?? id);
     const lines = growthLines(hero.name, res, learned);
@@ -787,14 +803,14 @@ export class BattleEngine {
     const skill = this.skillRegistry.get(skillId);
     if (!skill) return { ok: false, message: 'Unknown skill', affectedTiles: [] };
     if (this.isClimbingOut()) return { ok: false, message: CLIMBING, affectedTiles: [] };
-    if (caster.mp < skill.mpCost) return { ok: false, message: 'Not enough MP', affectedTiles: [] };
+    if (!canPay(skill, caster)) return { ok: false, message: 'Not enough MP', affectedTiles: [] };
 
     if (skill.effects.includes('steal')) {
       const victim = this.getUnitAt(aimCol, aimRow);
       const loot = victim && victim.faction !== caster.faction ? this.lootOf(victim) : [];
       const goal = itemId ? loot.find((l) => l.item.id === itemId) : loot[0];
       if (!victim || !goal) return { ok: false, message: 'Nothing to steal', affectedTiles: [] };
-      caster.mp -= skill.mpCost;
+      pay(skill, caster);
       const shown = [toCutsceneUnit(caster), toCutsceneUnit(victim)];
       const got = rng() * 100 < goal.odds;
       if (got) this.takeFrom(victim, goal.item.id);
@@ -808,7 +824,7 @@ export class BattleEngine {
       };
     }
 
-    caster.mp -= skill.mpCost;
+    const giveBack = pay(skill, caster);
     const shown = toCutsceneUnit(caster);
 
     if (skill.effects.includes('egress')) {
@@ -831,7 +847,7 @@ export class BattleEngine {
         .map((pos) => this.getUnitAt(pos.col, pos.row))
         .find((u) => u && u.faction !== caster.faction);
       if (!target) {
-        caster.mp += skill.mpCost;
+        giveBack();
         return { ok: false, message: 'No enemy in Charge line!', affectedTiles: affected };
       }
 
@@ -840,7 +856,7 @@ export class BattleEngine {
       const landCol = target.col - dCol;
       const landRow = target.row - dRow;
       if (!holds(this.getTileDefAt(landCol, landRow), caster.movementClass)) {
-        caster.mp += skill.mpCost;
+        giveBack();
         return { ok: false, message: 'There is no ground to charge onto.', affectedTiles: affected };
       }
       const dashPath: GridCoord[] = [{ col: caster.col, row: caster.row }];
@@ -863,7 +879,7 @@ export class BattleEngine {
 
     if (SPELL_EFFECTS.some((e) => skill.effects.includes(e))) return this.castSpell(skill, caster, shown, affected, rng);
 
-    caster.mp += skill.mpCost;
+    giveBack();
     return { ok: false, message: 'This skill has no effect yet.', affectedTiles: [] };
   }
 

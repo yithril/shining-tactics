@@ -42,15 +42,18 @@ export interface ExpResult {
   levelsUp: number;
 }
 
-export function earnExp(now: { level: number; exp: number }, amount: number, growth: StatGrowthRange, rng: RngFn = Math.random): ExpResult {
+/** What one level gives, knowing how many levels and points this same fight already gave. */
+export type LevelRoll = (levelsUp: number, gains: Gains, rng: RngFn) => Gains;
+
+export function earnExp(now: { level: number; exp: number }, amount: number, growth: StatGrowthRange | LevelRoll, rng: RngFn = Math.random): ExpResult {
   const earned = now.level >= MAX_LEVEL ? 0 : Math.min(MOST_EXP, Math.max(0, Math.round(amount)));
   let { level } = now;
   let exp = now.exp + earned;
   let gains = NO_GAINS;
   while (exp >= EXP_PER_LEVEL && level < MAX_LEVEL) {
     exp -= EXP_PER_LEVEL;
+    gains = addGains(gains, typeof growth === 'function' ? growth(level - now.level, gains, rng) : rollLevelUpStats(growth, rng));
     level += 1;
-    gains = addGains(gains, rollLevelUpStats(growth, rng));
   }
   return { exp: level >= MAX_LEVEL ? 0 : exp, level, earned, gains, levelsUp: level - now.level };
 }

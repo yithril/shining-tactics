@@ -54,6 +54,7 @@ const ELEMENT_FX: Record<ElementType, { color: number; sfx: SfxKind }> = {
   earth: { color: 0xc99a5b, sfx: 'earth' },
   holy: { color: 0xffe875, sfx: 'holy' },
   lightning: { color: 0xd7b8ff, sfx: 'lightning' },
+  shadow: { color: 0x8a3fd6, sfx: 'cast' },
 };
 
 /**

@@ -68,9 +68,10 @@ export function getSkillAffectedTiles(
 
   if (skill.shape === 'diamond') {
     const out: GridCoord[] = [];
-    for (let dr = -1; dr <= 1; dr++) {
-      for (let dc = -1; dc <= 1; dc++) {
-        if (Math.abs(dr) + Math.abs(dc) <= 1 && inBounds(aim.col + dc, aim.row + dr)) {
+    const wide = skill.size ?? 1;
+    for (let dr = -wide; dr <= wide; dr++) {
+      for (let dc = -wide; dc <= wide; dc++) {
+        if (Math.abs(dr) + Math.abs(dc) <= wide && inBounds(aim.col + dc, aim.row + dr)) {
           out.push({ col: aim.col + dc, row: aim.row + dr });
         }
       }
@@ -96,11 +97,11 @@ export function getSkillAffectedTiles(
     return out;
   }
 
-  // Expanding cone (depth 1..3)
+  // Expanding cone
   const perpC = stepR;
   const perpR = stepC;
   const out: GridCoord[] = [];
-  for (let depth = 1; depth <= 3; depth++) {
+  for (let depth = 1; depth <= (skill.size ?? 3); depth++) {
     const spread = depth - 1;
     for (let s = -spread; s <= spread; s++) {
       const nc = origin.col + stepC * depth + perpC * s;

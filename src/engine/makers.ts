@@ -60,7 +60,7 @@ export function startOf(i: ItemDef): ItemStart {
   if (i.kind === 'story') return 'Story item';
   if (i.kind === 'shield') return 'Shield';
   if (i.kind === 'consumable') return i.statBonus.mp && !i.statBonus.healHp ? 'Magic drink' : 'Potion';
-  return ITEM_STARTS.find((x) => WEAPONS[x] === (i.weaponKind ?? 'sword'))!;
+  return ITEM_STARTS.find((x) => WEAPONS[x] === (i.weaponKind ?? 'sword')) ?? (i.weaponKind === 'gun' ? 'Bow' : 'Sword');
 }
 const strength = (b: ItemDef['statBonus']) => (b.att ?? 0) + (b.def ?? 0) + (b.mp ?? 0) + (b.healHp ?? 0);
 /** The step closest to how strong an item really is. */

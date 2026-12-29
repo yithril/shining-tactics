@@ -148,12 +148,12 @@ export function HqRosterView({
           <div className="promo-choices">
             {choices.map((o) => {
               const look = lookOf(promoting, o.promotion);
-              const learns = o.newSkillIds.map((id) => skills.find((s) => s.id === id)?.name ?? id).join(', ');
+              const learns = o.newSkillIds.flatMap((id) => { const s = skills.find((x) => x.id === id); return s && !s.soon ? [s.name] : []; }).join(', ');
               return (
                 <button key={o.disciplineId} className="wb-btn" aria-pressed={picked === o.disciplineId} onClick={() => setPicked(o.disciplineId)}>
                   <span><MapPicture look={look} assets={assets} /><BattlePicture look={look} assets={assets} weapon={weaponOf(undefined)} hero pose={picked === o.disciplineId ? 'attack' : 'ready'} size={112} /></span>
                   <strong>{o.resultingTitle}</strong>
-                  <small>Adds {o.disciplineName}{learns && `, learns ${learns}`}</small>
+                  <small>{[o.disciplineName && `Adds ${o.disciplineName}`, learns && `learns ${learns}`].filter(Boolean).join(', ')}</small>
                 </button>
               );
             })}

@@ -1,7 +1,9 @@
-import type { BattleMap, CharacterDef, ItemDef, TileDef } from '../schemas/gameSchemas';
+import type { BattleMap, CharacterDef, ItemDef, Kit, TileDef } from '../schemas/gameSchemas';
+import type { HeroProgress } from './growth';
 import { gearBonus, type EconomyState, type GearSlot } from './economy';
 import { codeAt } from './layers';
 import { lookOf, weaponOf, type Look, type Weapon } from './looks';
+import { fistsOf, rangeOf } from './kit';
 import { isFallen, getMemberDisciplines, getMemberProgress, getMemberPromotion, type RecruitCandidate, type RosterState } from './roster';
 
 /** A hero as they go into battle: levels, promotion and gear already added. */
@@ -10,6 +12,8 @@ export interface Fighter extends CharacterDef {
   title?: string;
   look?: Look;
   weapon?: Weapon;
+  promoted?: boolean;
+  grown?: { levels: number; gains: HeroProgress['gains'] };
 }
 
 /** Heroes as the HQ sees them. */
@@ -22,6 +26,7 @@ export function toCandidates(characters: readonly CharacterDef[]): RecruitCandid
       isLeader: c.isLeader,
       level: c.level,
       disciplines: c.disciplines,
+      kit: c.kit,
       promotions: c.promotions,
       joins: c.joins ?? 'ask',
       minBond: c.minBond ?? 0,
@@ -53,19 +58,20 @@ export function buildForce(
         const own = economy.inventory.find((i) => i.instanceId === economy.worn[c.id]?.[slot]);
         return items.find((i) => i.id === own?.itemId);
       };
+      const weapon = weaponOf(worn('weapon'), worn('shield'));
       return {
         ...c,
         level,
         exp,
         title: promotion?.name || undefined,
         look: lookOf(c, promotion),
-        weapon: weaponOf(worn('weapon'), worn('shield')),
-        disciplines: getMemberDisciplines(roster, c.id),
+        weapon,
+        ...(c.kit ? { weaponRange: rangeOf(weapon.kind), promoted: Boolean(promotion), grown: { levels: level - c.level, gains } } : { disciplines: getMemberDisciplines(roster, c.id) }),
         stats: {
           ...c.stats,
           hp: c.stats.hp + gains.hp,
-          agi: c.stats.agi + gains.agi,
-          att: c.stats.att + gains.att + gear.att,
+          agi: c.stats.agi + gains.agi + gear.agi,
+          att: c.stats.att + gains.att + gear.att + (c.kit && weapon.kind === 'none' ? fistsOf(c.kit, level) : 0),
           def: c.stats.def + gains.def + gear.def,
           mp: c.stats.mp + gains.mp + gear.mp,
         },
@@ -73,8 +79,10 @@ export function buildForce(
     });
 }
 
-export function canWear(item: ItemDef | undefined, disciplines: readonly string[]): boolean {
+/** Heroes use the kinds of weapon in their kit. Everyone else goes by class. */
+export function canWear(item: ItemDef | undefined, disciplines: readonly string[], kit?: Kit): boolean {
   if (!item) return false;
+  if (kit) return item.kind !== 'weapon' || kit.weapons.includes(item.weaponKind ?? 'sword');
   return !item.usableBy?.length || item.usableBy.some((d) => disciplines.includes(d));
 }
 

@@ -1,5 +1,6 @@
-import type { ComboTitle, Discipline, Promotion } from '../schemas/gameSchemas';
+import type { ComboTitle, Discipline, Kit, Promotion } from '../schemas/gameSchemas';
 import { getUnlockedSkillIds, resolveClassTitle } from './disciplines';
+import { skillIdsOf } from './kit';
 import { NO_GAINS, type HeroProgress } from './growth';
 
 export const MAX_NON_LEADER_ALLIES = 11;
@@ -13,6 +14,7 @@ export interface RecruitCandidate {
   joins?: 'start' | 'ask' | 'scene';
   level: number;
   disciplines: string[];
+  kit?: Kit;
   promotions?: Promotion[];
   minBond: number;
   startBond: number;
@@ -94,7 +96,7 @@ export function getCandidateById(state: RosterState, id: string): RecruitCandida
 }
 
 export function getCandidateTitle(c: RecruitCandidate, comboTitles: readonly ComboTitle[]): string {
-  return resolveClassTitle(c.disciplines, comboTitles);
+  return c.kit?.className ?? resolveClassTitle(c.disciplines, comboTitles);
 }
 
 export function getNonLeaderCount(state: RosterState): number {
@@ -198,7 +200,7 @@ export function getMemberPromotion(state: RosterState, memberId: string): Promot
 }
 
 export function getMemberTitle(state: RosterState, memberId: string, comboTitles: readonly ComboTitle[]): string {
-  return getMemberPromotion(state, memberId)?.name || resolveClassTitle(getMemberDisciplines(state, memberId), comboTitles);
+  return getMemberPromotion(state, memberId)?.name || getCandidateById(state, memberId)?.kit?.className || resolveClassTitle(getMemberDisciplines(state, memberId), comboTitles);
 }
 
 export function getMemberProgress(state: RosterState, memberId: string): HeroProgress {
@@ -221,6 +223,14 @@ export function getPromotionOptions(
   comboTitles: readonly ComboTitle[],
 ): PromotionOption[] {
   if (state.promotions[memberId]?.length) return [];
+  const kit = getCandidateById(state, memberId)?.kit;
+  if (kit) {
+    const { level } = getMemberProgress(state, memberId);
+    const has = (promoted: boolean) => skillIdsOf({ kit, level, promoted, disciplines: [] }, disciplines);
+    return (getCandidateById(state, memberId)?.promotions ?? []).map((promotion) => ({
+      disciplineId: promotion.disciplineId, disciplineName: '', resultingTitle: promotion.name, newSkillIds: has(true).filter((id) => !has(false).includes(id)), promotion,
+    }));
+  }
   const now = getMemberDisciplines(state, memberId);
   const { level } = getMemberProgress(state, memberId);
   const known = getUnlockedSkillIds(now, level, disciplines);
