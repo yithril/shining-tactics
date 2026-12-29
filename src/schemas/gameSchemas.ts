@@ -348,6 +348,8 @@ export const CharacterDefSchema = z.object({
   /** Finished pictures that nothing may replace until they are unlocked. */
   picturesLocked: z.boolean().optional(),
   castWords: z.string().optional(),
+  /** The body language of every spell. Without one, they raise a hand and send the magic off. */
+  castPose: z.enum(['pray']).optional(),
   /** Not shaped like a person: drawn with its own kind of body, and nothing is put in its hands. */
   creature: z.boolean().optional(),
   /** Creatures only: how a normal attack looks. */

@@ -19,6 +19,8 @@ interface GuidePose {
   /** The weapon waits in the other hand while this one casts or holds something up. */
   other?: true;
   down?: true;
+  /** The rear knee is on the ground. */
+  kneel?: true;
 }
 const STAND: [Spot, Spot] = [[72, 121], [42, 121]];
 const LUNGE: [Spot, Spot] = [[92, 121], [28, 121]];
@@ -40,6 +42,14 @@ const MAIN: GuidePose[] = [
   { says: 'hurt, knocked backward to the left, head down, arms loose', lead: [96, 78], trail: [24, 90], neck: [44, 56], hip: [54, 86], feet: [[76, 121], [44, 121]], aim: 150 },
   { says: 'lying flat on the ground, defeated', lead: [98, 116], trail: [58, 117], aim: 90, down: true },
 ];
+/** Praying, in place of the three casting pictures. Both hands meet, so a staff stands upright between them. */
+const PRAYER: GuidePose[] = [
+  { says: 'praying: standing still, head bowed, both hands clasped together in front of the chest', lead: [90, 66], trail: [86, 71], aim: 5, other: true },
+  { says: 'praying: kneeling down on one knee, head bowed low, both hands clasped together in front of the face', lead: [92, 76], trail: [88, 81], neck: [62, 74], hip: [54, 104], aim: 5, other: true, kneel: true },
+  { says: 'praying: still kneeling on one knee, face lifted toward the sky, both clasped hands raised in front of the head', lead: [92, 58], trail: [88, 63], neck: [56, 72], hip: [54, 104], aim: 5, other: true, kneel: true },
+];
+const CAST_FROM = 6;
+export type CastPose = 'pray' | undefined;
 const EXTRA: Record<Exclude<AttackMotion, 'swing'>, GuidePose[]> = {
   thrust: [
     { says: 'pulling back, both fists held low beside the waist', lead: [99, 72], trail: [36, 84], neck: [52, 53], feet: [[78, 121], [34, 121]], aim: 90 },
@@ -61,18 +71,18 @@ const EXTRA: Record<Exclude<AttackMotion, 'swing'>, GuidePose[]> = {
   ],
 };
 type Motion = Exclude<AttackMotion, 'swing'> | null;
-const posesOf = (motion: Motion) => (motion ? EXTRA[motion] : MAIN);
+const posesOf = (motion: Motion, cast?: CastPose) => (motion ? EXTRA[motion] : cast ? MAIN.map((p, i) => PRAYER[i - CAST_FROM] ?? p) : MAIN);
 
 /** What each picture on the guide shows, in order. */
-export const poseWords = (motion: Motion, staff = false) => posesOf(motion).map((p) => (staff && p.other ? p.says.replace(/open hand|open palm|closed hand/, 'closed fist') : p.says));
+export const poseWords = (motion: Motion, staff = false, cast?: CastPose) => posesOf(motion, cast).map((p) => (staff && p.other ? p.says.replace(/open hand|open palm|closed hand/, 'closed fist') : p.says));
 /** The guide is square: 4 by 4 for the main poses, 2 by 2 for one way of attacking. */
 export const guideCols = (motion: Motion) => (motion ? 2 : 4);
 
-export function drawPoseGuide(g: CanvasRenderingContext2D, motion: Motion) {
+export function drawPoseGuide(g: CanvasRenderingContext2D, motion: Motion, cast?: CastPose) {
   const cols = guideCols(motion);
   g.lineCap = 'round';
   g.lineJoin = 'round';
-  posesOf(motion).forEach((p, i) => {
+  posesOf(motion, cast).forEach((p, i) => {
     g.save();
     g.translate((i % cols) * BATTLE_SIZE, Math.floor(i / cols) * BATTLE_SIZE);
     const line = (colour: string, width: number, ...pts: Spot[]) => {
@@ -99,8 +109,13 @@ export function drawPoseGuide(g: CanvasRenderingContext2D, motion: Motion) {
       const neck = p.neck ?? [60, 52];
       const hip = p.hip ?? [58, 86];
       const [front, rear] = p.feet ?? STAND;
-      line('#777c8a', 10, [hip[0] - 5, hip[1]], bend(hip, rear, -3), rear);
-      line('#8a8f9c', 10, [hip[0] + 5, hip[1]], bend(hip, front, 5), front);
+      if (p.kneel) {
+        line('#777c8a', 10, [hip[0] - 4, hip[1]], [hip[0], 119], [hip[0] - 32, 120]);
+        line('#8a8f9c', 10, [hip[0] + 5, hip[1]], [hip[0] + 28, 97], [hip[0] + 28, 121]);
+      } else {
+        line('#777c8a', 10, [hip[0] - 5, hip[1]], bend(hip, rear, -3), rear);
+        line('#8a8f9c', 10, [hip[0] + 5, hip[1]], bend(hip, front, 5), front);
+      }
       line('#9aa0ae', 26, [neck[0], neck[1] + 10], [hip[0], hip[1] - 6]);
       const arm = (colour: string, side: number, hand: Spot) => { line(colour, 8, [neck[0] + side, neck[1] + 6], bend(neck, hand, side / 4), hand); dot('#e9ecf4', hand, 5); };
       arm('#777c8a', -10, p.trail);
@@ -113,8 +128,8 @@ export function drawPoseGuide(g: CanvasRenderingContext2D, motion: Motion) {
 }
 
 /** Where the weapon goes in each picture. Heroes are flipped to face left. A staff is what they cast with, so it is in that hand. */
-export const guideMarks = (hero: boolean, motion: Motion = null, staff = false): HandMark[] =>
-  posesOf(motion).map((p) => {
+export const guideMarks = (hero: boolean, motion: Motion = null, staff = false, cast?: CastPose): HandMark[] =>
+  posesOf(motion, cast).map((p) => {
     const waits = p.other && !staff;
     const [x, y] = waits ? p.trail : p.lead;
     const turn = (((p.other && staff ? 12 : p.aim) + 540) % 360) - 180;
@@ -127,4 +142,4 @@ const spots = (p: GuidePose, hero: boolean): Hands => {
   return { lead, trail };
 };
 /** Where both hands were meant to be, for finding out which hand is which. */
-export const guideHands = (hero: boolean, motion: Motion = null): Hands[] => posesOf(motion).map((p) => spots(p, hero));
+export const guideHands = (hero: boolean, motion: Motion = null, cast?: CastPose): Hands[] => posesOf(motion, cast).map((p) => spots(p, hero));

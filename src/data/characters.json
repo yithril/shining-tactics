@@ -546,11 +546,12 @@
     },
     "spritePalette": {
       "primary": "#2d4578",
+      "secondary": "#47301e",
       "cape": "#c25a72",
-      "accent": "#a8b4cc",
-      "secondary": "#47301e"
+      "accent": "#a8b4cc"
     },
     "portraitMood": "mage",
+    "assetId": "set__nyala__map_my87kwvn0",
     "portraitAssetId": "portrait_nyala",
     "joins": "start",
     "minBond": 0,
@@ -576,9 +577,6 @@
         "portraitAssetId": "portrait_nyala_promoted"
       }
     ],
-    "frontAssetId": "set__nyala__front_my87i3dv0",
-    "backAssetId": "set__nyala__back_my87j50m0",
-    "assetId": "set__nyala__map_my87kwvn0",
     "battleArt": {
       "assetId": "set__nyala__battle_my87m18h0",
       "marks": [
@@ -710,6 +708,8 @@
         }
       ]
     },
+    "frontAssetId": "set__nyala__front_my87i3dv0",
+    "backAssetId": "set__nyala__back_my87j50m0",
     "picturesLocked": true
   },
   {
@@ -1348,12 +1348,13 @@
       "mov": 5
     },
     "spritePalette": {
-      "primary": "#b46c3c",
-      "secondary": "#6e4624",
-      "cape": "#6c3c24",
-      "accent": "#fcb454"
+      "primary": "#1f5c32",
+      "secondary": "#9e6a3b",
+      "cape": "#347d43",
+      "accent": "#f0c44d"
     },
     "portraitMood": "healer",
+    "assetId": "set__kel__map_my8826lr0",
     "portraitAssetId": "portrait_kel",
     "joins": "start",
     "minBond": 0,
@@ -1379,7 +1380,143 @@
         },
         "portraitAssetId": "portrait_kel_promoted"
       }
-    ]
+    ],
+    "battleArt": {
+      "assetId": "set__kel__battle_my88493f0",
+      "marks": [
+        {
+          "x": 0.178,
+          "y": 0.446,
+          "angle": -35,
+          "shield": {
+            "x": 0.547,
+            "y": 0.573
+          }
+        },
+        {
+          "x": 0.196,
+          "y": 0.553,
+          "angle": -35,
+          "shield": {
+            "x": 0.532,
+            "y": 0.657
+          }
+        },
+        {
+          "x": 0.291,
+          "y": 0.662,
+          "angle": -160,
+          "shield": {
+            "x": 0.789,
+            "y": 0.448
+          }
+        },
+        {
+          "x": 0.305,
+          "y": 0.114,
+          "angle": 15,
+          "shield": {
+            "x": 0.701,
+            "y": 0.447
+          }
+        },
+        {
+          "x": 0.029,
+          "y": 0.437,
+          "angle": -90,
+          "shield": {
+            "x": 0.593,
+            "y": 0.536
+          }
+        },
+        {
+          "x": 0.155,
+          "y": 0.788,
+          "angle": -130,
+          "shield": {
+            "x": 0.548,
+            "y": 0.609
+          }
+        },
+        {
+          "x": 0.445,
+          "y": 0.485,
+          "angle": -42,
+          "shield": {
+            "x": 0.566,
+            "y": 0.506
+          }
+        },
+        {
+          "x": 0.345,
+          "y": 0.57,
+          "angle": -32,
+          "shield": {
+            "x": 0.379,
+            "y": 0.633
+          }
+        },
+        {
+          "x": 0.264,
+          "y": 0.381,
+          "angle": -18,
+          "shield": {
+            "x": 0.477,
+            "y": 0.565
+          }
+        },
+        {
+          "x": 0.263,
+          "y": 0.362,
+          "angle": -12,
+          "shield": {
+            "x": 0.515,
+            "y": 0.564
+          }
+        },
+        {
+          "x": 0.296875,
+          "y": 0.109375,
+          "angle": -12,
+          "shield": {
+            "x": 0.629,
+            "y": 0.553
+          }
+        },
+        {
+          "x": 0.337,
+          "y": 0.057,
+          "angle": -12,
+          "shield": {
+            "x": 0.591,
+            "y": 0.521
+          }
+        },
+        {
+          "x": 0.249,
+          "y": 0.553,
+          "angle": -150,
+          "shield": {
+            "x": 0.657,
+            "y": 0.576
+          }
+        },
+        {
+          "x": 0.202,
+          "y": 0.847,
+          "angle": -90,
+          "shield": {
+            "x": 0.334,
+            "y": 0.725
+          }
+        }
+      ]
+    },
+    "frontAssetId": "set__kel__front_my8864cw0",
+    "backAssetId": "set__kel__back_my880ijv0",
+    "castWords": "A quiet, heartfelt prayer: head bowed, both hands pressed closely together, one just above the other",
+    "castPose": "pray",
+    "picturesLocked": true
   },
   {
     "id": "truffles",

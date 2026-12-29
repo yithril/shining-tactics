@@ -143,6 +143,7 @@ function Making({ c }: { c: CharacterDef }) {
           {face && (
             <>
               <TextField label={`How ${c.creature ? 'does it' : 'do they'} cast? You can leave this empty.`} value={c.castWords ?? ''} placeholder={c.creature ? 'Glows and spreads its tentacles wide' : 'Raises an open hand, then pushes it forward'} onCommit={(castWords) => change(c.id, { castWords })} />
+              {!c.creature && <CastPosePick c={c} set={(p) => change(c.id, p)} />}
               <button className="wb-btn wb-btn-primary huge" disabled={!lab.ready || Boolean(job?.doing)} onClick={() => void makeHero(c)}>{job?.doing ? `Drawing ${job.doing}…` : c.frontAssetId ? 'Make the rest' : foe ? 'Make the whole monster' : 'Make the whole hero'}</button>
               {job?.doing
                 ? <span role="status">This takes a few minutes. You can go back and keep building.</span>
@@ -158,6 +159,11 @@ function Making({ c }: { c: CharacterDef }) {
 }
 
 /** Most people leave this alone. Creatures get their own kind of body, and their own way to attack. */
+/** How their body moves with every spell. */
+function CastPosePick({ c, set }: { c: CharacterDef; set: (p: Partial<CharacterDef>) => void }) {
+  return <Pick label="Casting pose. Used the next time they are drawn." value={c.castPose ?? ''} groups={[{ value: '', label: 'Raises a hand' }, { value: 'pray', label: 'Prays' }]} onChange={(v) => set({ castPose: v === 'pray' ? v : undefined })} />;
+}
+
 function Shape({ c, words }: { c: CharacterDef; words: boolean }) {
   return (
     <>
@@ -317,6 +323,7 @@ function Details({ c, onGone }: { c: CharacterDef; onGone: () => void }) {
         <div className="stack">
           {!whatIsMissing(c) && <Shape c={c} words />}
           <TextField label="How they cast, for every spell. Used the next time they are drawn." value={c.castWords ?? ''} placeholder="Raises an open hand, then pushes it forward" onCommit={(castWords) => set({ castWords })} />
+          {!c.creature && <CastPosePick c={c} set={set} />}
           <label className="check"><input type="checkbox" checked={Boolean(c.picturesLocked)} onChange={(e) => set({ picturesLocked: e.target.checked || undefined })} /> Lock their pictures, so nothing replaces them by accident</label>
           <fieldset disabled={c.picturesLocked} className="row">
             <PicturePick label="Portrait" kinds={['portraits']} value={c.portraitAssetId} onChange={(portraitAssetId) => set({ portraitAssetId })} />
