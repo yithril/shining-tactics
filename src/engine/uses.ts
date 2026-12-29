@@ -87,6 +87,7 @@ export function picturesNeeded(d: GameData): Array<{ who: string; id: string }> 
       ...[...ownPictures(c), c.signature?.assetId, ...Object.values(c.moves ?? {}).map((m) => m?.assetId)].map((id): [string, string | undefined] => [c.name, id]),
       ...(c.promotions ?? []).flatMap((p) => [...ownPictures(p), ...Object.values(p.moves ?? {}).map((m) => m?.assetId)].map((id): [string, string | undefined] => [`${c.name}, promoted`, id])),
     ]),
+    ...d.townMaps.flatMap((t) => (t.lounge ?? []).map((s): [string, string | undefined] => [`${t.name}: a hero's own corner`, s.busy?.assetId])),
     ...d.townMaps.flatMap((t) => t.things.flatMap((x): Array<[string, string | undefined]> => [x.assetId, x.sleepAssetId, x.portraitAssetId, x.frontAssetId, x.backAssetId].map((id) => [`${t.name}: ${x.name}`, id]))),
     [d.campaign.storyteller.name, d.campaign.storyteller.assetId],
     [d.campaign.storyteller.name, d.campaign.storyteller.portraitAssetId],
@@ -127,6 +128,11 @@ export function brokenPointers(d: Omit<GameData, 'gameStyle'>): string[] {
     for (const p of m.portals) {
       needFlag(p.unlockFlag, `${m.name}, door "${p.label}"`);
     }
+    for (const t of 'things' in m ? m.things : []) {
+      needFlag(t.showsWhen, `${m.name}, ${t.name}`);
+      needFlag(t.goesWhen, `${m.name}, ${t.name}`);
+    }
+    for (const s of ('lounge' in m && m.lounge) || []) needFlag(s.when, `${m.name}, a hero's own corner`);
   }
   for (const c of d.characters) {
     if ([gearOf(c).weaponId, gearOf(c).shieldId, ...(c.carries ?? []).map((x) => x.itemId)].some((i) => i && !items.has(i))) out.push(`${c.name}: something they have was deleted.`);

@@ -92,6 +92,9 @@ export function ThingPanel({ thing, mapId, onChange, onGone, onCast, onItem, onP
           )}
           {person && <label className="check" title="Their soul is gone. They lie asleep until a scene wakes them."><input type="checkbox" checked={Boolean(thing.asleep)} onChange={(e) => onChange({ asleep: e.target.checked || undefined })} /> Asleep from the start</label>}
           <label className="check"><input type="checkbox" checked={Boolean(thing.startsHidden)} onChange={(e) => onChange({ startsHidden: e.target.checked || undefined })} /> Hidden until a scene shows {person ? 'them' : 'it'}</label>
+          {!thing.startsHidden && <MomentPick label="Shows up when" value={thing.showsWhen} none="From the start" onChange={(showsWhen) => onChange({ showsWhen })} />}
+          <MomentPick label="Goes away when" value={thing.goesWhen} none="Never" onChange={(goesWhen) => onChange({ goesWhen })} />
+          {thing.kind === 'object' && <label className="check"><input type="checkbox" checked={Boolean(thing.flat)} onChange={(e) => onChange({ flat: e.target.checked || undefined })} /> People can walk over it</label>}
           <DeleteButton what={cast ? 'from this map' : person ? 'villager' : 'it'} uses={uses} onDelete={remove} />
         </div>
       </details>

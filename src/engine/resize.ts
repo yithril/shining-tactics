@@ -42,6 +42,7 @@ export function resizeMap(d: Maps, mapId: string, by: Edges, fill: string): Part
 
   const inTheWay =
     town?.things.find(out)?.name ??
+    (town?.lineup?.some(out) || town?.lounge?.some(out) ? 'A place where a hero stands' : undefined) ??
     (town ?? (battle ? undefined : d.worldMap))?.portals.find(out)?.label ??
     (battle?.placements.some(out) ? 'An enemy' : undefined) ??
     (battle?.startSquares.some(out) || (town && out(town.start)) ? 'A starting place' : undefined) ??
@@ -67,7 +68,7 @@ export function resizeMap(d: Maps, mapId: string, by: Edges, fill: string): Part
       const mine = m.id === mapId;
       return {
         ...m,
-        ...(mine ? { ...size, groundRows: ground, topRows, ...(roofs ? { roofRows: grown(roofs, EMPTY) } : {}), things: m.things.map(shift), start: shift(m.start) } : {}),
+        ...(mine ? { ...size, groundRows: ground, topRows, ...(roofs ? { roofRows: grown(roofs, EMPTY) } : {}), things: m.things.map(shift), ...(m.lineup ? { lineup: m.lineup.map(shift) } : {}), ...(m.lounge ? { lounge: m.lounge.map(shift) } : {}), start: shift(m.start) } : {}),
         portals: m.portals.map((p) => arrive(mine ? shift(p) : p)),
       };
     }),

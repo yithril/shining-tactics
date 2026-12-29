@@ -10,13 +10,10 @@ const townLook = (t: LiveThing): Look => ({
   assetId: t.assetId,
 });
 
-/** Someone who stands or walks on a map, with their shadow. */
+/** Someone who stands or walks on a map. */
 export function createPerson(scene: Phaser.Scene, look: Look, extras: Phaser.GameObjects.GameObject[] = []) {
-  const shadow = scene.add.graphics();
-  shadow.fillStyle(0x050912, 0.45);
-  shadow.fillRect(-10, 11, 20, 4);
   const figure = new MapFigure(scene, look);
-  return { figure, container: scene.add.container(0, 0, [shadow, figure.image, ...extras]) };
+  return { figure, container: scene.add.container(0, 0, [figure.image, ...extras]) };
 }
 
 const SLEEP = 'sleep';
@@ -25,8 +22,6 @@ const SLEEP = 'sleep';
 export function setAsleep(scene: Phaser.Scene, body: Phaser.GameObjects.Container, thing: LiveThing, asleep: boolean) {
   const figure = body.getData('figure') as MapFigure | undefined;
   if (!figure || Boolean(body.getData(SLEEP)) === asleep) return;
-  const shadow = body.list[0] as Phaser.GameObjects.Graphics;
-  shadow.setVisible(!asleep);
   figure.image.setVisible(!asleep);
   if (!asleep) {
     for (const part of body.getData(SLEEP) as Phaser.GameObjects.GameObject[]) {
@@ -87,7 +82,11 @@ export function createThingSprite(scene: Phaser.Scene, thing: LiveThing): Phaser
   }
   const key = `asset_${thing.assetId}`;
   if (thing.assetId && scene.textures.exists(key)) {
-    return scene.add.container(0, 0, [scene.add.image(0, 0, key).setDisplaySize(32, 32)]).setDepth(9);
+    const img = scene.add.image(0, 0, key);
+    // Bigger pictures keep their size and stand on the square by their feet.
+    if (thing.kind === 'object' && (img.width > 64 || img.height > 64)) img.setOrigin(0.5, 1).setY(16).setDisplaySize(img.width / 2, img.height / 2);
+    else img.setDisplaySize(32, 32);
+    return scene.add.container(0, 0, [img]).setDepth(thing.flat ? 1.5 : 9);
   }
   const g = scene.add.graphics();
   const box = (colour: number, x: number, y: number, w: number, h: number, alpha = 1) => {

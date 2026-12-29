@@ -178,6 +178,7 @@ export function GamePlayer({ data, approvedAssets, audioTracks, musicMode = 'bos
             </select>
           </label>
           <button className="wb-btn" onClick={() => session.openShop()}>Shop</button>
+          {(view === 'town' || view === 'hq') && !session.playing && <TryMoments session={session} mapId={mapId} />}
           {view === 'battle' && battle?.outcome === 'ongoing' && !session.playing && (
             <>
               <button className="wb-btn" onClick={() => { battle.outcome = 'victory'; session.battleOver(); }}>Win this battle</button>
@@ -254,6 +255,16 @@ export function GamePlayer({ data, approvedAssets, audioTracks, musicMode = 'bos
       )}
     </div>
   );
+}
+
+/** Testing: switches the story moments this map waits for. */
+function TryMoments({ session, mapId }: { session: GameSession; mapId: string }) {
+  const things = session.data.townMaps.find((m) => m.id === mapId)?.things ?? [];
+  const used = new Set(things.flatMap((t) => [t.showsWhen, t.goesWhen]));
+  return session.data.storyFlags.filter((f) => used.has(f.id)).map((f) => {
+    const on = session.story.flags.includes(f.id);
+    return <button key={f.id} className={`wb-btn ${on ? 'wb-btn-gold' : ''}`} aria-pressed={on} onClick={(e) => { e.currentTarget.blur(); session.tryMoment(f.id, !on); }}>{f.label}</button>;
+  });
 }
 
 /** Starts Phaser when shown and stops it when hidden. */
@@ -377,8 +388,9 @@ function HqFrame({ session, assets, onSelect, stage }: { stage: Stage; session: 
     stage.current = scene.current;
     return [scene.current];
   });
-  const { roster, playing } = session;
+  const { roster, playing, hall } = session;
   useEffect(() => scene.current?.setFrozen(playing), [playing]);
+  useEffect(() => { if (hall) scene.current?.applyHall(hall); }, [hall]);
   const shown = useRef(roster);
   useEffect(() => {
     if (roster === shown.current) return;

@@ -1448,6 +1448,8 @@ export class BattleScene extends Phaser.Scene {
     const { container, figure } = createPerson(this, u.look, [hpGfx]);
     this.figures.set(u.id, figure);
     container.setPosition(u.col * 32 + 16, u.row * 32 + 16).setDepth(10);
+    // Only battles draw a shadow, behind the health bar.
+    container.addAt(this.add.graphics().fillStyle(0x050912, 0.45).fillRect(-10, 11, 20, 4), 0);
     container.addAt(this.add.graphics().setName('water'), 2);
     // Shields go round them, but never over their health.
     container.addAt(this.add.graphics().setName('wardFront'), container.getIndex(hpGfx));

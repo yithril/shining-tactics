@@ -2479,5 +2479,224 @@
     },
     "stands": true,
     "set": "Village"
+  },
+  {
+    "id": "bunk_red",
+    "name": "Bunk bed, red quilts",
+    "code": "Ā",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#5b2523",
+      "accent": "#40191b",
+      "highlight": "#9e3634"
+    },
+    "assetId": "hq_bunk_red",
+    "set": "Furniture",
+    "stands": true
+  },
+  {
+    "id": "bunk_blue",
+    "name": "Bunk bed, blue quilts",
+    "code": "ā",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#403523",
+      "accent": "#2c251b",
+      "highlight": "#5b6a9e"
+    },
+    "assetId": "hq_bunk_blue",
+    "set": "Furniture",
+    "stands": true
+  },
+  {
+    "id": "bunk_green",
+    "name": "Bunk bed, green quilts",
+    "code": "Ă",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#403523",
+      "accent": "#2c251b",
+      "highlight": "#5b9e5e"
+    },
+    "assetId": "hq_bunk_green",
+    "set": "Furniture",
+    "stands": true
+  },
+  {
+    "id": "long_table",
+    "name": "Long table with cups",
+    "code": "ă",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#805033",
+      "accent": "#4a2a1a",
+      "highlight": "#ae7c46"
+    },
+    "assetId": "hq_long_table",
+    "set": "Furniture",
+    "joins": "row",
+    "stands": true,
+    "talkOver": true
+  },
+  {
+    "id": "altar",
+    "name": "Altar of the Church of Light",
+    "code": "Ą",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#b9bccb",
+      "accent": "#8d9030",
+      "highlight": "#f4f1e6"
+    },
+    "assetId": "hq_altar",
+    "set": "Furniture",
+    "joins": "row",
+    "stands": true,
+    "talkOver": true
+  },
+  {
+    "id": "side_left",
+    "name": "Side wall, left",
+    "code": "ą",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#171019",
+      "accent": "#171019",
+      "highlight": "#5b3a22"
+    },
+    "assetId": "hq_side_left",
+    "set": "Houses"
+  },
+  {
+    "id": "side_right",
+    "name": "Side wall, right",
+    "code": "Ć",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#171019",
+      "accent": "#171019",
+      "highlight": "#5b3a22"
+    },
+    "assetId": "hq_side_right",
+    "set": "Houses"
+  },
+  {
+    "id": "plaster_crack",
+    "name": "Inside wall, cracked plaster",
+    "code": "ć",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#e8d8b4",
+      "accent": "#755039",
+      "highlight": "#e8d8b4"
+    },
+    "assetId": "hq_plaster_crack",
+    "set": "Houses"
+  },
+  {
+    "id": "floor_patched",
+    "name": "Plank floor, mended",
+    "code": "Ĉ",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#a27a50",
+      "accent": "#a27a50",
+      "highlight": "#c79a63"
+    },
+    "assetId": "hq_floor_patched",
+    "set": "Houses"
+  },
+  {
+    "id": "inside_stone",
+    "name": "Inside wall, stone",
+    "code": "ĉ",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#8590ae",
+      "accent": "#66708f",
+      "highlight": "#c3cadb"
+    },
+    "assetId": "hq_chapel_stone",
+    "set": "Houses"
   }
 ]

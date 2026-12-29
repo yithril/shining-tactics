@@ -37,7 +37,12 @@ export interface TownState {
   facing: Facing;
   things: LiveThing[];
   portals: LivePortal[];
+  /** HQ: where the Force and everyone else stand. */
+  lineup?: Square[];
+  lounge?: RestingPlace[];
 }
+
+export type RestingPlace = NonNullable<TownMapDef['lounge']>[number] & { hidden?: boolean };
 
 export interface Square {
   col: number;
@@ -58,7 +63,7 @@ export function getPortalAt(state: TownState, col: number, row: number): LivePor
 
 /** A person, chest, crate, sign or object standing on a square (floor switches do not block). */
 export function getSolidAt(state: TownState, col: number, row: number): LiveThing | undefined {
-  return state.things.find((t) => !t.hidden && t.kind !== 'switch' && t.col === col && t.row === row);
+  return state.things.find((t) => !t.hidden && !t.flat && t.kind !== 'switch' && t.col === col && t.row === row);
 }
 
 export function getSwitchAt(state: TownState, col: number, row: number): LiveThing | undefined {
@@ -93,6 +98,10 @@ export function getFacedThing(s: TownState, dx: number, dy: number): LiveThing |
 
 const isFree = (s: TownState, c: number, r: number) => isTownTileWalkable(s, c, r) && !getSolidAt(s, c, r);
 
+/** Whether something is out of sight before any scene has moved it. */
+const awayAtFirst = (t: TownThing, flags: readonly string[]) =>
+  Boolean(t.goesWhen && flags.includes(t.goesWhen)) || (t.showsWhen ? !flags.includes(t.showsWhen) : Boolean(t.startsHidden));
+
 /** Applies what the story has changed (moved stones, opened chests, unlocked doors) to a town. */
 export function applyStoryToTown(state: TownState, map: TownMapDef, story: StoryState): TownState {
   const progress = story.things[map.id] ?? {};
@@ -110,16 +119,36 @@ export function applyStoryToTown(state: TownState, map: TownMapDef, story: Story
         home,
         col: at.col,
         row: at.row,
-        hidden: p.hidden ?? t.startsHidden ?? false,
+        hidden: p.hidden ?? awayAtFirst(t, story.flags),
         opened: p.opened ?? false,
         asleep: p.asleep ?? t.asleep ?? false,
       };
     }),
     portals: map.portals.map((p) => ({ ...p, locked: !isOpen(p.unlockFlag, story.flags) })),
+    lounge: map.lounge?.map((s) => ({ ...s, hidden: Boolean(s.when && !story.flags.includes(s.when)) })),
   };
 }
 
 /** Nearest square a person could stand on, so nobody ever arrives inside a wall. */
+/** Where everyone who is not in the Force spends their time. A corner made during the story beats their first place, and stays empty without them. */
+export function restingPlaces(all: readonly RestingPlace[], heroIds: readonly string[]): Map<string, RestingPlace> {
+  const lounge = all.filter((s) => !s.hidden);
+  const own = new Map<string, RestingPlace>();
+  for (const id of heroIds) {
+    const spots = lounge.filter((s) => s.heroId === id);
+    const spot = spots.find((s) => s.when) ?? spots[0];
+    if (spot) own.set(id, spot);
+  }
+  const taken = new Set(own.values());
+  const shared = lounge.filter((s) => !s.when && !taken.has(s));
+  const rest = shared.length ? shared : lounge;
+  let next = 0;
+  return new Map(heroIds.flatMap((id) => {
+    const spot = own.get(id) ?? rest[next++ % rest.length];
+    return spot ? [[id, spot] as const] : [];
+  }));
+}
+
 export function nearestFreeSquare(state: TownState, col: number, row: number): Square {
   for (let d = 0; d <= state.cols + state.rows; d++) {
     for (let r = row - d; r <= row + d; r++) {
@@ -159,6 +188,8 @@ export function createTownState(
     facing,
     things: [],
     portals: [],
+    lineup: map.lineup,
+    lounge: map.lounge,
   };
   const state = applyStoryToTown(base, map, story);
   const at = arriveAt ?? map.start;

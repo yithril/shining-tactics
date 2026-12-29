@@ -423,5 +423,936 @@
         "fastTravelEnabled": true
       }
     ]
+  },
+  {
+    "id": "alterone_warehouse",
+    "name": "The old warehouse",
+    "kind": "hq",
+    "cols": 18,
+    "rows": 20,
+    "groundRows": [
+      "ąooćooćooooćooćooĆ",
+      "ąqqqqqqqqqqqqqqqqĆ",
+      "ąqqqqqqqqqqqqqqqqĆ",
+      "ąqqqqqqqqqqqqqqqqĆ",
+      "ąqqqqqqqqqqqqqqqqĆ",
+      "ąqqqqqqqqqqqqqqqqĆ",
+      "ąqqqqqqqqqqqqqqqqĆ",
+      "ąqqqqqqqqqĈqqqqqqĆ",
+      "ąqqqĈqqqqqqqqqqqqĆ",
+      "ąqqqqq555555qqqqqĆ",
+      "ąqqqqq555555qqqqqĆ",
+      "ąqqqqq555555qqqqqĆ",
+      "ąqqqqq555555qqqqqĆ",
+      "ąqqqqq555555ĈqqqqĆ",
+      "ąqqqqqqqqqqqqqqqqĆ",
+      "ąqqqqqqqqqqqqqqqqĆ",
+      "ąqqqqqqqqqqqqqqqqĆ",
+      "ąqqqqqqqqqqqqqqqqĆ",
+      "ąqqqqqqqqqqqqqqqqĆ",
+      "ąnnnnnnnqqnnnnnnnĆ"
+    ],
+    "topRows": [
+      "........Þ.........",
+      ".ĀāĂĀāĂ....ĀāĂĀāĂ.",
+      "..................",
+      "........ăă........",
+      ".Āā.ăă......ăă.ĂĀ.",
+      "..................",
+      ".ā..ăă..ăă..ăă..Ă.",
+      "..................",
+      "..................",
+      "..................",
+      "..................",
+      "..................",
+      "..................",
+      "..................",
+      "..................",
+      ".ĉĉĉĉ........ĉĉĉĉ.",
+      ".ÎÍ.Ï...........Í.",
+      ".Ò888........ĄĄĄÓ.",
+      "..................",
+      ".................."
+    ],
+    "tileSet": "Furniture",
+    "things": [
+      {
+        "id": "aurora",
+        "kind": "person",
+        "name": "Aurora",
+        "col": 3,
+        "row": 16,
+        "color": "#2d4578",
+        "accent": "#f0c44d",
+        "assetId": "villager_aurora",
+        "portraitAssetId": "portrait_aurora"
+      },
+      {
+        "id": "friar_andrews",
+        "kind": "person",
+        "name": "Friar Andrews",
+        "col": 14,
+        "row": 16,
+        "color": "#2d4578",
+        "accent": "#f0c44d",
+        "assetId": "villager_friar_andrews",
+        "portraitAssetId": "portrait_friar_andrews",
+        "priest": true
+      },
+      {
+        "id": "hq1_candles_1",
+        "kind": "object",
+        "name": "Candle stand",
+        "col": 13,
+        "row": 16,
+        "assetId": "prop_candles"
+      },
+      {
+        "id": "hq1_candles_2",
+        "kind": "object",
+        "name": "Candle stand",
+        "col": 15,
+        "row": 16,
+        "assetId": "prop_candles"
+      },
+      {
+        "id": "hq1_crates_brew_1",
+        "kind": "object",
+        "name": "Crates",
+        "col": 1,
+        "row": 9,
+        "assetId": "prop_crates",
+        "goesWhen": "home_brewery"
+      },
+      {
+        "id": "hq1_crates_brew_2",
+        "kind": "object",
+        "name": "Crate",
+        "col": 2,
+        "row": 9,
+        "assetId": "prop_crate",
+        "goesWhen": "home_brewery"
+      },
+      {
+        "id": "hq1_crates_brew_3",
+        "kind": "object",
+        "name": "Crate",
+        "col": 1,
+        "row": 10,
+        "assetId": "prop_crate",
+        "goesWhen": "home_brewery"
+      },
+      {
+        "id": "hq1_crates_brew_4",
+        "kind": "object",
+        "name": "Barrels",
+        "col": 2,
+        "row": 10,
+        "assetId": "house_barrels",
+        "goesWhen": "home_brewery"
+      },
+      {
+        "id": "hq1_crates_train_1",
+        "kind": "object",
+        "name": "Crates",
+        "col": 1,
+        "row": 13,
+        "assetId": "prop_crates",
+        "goesWhen": "home_training"
+      },
+      {
+        "id": "hq1_crates_train_2",
+        "kind": "object",
+        "name": "Crates",
+        "col": 2,
+        "row": 13,
+        "assetId": "prop_crates",
+        "goesWhen": "home_training"
+      },
+      {
+        "id": "hq1_crates_train_3",
+        "kind": "object",
+        "name": "Crate",
+        "col": 3,
+        "row": 13,
+        "assetId": "prop_crate",
+        "goesWhen": "home_training"
+      },
+      {
+        "id": "hq1_crates_books_1",
+        "kind": "object",
+        "name": "Crates",
+        "col": 16,
+        "row": 9,
+        "assetId": "prop_crates",
+        "goesWhen": "home_library"
+      },
+      {
+        "id": "hq1_crates_books_2",
+        "kind": "object",
+        "name": "Crate",
+        "col": 15,
+        "row": 10,
+        "assetId": "prop_crate",
+        "goesWhen": "home_library"
+      },
+      {
+        "id": "hq1_crates_books_3",
+        "kind": "object",
+        "name": "Crates",
+        "col": 16,
+        "row": 10,
+        "assetId": "prop_crates",
+        "goesWhen": "home_library"
+      },
+      {
+        "id": "hq1_crates_books_4",
+        "kind": "object",
+        "name": "Barrels",
+        "col": 15,
+        "row": 9,
+        "assetId": "house_barrels",
+        "goesWhen": "home_library"
+      },
+      {
+        "id": "hq1_crates_bag_1",
+        "kind": "object",
+        "name": "Crates",
+        "col": 16,
+        "row": 13,
+        "assetId": "prop_crates",
+        "goesWhen": "home_practice"
+      },
+      {
+        "id": "hq1_crates_bag_2",
+        "kind": "object",
+        "name": "Crate",
+        "col": 15,
+        "row": 13,
+        "assetId": "prop_crate",
+        "goesWhen": "home_practice"
+      },
+      {
+        "id": "hq1_brew_1",
+        "kind": "object",
+        "name": "Brewing kettle",
+        "col": 1,
+        "row": 9,
+        "assetId": "prop_kettle",
+        "showsWhen": "home_brewery"
+      },
+      {
+        "id": "hq1_brew_2",
+        "kind": "object",
+        "name": "Kegs",
+        "col": 2,
+        "row": 9,
+        "assetId": "prop_kegs",
+        "showsWhen": "home_brewery"
+      },
+      {
+        "id": "hq1_brew_3",
+        "kind": "object",
+        "name": "Keg",
+        "col": 3,
+        "row": 9,
+        "assetId": "prop_keg",
+        "showsWhen": "home_brewery"
+      },
+      {
+        "id": "hq1_brew_4",
+        "kind": "object",
+        "name": "Beer table",
+        "col": 2,
+        "row": 11,
+        "assetId": "prop_beer_table",
+        "showsWhen": "home_brewery"
+      },
+      {
+        "id": "hq1_train_1",
+        "kind": "object",
+        "name": "Straw dummy",
+        "col": 1,
+        "row": 13,
+        "assetId": "prop_dummy",
+        "showsWhen": "home_training"
+      },
+      {
+        "id": "hq1_train_2",
+        "kind": "object",
+        "name": "Straw dummy",
+        "col": 2,
+        "row": 14,
+        "assetId": "prop_dummy_helmet",
+        "showsWhen": "home_training"
+      },
+      {
+        "id": "hq1_train_3",
+        "kind": "object",
+        "name": "Straw dummy",
+        "col": 3,
+        "row": 13,
+        "assetId": "prop_dummy_arrows",
+        "showsWhen": "home_training"
+      },
+      {
+        "id": "hq1_train_4",
+        "kind": "object",
+        "name": "Target",
+        "col": 5,
+        "row": 14,
+        "assetId": "prop_target",
+        "showsWhen": "home_training"
+      },
+      {
+        "id": "hq1_books_1",
+        "kind": "object",
+        "name": "Blue carpet",
+        "col": 14,
+        "row": 11,
+        "assetId": "house_rug_blue",
+        "showsWhen": "home_library",
+        "flat": true
+      },
+      {
+        "id": "hq1_books_2",
+        "kind": "object",
+        "name": "Bookcase",
+        "col": 13,
+        "row": 8,
+        "assetId": "house_bookcase",
+        "showsWhen": "home_library"
+      },
+      {
+        "id": "hq1_books_3",
+        "kind": "object",
+        "name": "Bookcase",
+        "col": 14,
+        "row": 8,
+        "assetId": "house_bookcase_plants",
+        "showsWhen": "home_library"
+      },
+      {
+        "id": "hq1_books_4",
+        "kind": "object",
+        "name": "Bookcase",
+        "col": 15,
+        "row": 8,
+        "assetId": "house_bookcase",
+        "showsWhen": "home_library"
+      },
+      {
+        "id": "hq1_books_5",
+        "kind": "object",
+        "name": "Pile of books",
+        "col": 16,
+        "row": 8,
+        "assetId": "prop_books",
+        "showsWhen": "home_library"
+      },
+      {
+        "id": "hq1_books_6",
+        "kind": "object",
+        "name": "Armchair",
+        "col": 15,
+        "row": 9,
+        "assetId": "house_armchair",
+        "showsWhen": "home_library"
+      },
+      {
+        "id": "hq1_books_7",
+        "kind": "object",
+        "name": "Pile of books",
+        "col": 13,
+        "row": 9,
+        "assetId": "prop_books_open",
+        "showsWhen": "home_library"
+      },
+      {
+        "id": "hq1_books_8",
+        "kind": "object",
+        "name": "Pile of books",
+        "col": 16,
+        "row": 10,
+        "assetId": "prop_books",
+        "showsWhen": "home_library"
+      },
+      {
+        "id": "hq1_cook_1",
+        "kind": "object",
+        "name": "Stew pot",
+        "col": 7,
+        "row": 2,
+        "assetId": "prop_stew",
+        "showsWhen": "home_kitchen"
+      },
+      {
+        "id": "hq1_cook_2",
+        "kind": "object",
+        "name": "Shelf of bread",
+        "col": 9,
+        "row": 0,
+        "assetId": "house_bread_shelf",
+        "showsWhen": "home_kitchen"
+      },
+      {
+        "id": "hq1_cook_3",
+        "kind": "object",
+        "name": "Rack of herbs",
+        "col": 7,
+        "row": 0,
+        "assetId": "house_herb_rack",
+        "showsWhen": "home_kitchen"
+      },
+      {
+        "id": "hq1_cook_4",
+        "kind": "object",
+        "name": "Crate of apples",
+        "col": 10,
+        "row": 1,
+        "assetId": "prop_apples",
+        "showsWhen": "home_kitchen"
+      },
+      {
+        "id": "hq1_bag_1",
+        "kind": "object",
+        "name": "Punching bag stand",
+        "col": 15,
+        "row": 13,
+        "assetId": "prop_bag_stand",
+        "showsWhen": "home_practice"
+      },
+      {
+        "id": "hq1_bag_3",
+        "kind": "object",
+        "name": "Punching bag",
+        "col": 15,
+        "row": 13,
+        "assetId": "prop_bag",
+        "showsWhen": "home_practice"
+      },
+      {
+        "id": "hq1_bag_2",
+        "kind": "object",
+        "name": "Practice mat",
+        "col": 14,
+        "row": 14,
+        "assetId": "house_rug_green",
+        "showsWhen": "home_practice",
+        "flat": true
+      },
+      {
+        "id": "hq1_settled_1",
+        "kind": "object",
+        "name": "Picture",
+        "col": 3,
+        "row": 0,
+        "assetId": "prop_picture_1",
+        "showsWhen": "home_settled"
+      },
+      {
+        "id": "hq1_settled_2",
+        "kind": "object",
+        "name": "Picture",
+        "col": 6,
+        "row": 0,
+        "assetId": "prop_picture_2",
+        "showsWhen": "home_settled"
+      },
+      {
+        "id": "hq1_settled_3",
+        "kind": "object",
+        "name": "Picture",
+        "col": 11,
+        "row": 0,
+        "assetId": "prop_picture_3",
+        "showsWhen": "home_settled"
+      },
+      {
+        "id": "hq1_settled_4",
+        "kind": "object",
+        "name": "Picture",
+        "col": 14,
+        "row": 0,
+        "assetId": "prop_picture_1",
+        "showsWhen": "home_settled"
+      },
+      {
+        "id": "hq1_settled_5",
+        "kind": "object",
+        "name": "Armchair",
+        "col": 6,
+        "row": 8,
+        "assetId": "house_armchair_red",
+        "showsWhen": "home_settled"
+      },
+      {
+        "id": "hq1_settled_6",
+        "kind": "object",
+        "name": "Armchair",
+        "col": 11,
+        "row": 8,
+        "assetId": "house_armchair",
+        "showsWhen": "home_settled"
+      },
+      {
+        "id": "hq1_web_1",
+        "kind": "object",
+        "name": "Spiderweb",
+        "col": 1,
+        "row": 0,
+        "assetId": "prop_web_left",
+        "goesWhen": "home_settled",
+        "flat": true
+      },
+      {
+        "id": "hq1_web_2",
+        "kind": "object",
+        "name": "Spiderweb",
+        "col": 16,
+        "row": 0,
+        "assetId": "prop_web_right",
+        "goesWhen": "home_settled",
+        "flat": true
+      },
+      {
+        "id": "hq1_web_3",
+        "kind": "object",
+        "name": "Spiderweb",
+        "col": 1,
+        "row": 12,
+        "assetId": "prop_web_left",
+        "goesWhen": "home_settled",
+        "flat": true
+      },
+      {
+        "id": "hq1_banner_1_1",
+        "kind": "object",
+        "name": "Banner",
+        "col": 5,
+        "row": 10,
+        "assetId": "prop_banner_cheese",
+        "showsWhen": "home_banner_1",
+        "goesWhen": "home_banner_2"
+      },
+      {
+        "id": "hq1_banner_1_2",
+        "kind": "object",
+        "name": "Banner",
+        "col": 12,
+        "row": 10,
+        "assetId": "prop_banner_cheese",
+        "showsWhen": "home_banner_1",
+        "goesWhen": "home_banner_2"
+      },
+      {
+        "id": "hq1_banner_2_1",
+        "kind": "object",
+        "name": "Banner",
+        "col": 5,
+        "row": 10,
+        "assetId": "prop_banner_mug",
+        "showsWhen": "home_banner_2",
+        "goesWhen": "home_banner_3"
+      },
+      {
+        "id": "hq1_banner_2_2",
+        "kind": "object",
+        "name": "Banner",
+        "col": 12,
+        "row": 10,
+        "assetId": "prop_banner_mug",
+        "showsWhen": "home_banner_2",
+        "goesWhen": "home_banner_3"
+      },
+      {
+        "id": "hq1_banner_3_1",
+        "kind": "object",
+        "name": "Banner",
+        "col": 5,
+        "row": 10,
+        "assetId": "prop_banner_pig",
+        "showsWhen": "home_banner_3",
+        "goesWhen": "home_banner_chosen"
+      },
+      {
+        "id": "hq1_banner_3_2",
+        "kind": "object",
+        "name": "Banner",
+        "col": 12,
+        "row": 10,
+        "assetId": "prop_banner_pig",
+        "showsWhen": "home_banner_3",
+        "goesWhen": "home_banner_chosen"
+      },
+      {
+        "id": "hq1_banner_4_1",
+        "kind": "object",
+        "name": "Banner",
+        "col": 5,
+        "row": 10,
+        "assetId": "prop_banner_dawn",
+        "showsWhen": "home_banner_chosen"
+      },
+      {
+        "id": "hq1_banner_4_2",
+        "kind": "object",
+        "name": "Banner",
+        "col": 12,
+        "row": 10,
+        "assetId": "prop_banner_dawn",
+        "showsWhen": "home_banner_chosen"
+      },
+      {
+        "id": "hq1_garden_1",
+        "kind": "object",
+        "name": "Climbing roses",
+        "col": 5,
+        "row": 15,
+        "assetId": "prop_roses",
+        "showsWhen": "home_plants"
+      },
+      {
+        "id": "hq1_garden_2",
+        "kind": "object",
+        "name": "Climbing roses",
+        "col": 6,
+        "row": 15,
+        "assetId": "prop_roses_2",
+        "showsWhen": "home_plants"
+      },
+      {
+        "id": "hq1_garden_3",
+        "kind": "object",
+        "name": "Pots of flowers",
+        "col": 6,
+        "row": 16,
+        "assetId": "prop_flower_pots",
+        "showsWhen": "home_plants"
+      },
+      {
+        "id": "hq1_garden_4",
+        "kind": "object",
+        "name": "Pots of flowers",
+        "col": 7,
+        "row": 16,
+        "assetId": "prop_flower_pots_2",
+        "showsWhen": "home_plants"
+      },
+      {
+        "id": "hq1_garden_5",
+        "kind": "object",
+        "name": "Flower boxes",
+        "col": 6,
+        "row": 17,
+        "assetId": "prop_flowers",
+        "showsWhen": "home_plants"
+      },
+      {
+        "id": "hq1_garden_6",
+        "kind": "object",
+        "name": "Flower boxes",
+        "col": 7,
+        "row": 17,
+        "assetId": "prop_flowers_2",
+        "showsWhen": "home_plants"
+      }
+    ],
+    "lineup": [
+      {
+        "col": 7,
+        "row": 10
+      },
+      {
+        "col": 8,
+        "row": 10
+      },
+      {
+        "col": 9,
+        "row": 10
+      },
+      {
+        "col": 10,
+        "row": 10
+      },
+      {
+        "col": 7,
+        "row": 11
+      },
+      {
+        "col": 8,
+        "row": 11
+      },
+      {
+        "col": 9,
+        "row": 11
+      },
+      {
+        "col": 10,
+        "row": 11
+      },
+      {
+        "col": 7,
+        "row": 12
+      },
+      {
+        "col": 8,
+        "row": 12
+      },
+      {
+        "col": 9,
+        "row": 12
+      },
+      {
+        "col": 10,
+        "row": 12
+      }
+    ],
+    "lounge": [
+      {
+        "col": 11,
+        "row": 2,
+        "heroId": "truffles"
+      },
+      {
+        "col": 13,
+        "row": 5,
+        "heroId": "rikki_tikki"
+      },
+      {
+        "col": 7,
+        "row": 4,
+        "heroId": "sylia"
+      },
+      {
+        "col": 11,
+        "row": 6,
+        "heroId": "jabari"
+      },
+      {
+        "col": 6,
+        "row": 4,
+        "heroId": "grum"
+      },
+      {
+        "col": 14,
+        "row": 7,
+        "heroId": "imara"
+      },
+      {
+        "col": 11,
+        "row": 4,
+        "heroId": "tristran"
+      },
+      {
+        "col": 3,
+        "row": 7,
+        "heroId": "rook"
+      },
+      {
+        "col": 7,
+        "row": 7,
+        "heroId": "thane"
+      },
+      {
+        "col": 6,
+        "row": 6,
+        "heroId": "aldric"
+      },
+      {
+        "col": 10,
+        "row": 5,
+        "heroId": "nyala"
+      },
+      {
+        "col": 9,
+        "row": 5,
+        "heroId": "kel"
+      },
+      {
+        "col": 7,
+        "row": 5,
+        "heroId": "pheodon"
+      },
+      {
+        "col": 3,
+        "row": 5
+      },
+      {
+        "col": 3,
+        "row": 11,
+        "heroId": "thane",
+        "when": "home_brewery",
+        "busy": {
+          "assetId": "busy_thane",
+          "wearing": "set__toren__map_my6myrcy0",
+          "beat": 170,
+          "rest": 11000,
+          "idle": 12,
+          "lean": 3.5,
+          "dx": -1,
+          "friend": "grum",
+          "alone": 5,
+          "spark": {
+            "at": 3,
+            "x": 17,
+            "y": -4
+          }
+        }
+      },
+      {
+        "col": 4,
+        "row": 14,
+        "heroId": "aldric",
+        "when": "home_training"
+      },
+      {
+        "col": 15,
+        "row": 9,
+        "heroId": "nyala",
+        "when": "home_library",
+        "seat": true,
+        "busy": {
+          "assetId": "busy_nyala",
+          "wearing": "set__nyala__map_my87kwvn0",
+          "beat": 240,
+          "rest": 7000,
+          "dx": 2,
+          "dy": 0
+        }
+      },
+      {
+        "col": 7,
+        "row": 1,
+        "heroId": "truffles",
+        "when": "home_kitchen",
+        "busy": {
+          "assetId": "busy_truffles",
+          "wearing": "set__truffles__map_my8dswpv0",
+          "beat": 170,
+          "rest": 7500,
+          "times": 3,
+          "dy": 12
+        }
+      },
+      {
+        "col": 5,
+        "row": 16,
+        "heroId": "kel",
+        "when": "home_plants",
+        "busy": {
+          "assetId": "busy_kel",
+          "wearing": "set__kel__map_my8826lr0",
+          "beat": 220,
+          "rest": 8500,
+          "times": 2,
+          "idle": 4
+        }
+      },
+      {
+        "col": 14,
+        "row": 13,
+        "heroId": "rikki_tikki",
+        "when": "home_practice",
+        "busy": {
+          "assetId": "busy_rikki_tikki",
+          "wearing": "set__rikki_tikki__map_my8fbsph0",
+          "beat": 110,
+          "rest": 9000,
+          "times": 2,
+          "dx": 20,
+          "dy": 1,
+          "hits": {
+            "thingId": "hq1_bag_3",
+            "at": [
+              2,
+              6
+            ],
+            "hangs": true
+          }
+        }
+      },
+      {
+        "col": 14,
+        "row": 9,
+        "heroId": "tristran",
+        "when": "home_library",
+        "face": "right"
+      },
+      {
+        "col": 2,
+        "row": 13,
+        "heroId": "jabari",
+        "when": "home_training",
+        "busy": {
+          "assetId": "busy_jabari",
+          "wearing": "set__jabari__map_my8etv230",
+          "beat": 130,
+          "rest": 8000,
+          "times": 2,
+          "dx": 14,
+          "hits": {
+            "thingId": "hq1_train_3",
+            "at": [
+              3,
+              5,
+              7
+            ]
+          }
+        }
+      },
+      {
+        "col": 4,
+        "row": 11,
+        "heroId": "grum",
+        "when": "home_brewery",
+        "busy": {
+          "assetId": "busy_grum",
+          "wearing": "set__grum__map_my8eqene0",
+          "beat": 170,
+          "rest": 11000,
+          "idle": 12,
+          "lean": -3.5,
+          "flip": true,
+          "dx": 1,
+          "friend": "thane",
+          "alone": 5
+        }
+      },
+      {
+        "col": 6,
+        "row": 2,
+        "heroId": "sylia",
+        "when": "home_kitchen",
+        "face": "right"
+      }
+    ],
+    "start": {
+      "col": 8,
+      "row": 14
+    },
+    "portals": [
+      {
+        "id": "warehouse_exit_1",
+        "label": "Back to town",
+        "col": 8,
+        "row": 19,
+        "targetMapId": "@last",
+        "targetCol": 0,
+        "targetRow": 0,
+        "fastTravelEnabled": true
+      },
+      {
+        "id": "warehouse_exit_2",
+        "label": "Back to town",
+        "col": 9,
+        "row": 19,
+        "targetMapId": "@last",
+        "targetCol": 0,
+        "targetRow": 0,
+        "fastTravelEnabled": true
+      }
+    ],
+    "bgmTrackId": "warehouse_hq_theme"
   }
 ]

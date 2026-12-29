@@ -595,6 +595,12 @@ export const TownThingSchema = z.object({
   gold: z.number().int().nonnegative().optional(),
   itemId: z.string().optional(),
   startsHidden: z.boolean().optional(),
+  /** Only here once this story moment has happened. */
+  showsWhen: z.string().optional(),
+  /** Gone once this story moment has happened. */
+  goesWhen: z.string().optional(),
+  /** Objects: lies on the floor, such as a carpet, so people walk over it. */
+  flat: z.boolean().optional(),
   /** Shopkeepers: the items they sell. Their shop opens once they have spoken. */
   sells: z.array(z.string()).optional(),
   /** People: brings back fallen heroes, once they have spoken. */
@@ -716,6 +722,30 @@ export const GameStyleSchema = z.object({
   tileMaker: z.enum(['crisp', 'standard']),
 });
 
+/** What a hero does in their own corner of the headquarters: a strip of pictures, 64 by 64 each. */
+export const BusySchema = z.object({
+  assetId: z.string(),
+  /** Their map picture these were drawn from. In other clothes they just stand there. */
+  wearing: z.string(),
+  /** Milliseconds per picture, how often they repeat it in one go, and about how long they rest before the next go. */
+  beat: z.number().int().positive(),
+  times: z.number().int().positive().optional(),
+  rest: z.number().int().nonnegative(),
+  /** The picture for resting, the first if missing. When it is the last one, it is only for resting. */
+  idle: z.number().int().nonnegative().optional(),
+  flip: z.boolean().optional(),
+  dx: z.number().optional(),
+  dy: z.number().optional(),
+  /** What they hit, in which pictures, and whether it hangs or stands. */
+  hits: z.object({ thingId: z.string(), at: z.array(z.number().int()), hangs: z.boolean().optional() }).optional(),
+  /** Who they do it with, and how far they lean toward them for the pictures before `alone`. Without them it starts there. */
+  friend: z.string().optional(),
+  alone: z.number().int().nonnegative().optional(),
+  lean: z.number().optional(),
+  spark: z.object({ at: z.number().int(), x: z.number(), y: z.number() }).optional(),
+});
+export type Busy = z.infer<typeof BusySchema>;
+
 export const TownMapDefSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
@@ -731,6 +761,10 @@ export const TownMapDefSchema = z.object({
   tileSet: z.string().optional(),
   /** People, chests, crates, switches, signs and furniture. */
   things: z.array(TownThingSchema),
+  /** HQ: where the Force stands in line, in order. */
+  lineup: z.array(z.object({ col: z.number().int().nonnegative(), row: z.number().int().nonnegative() })).optional(),
+  /** HQ: where everyone else spends their time. A place can belong to one hero, and only be theirs once a story moment has happened. A `seat` is on top of furniture. */
+  lounge: z.array(z.object({ col: z.number().int().nonnegative(), row: z.number().int().nonnegative(), heroId: z.string().optional(), when: z.string().optional(), face: z.enum(['left', 'right']).optional(), seat: z.boolean().optional(), busy: BusySchema.optional() })).optional(),
   /** Where the player stands when nothing else says so. */
   start: z.object({ col: z.number().int().nonnegative(), row: z.number().int().nonnegative() }),
   portals: z.array(MapPortalSchema),

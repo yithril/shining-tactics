@@ -1,16 +1,20 @@
 import Phaser from 'phaser';
 import type { Look } from '../engine/looks';
 import {
+  getFacedThing,
   getPortalAt,
   getSolidAt,
   isTownTileWalkable,
   nearestFreeSquare,
+  restingPlaces,
   type LivePortal, type LiveThing,
+  type RestingPlace,
   type TownState,
 } from '../engine/townEngine';
 import type { AssetManifestEntry, TileDef } from '../schemas/gameSchemas';
-import { useFullDetail, SHARP_TEXT } from './artStyleConfig';
-import { loadPictures, type MapFigure } from './figures';
+import { followOnMap, useFullDetail, SHARP_TEXT } from './artStyleConfig';
+import { createBusyHero } from './busyHero';
+import { assetKey, loadPictures, type MapFigure } from './figures';
 import { loadEmotes, showEmote } from './feelings';
 import { createPerson, createThingSprite } from './thingArt';
 import { TileArt } from './tileArt';
@@ -94,8 +98,10 @@ const LOUNGE_SLOTS: Array<{ col: number; row: number }> = [
 export class HqHallScene extends Phaser.Scene {
   private readonly cfg: HqHallSceneConfig;
   private roster: RosterState;
-  private readonly hall: TownState;
+  private hall: TownState;
   private placed = new Map<string, PlacedNpc>();
+  /** Heroes who are doing something in their own corner. */
+  private busy = new Set<string>();
   private npcSprites = new Map<string, Phaser.GameObjects.Container>();
   private thingSprites = new Map<string, Phaser.GameObjects.Container>();
   private playerContainer!: Phaser.GameObjects.Container;
@@ -128,6 +134,7 @@ export class HqHallScene extends Phaser.Scene {
     loadPictures(this, this.cfg.approvedAssets, [
       ...this.cfg.tiles.map((d) => d.assetId),
       ...this.hall.things.map((x) => x.assetId),
+      ...(this.hall.lounge ?? []).map((s) => s.busy?.assetId),
       ...this.roster.candidates.map((c) => this.cfg.lookFor(c.id).assetId),
     ]);
   }
@@ -146,6 +153,7 @@ export class HqHallScene extends Phaser.Scene {
 
     this.playerContainer = this.createPlayerSprite();
     this.turnToFace();
+    followOnMap(this, this.hall.cols, this.hall.rows, () => this.playerContainer);
     this.dialogueContainer = this.add.container(0, 0).setDepth(30).setVisible(false);
 
     this.cursors = this.input.keyboard?.createCursorKeys() ?? null;
@@ -280,6 +288,15 @@ export class HqHallScene extends Phaser.Scene {
     return 'shown';
   }
 
+  /** Shows what a scene just changed: furniture that came or went, people who moved. */
+  applyHall(next: TownState) {
+    if (next === this.hall) return;
+    this.hall = { ...next, playerCol: this.playerCol, playerRow: this.playerRow };
+    if (!this.playerContainer || this.isDestroyed || !this.sys?.isActive()) return;
+    this.drawThings();
+    this.rebuildRosterSprites();
+  }
+
   setFrozen(frozen: boolean) {
     this.frozen = frozen;
     // The button that ended the talk must not start it again.
@@ -369,6 +386,7 @@ export class HqHallScene extends Phaser.Scene {
     for (const c of this.npcSprites.values()) c.destroy();
     this.npcSprites.clear();
     this.placed.clear();
+    this.busy.clear();
 
     const activeNonLeaders = this.roster.activeIds
       .map((id) => this.roster.candidates.find((c) => c.id === id))
@@ -376,36 +394,38 @@ export class HqHallScene extends Phaser.Scene {
 
     const reserves = visibleCandidates(this.roster).filter((c) => !this.roster.activeIds.includes(c.id));
 
+    const lineup = this.hall.lineup?.length ? this.hall.lineup : ACTIVE_LINEUP_SLOTS;
     activeNonLeaders.forEach((cand, idx) => {
-      const slot = ACTIVE_LINEUP_SLOTS[idx];
-      if (!slot) return;
+      const slot = lineup[idx % lineup.length];
       this.spawnMember(cand, slot.col, slot.row, true);
     });
 
-    reserves.forEach((cand, idx) => {
-      const slot = LOUNGE_SLOTS[idx];
-      if (!slot) return;
-      this.spawnMember(cand, slot.col, slot.row, false);
-    });
+    const places = restingPlaces(this.hall.lounge?.length ? this.hall.lounge : LOUNGE_SLOTS, reserves.map((c) => c.id));
+    for (const cand of reserves) {
+      const spot = places.get(cand.id)!;
+      this.spawnMember(cand, spot.col, spot.row, false, spot);
+    }
   }
 
-  private spawnMember(candidate: RecruitCandidate, col: number, row: number, isActive: boolean) {
+  private spawnMember(candidate: RecruitCandidate, col: number, row: number, isActive: boolean, place?: RestingPlace) {
     // The slots suit the first hall; on a repainted one, stand on the nearest clear square.
-    const taken = [...this.placed.values()].map((p) => ({ ...this.hall.things[0], hidden: false, kind: 'person' as const, col: p.col, row: p.row }));
-    ({ col, row } = nearestFreeSquare({ ...this.hall, things: [...this.hall.things, ...taken] }, col, row));
+    const taken = [...this.placed.values(), { col: this.playerCol, row: this.playerRow }].map((p) => ({ ...this.hall.things[0], hidden: false, kind: 'person' as const, col: p.col, row: p.row }));
+    if (!place?.seat) ({ col, row } = nearestFreeSquare({ ...this.hall, things: [...this.hall.things, ...taken] }, col, row));
     this.placed.set(candidate.id, { candidate, col, row, isActive });
 
-    const badge = this.add.graphics();
-    badge.fillStyle(isActive ? 0xffe875 : 0x7af0ff, 1);
-    badge.fillRect(-2, -20, 4, 2);
-
     const fallen = isFallen(this.roster, candidate.id);
+    const look = this.cfg.lookFor(candidate.id);
+    const busy = place?.busy;
     const make = () => {
-      const { figure, container } = createPerson(this, this.cfg.lookFor(candidate.id), [badge]);
+      if (busy && look.assetId === busy.wearing && this.textures.exists(assetKey(busy.assetId))) {
+        this.busy.add(candidate.id);
+        return createBusyHero(this, busy, () => this.busy.has(busy.friend!), (id) => this.thingSprites.get(id));
+      }
+      const { figure, container } = createPerson(this, look);
       figure.still = true;
+      if (place?.face) figure.face(place.face === 'left' ? -1 : 1, 0);
       return container;
     };
-    if (fallen) badge.destroy();
     const c = (fallen ? createWisp(this, candidate.wisp) : make()).setPosition(col * 32 + 16, row * 32 + 16).setDepth(9);
     this.npcSprites.set(candidate.id, c);
   }
@@ -454,7 +474,9 @@ export class HqHallScene extends Phaser.Scene {
   }
 
   private talkTo(col: number, row: number): boolean {
-    const thing = getSolidAt(this.hall, col, row);
+    // Straight ahead they can also be behind a counter or an altar.
+    const [dx, dy] = [col - this.playerCol, row - this.playerRow];
+    const thing = Math.abs(dx) + Math.abs(dy) === 1 ? getFacedThing({ ...this.hall, playerCol: this.playerCol, playerRow: this.playerRow }, dx, dy) : getSolidAt(this.hall, col, row);
     if (thing?.kind !== 'person') return false;
     audioManager.playSfx('ui_confirm');
     this.cfg.onTalk(thing);
@@ -471,6 +493,9 @@ export class HqHallScene extends Phaser.Scene {
     this.dialogueOpen = true;
     this.dialogueContainer.removeAll(true);
     this.dialogueContainer.setVisible(true);
+    // On a big hall the picture has moved along with the player.
+    const { x, y } = this.cameras.main.worldView;
+    this.dialogueContainer.setPosition(x, y);
 
     const c = info.candidate;
     const titleStr = getMemberTitle(this.roster, c.id, this.cfg.comboTitles);
@@ -523,6 +548,12 @@ export class HqHallScene extends Phaser.Scene {
   private drawInterior() {
     const tileArt = new TileArt(this, this.cfg.tiles);
     tileArt.drawMap(tileArt.codes(this.hall.tileIds), tileArt.codes(this.hall.topIds));
+    this.drawThings();
+  }
+
+  private drawThings() {
+    for (const s of this.thingSprites.values()) s.destroy();
+    this.thingSprites.clear();
     for (const thing of this.hall.things) {
       if (thing.hidden || thing.kind === 'switch') continue;
       this.thingSprites.set(thing.id, createThingSprite(this, thing).setPosition(thing.col * 32 + 16, thing.row * 32 + 16));

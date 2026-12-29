@@ -498,7 +498,7 @@ function MapSettings({ id, fill }: { id: string; fill: string }) {
   };
   return (
     <div className="stack">
-      {town?.kind === 'hq' ? <p className="muted">HQ always stays the same size.</p> : (
+      {(
         <section className="stack" aria-label="Size">
           <h2>Size</h2>
           <div className="fields">

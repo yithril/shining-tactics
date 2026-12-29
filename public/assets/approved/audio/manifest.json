@@ -25,5 +25,32 @@
     "loopStartMs": 0,
     "loopEndMs": 0,
     "weight": 1
+  },
+  {
+    "id": "warehouse_hq_theme",
+    "name": "Warehouse HQ Theme",
+    "file": "/assets/approved/audio/warehouse_hq_theme.mp3",
+    "role": "hq",
+    "loopStartMs": 0,
+    "loopEndMs": 0,
+    "weight": 1
+  },
+  {
+    "id": "barracks_hq_theme",
+    "name": "Barracks HQ Theme",
+    "file": "/assets/approved/audio/barracks_hq_theme.mp3",
+    "role": "hq",
+    "loopStartMs": 0,
+    "loopEndMs": 0,
+    "weight": 1
+  },
+  {
+    "id": "castle_hq_theme",
+    "name": "Castle HQ Theme",
+    "file": "/assets/approved/audio/castle_hq_theme.mp3",
+    "role": "hq",
+    "loopStartMs": 0,
+    "loopEndMs": 0,
+    "weight": 1
   }
 ]

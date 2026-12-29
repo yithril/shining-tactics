@@ -629,9 +629,18 @@ export class GameSession {
     this.refreshTown();
   }
 
+  /** Testing: a story moment happens, or has not happened after all. */
+  tryMoment(flag: string, on: boolean) {
+    this.story = on ? addFlag(this.story, flag) : { ...this.story, flags: this.story.flags.filter((f) => f !== flag) };
+    this.refreshTown();
+    this.changed();
+  }
+
   private refreshTown() {
     const map = this.town && this.townOf(this.town.mapId);
     if (this.town && map) this.town = this.withoutTheForce(applyStoryToTown(this.town, map, this.story));
+    const hq = this.view === 'hq' && this.hall ? this.townOf(this.hall.mapId) : undefined;
+    if (this.hall && hq) this.hall = applyStoryToTown(this.hall, hq, this.story);
   }
 
   /** Heroes who joined are travelling with the player, not standing in town. */

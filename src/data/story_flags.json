@@ -23,5 +23,60 @@
     "id": "sea_cave_won",
     "label": "Sea Cave won",
     "setBy": ""
+  },
+  {
+    "id": "home_brewery",
+    "label": "Thane starts brewing",
+    "setBy": ""
+  },
+  {
+    "id": "home_training",
+    "label": "Aldric builds a training corner",
+    "setBy": ""
+  },
+  {
+    "id": "home_library",
+    "label": "Nyala collects books",
+    "setBy": ""
+  },
+  {
+    "id": "home_kitchen",
+    "label": "Truffles starts cooking",
+    "setBy": ""
+  },
+  {
+    "id": "home_plants",
+    "label": "Kel brings in plants",
+    "setBy": ""
+  },
+  {
+    "id": "home_practice",
+    "label": "Rikki Tikki hangs up a punching bag",
+    "setBy": ""
+  },
+  {
+    "id": "home_settled",
+    "label": "Everyone settles in",
+    "setBy": ""
+  },
+  {
+    "id": "home_banner_1",
+    "label": "First banner: cheese",
+    "setBy": ""
+  },
+  {
+    "id": "home_banner_2",
+    "label": "Second banner: beer mug",
+    "setBy": ""
+  },
+  {
+    "id": "home_banner_3",
+    "label": "Third banner: Truffles",
+    "setBy": ""
+  },
+  {
+    "id": "home_banner_chosen",
+    "label": "The banner is chosen",
+    "setBy": ""
   }
 ]
