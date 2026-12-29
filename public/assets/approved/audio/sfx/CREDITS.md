@@ -1,6 +1,6 @@
 # Starter sounds
 
-Every file in this folder is in the public domain (CC0), so nobody has to be named in the game. They were cut shorter, levelled and saved as MP3.
+The sounds are made by `scripts/make_sounds.py`. The ones below start from a free recording in the public domain (CC0), so nobody has to be named in the game; most have weight and echo added. Every other sound was made from scratch for this game.
 Sounds made or added in the Workbench are in the `own` folder.
 
 | Files | From | By |

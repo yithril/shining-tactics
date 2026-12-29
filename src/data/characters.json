@@ -4628,7 +4628,7 @@
     },
     "portraitMood": "boss",
     "assetId": "set__boss_varn__map_my6ornqf0",
-    "portraitAssetId": "set__boss_varn__face_my6onjze0",
+    "portraitAssetId": "portrait_boss_varn",
     "battleArt": {
       "assetId": "set__boss_varn__battle_my6ot37g0",
       "marks": [

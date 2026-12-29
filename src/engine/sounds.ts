@@ -1,9 +1,12 @@
 import type { HitLook, WeaponKind } from '../schemas/gameSchemas';
 import type { SfxKind } from './audio';
 
-/** Free recordings that come with the game. Anything not listed here plays a simple tone. Where they are from is in CREDITS.md next to them. */
+/** The sounds that come with the game, made by scripts/make_sounds.py. Until a file has arrived, or without one, a simple tone plays. */
 export const STARTER_SOUNDS = [
-  'swing', 'arrow', 'claw', 'bite', 'windup', 'hit', 'crit', 'miss', 'ko', 'steal', 'item', 'cast', 'coin', 'portal', 'crate_push', 'forge_clang',
+  'windup', 'swing', 'arrow', 'claw', 'bite', 'hit', 'crit', 'miss', 'ko', 'burst', 'steal',
+  'cast', 'ice', 'fire', 'earth', 'lightning', 'holy', 'fairy', 'item',
+  'ui_move', 'ui_confirm', 'ui_cancel', 'ui_error', 'cursor_lock', 'victory', 'defeat',
+  'step', 'portal', 'coin', 'crate_push', 'switch_click', 'forge_clang', 'recruit_fanfare', 'promote_fanfare',
 ] as const satisfies readonly SfxKind[];
 export const starterFile = (kind: SfxKind) => ((STARTER_SOUNDS as readonly string[]).includes(kind) ? `/assets/approved/audio/sfx/${kind}.mp3` : undefined);
 
@@ -43,6 +46,7 @@ export const SOUND_GROUPS: Array<{ name: string; sounds: SoundSpot[] }> = [
     { kind: 'earth', name: 'Earth', ask: 'Rocks rumbling and crashing down' },
     { kind: 'lightning', name: 'Lightning', ask: 'A sharp crack of lightning with thunder' },
     { kind: 'holy', name: 'Healing', ask: 'Gentle warm chimes, healing light' },
+    { kind: 'fairy', name: 'The healing light flies in', ask: 'A soft airy whoosh of a tiny fairy flying past, with sparkling bells', seconds: 1 },
     { kind: 'item', name: 'Using an item', ask: 'A small glass bottle opening and a sip' },
   ] },
   { name: 'Menus', sounds: [

@@ -3,8 +3,6 @@ import type { StoryLink } from './schemas/gameSchemas';
 
 /** The first battle and nothing else: title, storyteller, battle, "thanks for playing". */
 const BATTLE = 'ch1_frozen_bridge';
-/** A few more goblins, so all six heroes have something to do. */
-const MORE = [{ characterId: 'goblin_raider', col: 9, row: 4 }, { characterId: 'goblin_raider', col: 11, row: 2 }, { characterId: 'goblin_raider', col: 12, row: 3 }];
 export const DEMO_PICTURE = 'storyteller_library';
 
 const tells = (id: string, link: Pick<StoryLink, 'when' | 'target'>, lines: string[]): StoryLink => ({
@@ -21,7 +19,7 @@ export function demoData(data: GameData): GameData {
     // No town to go back to, so there is no way to leave the battle halfway.
     townMaps: [],
     skills: data.skills.filter((s) => !s.effects.includes('egress')),
-    battleMaps: data.battleMaps.filter((b) => b.id === BATTLE).map((b) => ({ ...b, exitSquare: undefined, placements: [...b.placements, ...MORE] })),
+    battleMaps: data.battleMaps.filter((b) => b.id === BATTLE).map((b) => ({ ...b, exitSquare: undefined })),
     campaign: {
       ...data.campaign,
       storyteller: { ...data.campaign.storyteller, assetId: DEMO_PICTURE },

@@ -3,13 +3,14 @@ import { loadValidatedGameData } from '../data';
 import type { Skill } from '../schemas/gameSchemas';
 import { BattleEngine } from './battleEngine';
 import { buildPreviewCutscene } from './cutscenePreview';
+import { TEST_MAP } from './testMap';
 
 const data = loadValidatedGameData();
 /** Toren at the left end of one row, with a goblin and maybe Lyra further along it. */
 function row(ground: string, foe: number, over: Partial<Skill> & { id: string }, lyra?: number) {
   const skills = [...data.skills.filter((s) => s.id !== over.id), { ...(data.skills.find((s) => s.id === over.id) ?? data.skills.find((s) => s.id === 'frost_bolt')!), ...over }];
   const hero = (id: string) => ({ ...data.characters.find((c) => c.id === id)!, isLeader: id === 'toren' });
-  const map = { ...data.battleMaps[0], rows: 1, cols: ground.length, rowsData: [ground], topRows: undefined, landmarks: [], exitSquare: undefined, win: { kind: 'all' as const }, startSquares: [0, ...(lyra === undefined ? [] : [lyra])].map((col) => ({ col, row: 0 })), placements: [{ characterId: 'goblin_raider', col: foe, row: 0 }] };
+  const map = { ...TEST_MAP, rows: 1, cols: ground.length, rowsData: [ground], topRows: undefined, landmarks: [], exitSquare: undefined, win: { kind: 'all' as const }, startSquares: [0, ...(lyra === undefined ? [] : [lyra])].map((col) => ({ col, row: 0 })), placements: [{ characterId: 'goblin_raider', col: foe, row: 0 }] };
   const e = new BattleEngine(map, data.tiles, data.characters, data.disciplines, data.comboTitles, skills, false, [hero('toren'), ...(lyra === undefined ? [] : [hero('lyra')])]);
   while (e.activeUnitId !== 'toren') e.endActiveTurn();
   const goblin = e.units.find((u) => u.faction === 'enemy')!;

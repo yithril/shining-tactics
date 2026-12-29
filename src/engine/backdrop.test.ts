@@ -4,10 +4,11 @@ import { BACKDROP, backdropWords, fightPlace, paintBackdrop, placePicture } from
 import { backdropRequest } from './heroArt';
 import { resizeMap } from './resize';
 import { picturesNeeded } from './uses';
+import { TEST_MAP } from './testMap';
 
 const data = loadValidatedGameData();
-const bridge = data.battleMaps.find((m) => m.id === 'ch1_frozen_bridge')!;
-const cave = data.battleMaps.find((m) => m.id === 'sea_cave')!;
+const bridge = TEST_MAP;
+const cave = { ...TEST_MAP, cols: 5, rows: 5, rowsData: ['MMMMM', 'MAAAM', 'MAAAM', 'MAAAM', 'MMMMM'], topRows: undefined };
 const tile = (id: string) => data.tiles.find((t) => t.id === id)!;
 const landmark = (id: string, col: number, row: number, reach: number, assetId?: string) => ({ id, name: id, col, row, reach, assetId });
 

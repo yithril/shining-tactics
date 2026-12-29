@@ -507,14 +507,7 @@ export class HqHallScene extends Phaser.Scene {
 
   private drawInterior() {
     const tileArt = new TileArt(this, this.cfg.tiles);
-    const ground = tileArt.codes(this.hall.tileIds);
-    this.hall.tileIds.forEach((ids, r) => ids.forEach((id, c) => {
-      tileArt.draw(id, c, r);
-      tileArt.drawEdges(ground, c, r);
-      const top = this.hall.topIds[r][c];
-      if (top) tileArt.draw(top, c, r);
-    }));
-    tileArt.sync();
+    tileArt.drawMap(tileArt.codes(this.hall.tileIds), tileArt.codes(this.hall.topIds));
     for (const thing of this.hall.things) {
       if (thing.hidden || thing.kind === 'switch') continue;
       createThingSprite(this, thing).setPosition(thing.col * 32 + 16, thing.row * 32 + 16);

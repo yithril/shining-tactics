@@ -80,6 +80,7 @@ export type SfxKind =
   | 'fire'
   | 'earth'
   | 'holy'
+  | 'fairy'
   | 'lightning'
   | 'item'
   | 'victory'
@@ -399,6 +400,12 @@ export class GameAudioManager {
       case 'holy':
         notes([523, 659, 784, 1047], 0.07, 0.3, 'triangle', 0.055);
         break;
+      case 'fairy':
+        // Air rushing closer and past, with tiny bells falling behind it.
+        noise(0, 0.42, 380, 2400, 0.1);
+        noise(0.3, 0.5, 2400, 520, 0.13);
+        [2637, 3136, 2093, 2794, 3520, 2349, 3136].forEach((f, i) => schedule(f, 0.12 + i * 0.085, 0.24, 'sine', 0.026));
+        break;
       case 'lightning':
         noise(0, 0.08, 4000, 4000, 0.25);
         noise(0.1, 0.25, 3000, 200, 0.2);
@@ -451,8 +458,9 @@ export class GameAudioManager {
         break;
       case 'cursor_lock':
         // The square landing on whoever's turn it is.
-        schedule(988, 0.0, 0.04, 'square', 0.04);
-        schedule(1480, 0.045, 0.09, 'square', 0.045);
+        noise(0, 0.02, 5200, 2600, 0.3);
+        noise(0.028, 0.035, 2600, 800, 0.26);
+        schedule(210, 0.028, 0.05, 'triangle', 0.12);
         break;
       case 'ui_confirm':
         schedule(740, 0.0, 0.06, 'square', 0.04);

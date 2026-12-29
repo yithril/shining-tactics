@@ -4,11 +4,12 @@ import { BattleEngine } from './battleEngine';
 import { buildForce } from './force';
 import { GameSession } from './gameSession';
 import { canRecruitMember, dismissMember } from './roster';
+import { TEST_MAP } from './testMap';
 
 const data = loadValidatedGameData();
 /** A strip of ground with Kael, Lyra and Toren on the left and a goblin wherever it is wanted. */
 function strip(row: string, foeCol: number, heroes: number[] = [0], tiles = data.tiles) {
-  const map = { ...data.battleMaps[0], rows: 1, cols: row.length, rowsData: [row], topRows: undefined, landmarks: [], exitSquare: undefined, win: { kind: 'all' as const }, startSquares: heroes.map((col) => ({ col, row: 0 })), placements: [{ characterId: 'goblin_raider', col: foeCol, row: 0 }] };
+  const map = { ...TEST_MAP, rows: 1, cols: row.length, rowsData: [row], topRows: undefined, landmarks: [], exitSquare: undefined, win: { kind: 'all' as const }, startSquares: heroes.map((col) => ({ col, row: 0 })), placements: [{ characterId: 'goblin_raider', col: foeCol, row: 0 }] };
   return new BattleEngine(map, tiles, data.characters, data.disciplines, data.comboTitles, data.skills);
 }
 /** Ground that is only there for `turns` more rounds. */

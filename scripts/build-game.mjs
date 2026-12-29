@@ -61,7 +61,7 @@ if (fs.existsSync(stagingDir)) {
 }
 
 // The design spreadsheet and the portraits as they came: work material, and full of surprises.
-fs.rmSync(path.join(distDir, 'assets', 'portraits_to_process'), { recursive: true, force: true });
+for (const work of ['portraits_to_process', 'assets_to_stage']) fs.rmSync(path.join(distDir, 'assets', work), { recursive: true, force: true });
 
 // Sounds that were tried and replaced stay in the project, not in the game.
 const chosenSounds = new Set(Object.values(JSON.parse(fs.readFileSync(path.join(rootDir, 'src/data/game_settings.json'), 'utf8')).sounds ?? {}).map((f) => path.basename(f)));

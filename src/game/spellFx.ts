@@ -150,19 +150,33 @@ const CREAM = 0xfff6c8;
 /** A small four-pointed twinkle. */
 const twinkle = (scene: Phaser.Scene, x: number, y: number, size: number, color: number) => scene.add.star(x, y, 4, size * 0.28, size, color).setDepth(FRONT);
 
+/** Soft light that fades out evenly and brightens whatever is behind it. */
+function glow(scene: Phaser.Scene, r: number, color: number, alpha: number) {
+  const key = 'soft_glow';
+  if (!scene.textures.exists(key)) {
+    const tex = scene.textures.createCanvas(key, 128, 128)!;
+    const fade = tex.context.createRadialGradient(64, 64, 0, 64, 64, 64);
+    [[0, 1], [0.25, 0.62], [0.5, 0.26], [0.75, 0.07], [1, 0]].forEach(([at, a]) => fade.addColorStop(at, `rgba(255,255,255,${a})`));
+    tex.context.fillStyle = fade;
+    tex.context.fillRect(0, 0, 128, 128);
+    tex.refresh();
+  }
+  return scene.add.image(0, 0, key).setDisplaySize(r * 2, r * 2).setTint(color).setAlpha(alpha).setBlendMode(Phaser.BlendModes.ADD);
+}
+
 /** A ball of golden light that glitters by itself for as long as it is there. */
 function goldenBall(scene: Phaser.Scene, r: number) {
   const g = scene.add.graphics();
-  g.fillStyle(GOLD, 0.16).fillCircle(0, 0, r * 2.1);
-  g.fillStyle(GOLD, 0.32).fillCircle(0, 0, r * 1.5);
+  const halo = [glow(scene, r * 6.5, GOLD, 0.6), glow(scene, r * 3.2, CREAM, 0.75)];
   g.fillStyle(GOLD, 1).fillCircle(0, 0, r);
   g.fillStyle(CREAM, 1).fillCircle(0, 0, r * 0.68);
   g.fillStyle(WHITE, 1).fillCircle(-r * 0.16, -r * 0.16, r * 0.38);
   const rays = [scene.add.star(0, 0, 4, r * 0.35, r * 2.3, CREAM, 0.85), scene.add.star(0, 0, 4, r * 0.25, r * 1.7, GOLD, 0.9).setAngle(45)];
-  const made = scene.add.container(0, 0, [...rays, g]).setDepth(FRONT);
+  const made = scene.add.container(0, 0, [...halo, ...rays, g]).setDepth(FRONT);
   scene.tweens.add({ targets: rays, angle: '+=360', duration: 2600, repeat: -1 });
   scene.tweens.add({ targets: rays, scale: { from: 0.75, to: 1.15 }, duration: 260, yoyo: true, repeat: -1 });
-  made.once('destroy', () => scene.tweens.killTweensOf(rays));
+  scene.tweens.add({ targets: halo, alpha: '-=0.22', duration: 420, ease: 'Sine.easeInOut', yoyo: true, repeat: -1 });
+  made.once('destroy', () => scene.tweens.killTweensOf([...rays, ...halo]));
   return made;
 }
 
@@ -191,15 +205,42 @@ export async function sendLight(scene: Phaser.Scene, orb: Phaser.GameObjects.Con
   orb.destroy();
 }
 
-/** The golden ball floats down onto someone and bursts into glitter that climbs around them. */
-export async function healingLight(scene: Phaser.Scene, at: Spot & { scale: number }, ms: number, power: number) {
-  const orb = goldenBall(scene, 9 + power * 2).setPosition(at.x, -40);
-  const sway = { t: 0 };
-  await run(scene, sway, ms, { t: 1, ease: 'Sine.easeOut', onUpdate: () => {
-    orb.setPosition(at.x + Math.sin(sway.t * Math.PI * 3) * 20 * (1 - sway.t), -40 + (at.y + 32) * sway.t);
-    glitter(scene, orb, 10);
-  } });
-  orb.destroy();
+/**
+ * The golden ball drifts in like a fairy and heals someone, circles around them, then drifts away.
+ * It is over once the healing starts; `gone` ends when the ball has left.
+ */
+export async function healingLight(scene: Phaser.Scene, at: Spot & { scale: number }, ms: number, power: number): Promise<{ gone: Promise<void> }> {
+  const size = 9 + power * 2;
+  const wide = 58 * at.scale;
+  const orb = goldenBall(scene, size);
+  /** Flies along a path, bobbing a little on the way. */
+  const fly = (time: number, ease: string, path: (t: number) => Spot) => {
+    const way = { t: 0 };
+    return run(scene, way, time, { t: 1, ease, onUpdate: () => {
+      const to = path(way.t);
+      orb.setPosition(to.x, to.y);
+      glitter(scene, orb, size * 0.7);
+      // Some sparkles stay behind in the air and twinkle out slowly.
+      if (Math.random() < 0.35) {
+        const left = twinkle(scene, to.x + Phaser.Math.Between(-size, size), to.y + Phaser.Math.Between(-size, size), Phaser.Math.Between(5, 9), Math.random() < 0.5 ? WHITE : CREAM);
+        scene.tweens.add({ targets: left, y: left.y + 26, angle: 120, scale: { from: 1, to: 0 }, duration: 1100, ease: 'Sine.easeIn', onComplete: () => left.destroy() });
+      }
+    } });
+  };
+  const over = at.y - 44 * at.scale;
+  orb.setPosition(at.x - 190, -30);
+  await fly(ms, 'Sine.easeInOut', (t) => ({ x: at.x - 190 * (1 - t) ** 1.4, y: -30 + (over + 30) * t + Math.sin(t * Math.PI * 3) * 16 * (1 - t) }));
+  const gone = (async () => {
+    // Once around, passing behind them.
+    await fly(ms * 0.95, 'Sine.easeInOut', (t) => {
+      const a = -Math.PI / 2 + t * Math.PI * 2;
+      orb.setDepth(Math.sin(a) < 0 && t > 0.6 ? 0 : FRONT);
+      return { x: at.x + Math.cos(a) * wide, y: over + (Math.sin(a) + 1) * 30 * at.scale };
+    });
+    orb.setDepth(FRONT);
+    await fly(ms * 0.9, 'Sine.easeIn', (t) => ({ x: at.x + 190 * t ** 1.3, y: over - (over + 50) * t + Math.sin(t * Math.PI * 2) * 14 }));
+    orb.destroy();
+  })();
   const flash = scene.add.circle(at.x, at.y - 8, 16, CREAM, 0.9).setDepth(FRONT);
   scene.tweens.add({ targets: flash, scale: 3.4 + power * 0.5, alpha: 0, duration: 420, ease: 'Quad.easeOut', onComplete: () => flash.destroy() });
   for (let ring = 0; ring < Math.min(3, power); ring++) {
@@ -217,6 +258,7 @@ export async function healingLight(scene: Phaser.Scene, at: Spot & { scale: numb
       bit.setPosition(at.x + Math.cos(a) * (46 - climb.t * 14), low - climb.t * 118 * at.scale + Math.sin(a) * 9).setAlpha(Math.min(1, (1 - climb.t) * 2)).setAngle(climb.t * 180).setDepth(Math.sin(a) > 0 ? FRONT : 0);
     }, onComplete: () => bit.destroy() });
   }
+  return { gone };
 }
 
 /** An arrow or a shot, pointing the way it flies. */

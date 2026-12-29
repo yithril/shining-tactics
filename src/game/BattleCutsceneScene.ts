@@ -3,7 +3,7 @@ import { useFullDetail, SHARP_TEXT } from './artStyleConfig';
 import { beats, HIT_LINES, MOVE_BEAT, movesFor, travelOf } from '../engine/signature';
 import { audioManager, type SfxKind } from '../engine/audio';
 import { swingSound } from '../engine/sounds';
-import { roomFor } from '../engine/looks';
+import { HEALTH, roomFor } from '../engine/looks';
 import type { AttackCutscene, BattleCutscenePayload, CastCutscene, CutsceneUnit, StealCutscene, SuddenBlow } from '../engine/battleEngine';
 import type { AssetManifestEntry, CutsceneTiming, ElementType, HitLook, OwnMove, Travel } from '../schemas/gameSchemas';
 import { BACKDROP, placePicture, type FightPlace } from '../engine/backdrop';
@@ -46,7 +46,9 @@ export const HERO_SPOT = { x: 346, y: 142, scale: 1.15 };
 const FEET = 58;
 /** How long each way of getting there takes, next to a leap. */
 const PACE: Record<Travel, number> = { leap: 1, swoop: 1.3, glide: 2, charge: 1, stay: 1.2 };
-const CLOSING_MS = 1500;
+const CLOSING_MS = 2600;
+/** The last one a spell touched stays in view at least this long before the picture goes back to the caster. */
+const LAST_LOOK_MS = 1800;
 
 const ELEMENT_FX: Record<ElementType, { color: number; sfx: SfxKind }> = {
   none: { color: 0xffffff, sfx: 'cast' },
@@ -115,8 +117,8 @@ export class BattleCutsceneScene extends Phaser.Scene {
   create() {
     useFullDetail(this);
     this.drawBackground();
-    this.leftBox = this.createStatusBox(10, '#ff9ca3', 0xe0414c);
-    this.rightBox = this.createStatusBox(296, '#9ec0ff', 0x39cc65);
+    this.leftBox = this.createStatusBox(10, '#ff9ca3');
+    this.rightBox = this.createStatusBox(296, '#9ec0ff');
 
     this.drawRetroBox(14, 214, 452, 46);
     this.message = this.add.text(26, 222, '', {
@@ -435,8 +437,12 @@ export class BattleCutsceneScene extends Phaser.Scene {
       box.show(target, target.hpBefore);
 
       const damaging = target.hp < target.hpBefore;
+      let gone: Promise<void> | undefined;
       if (bolt && damaging) await landBolt(this, shown, dir, Math.max(160, t.strikeMs * 0.6), missile);
-      else if (heals) await healingLight(this, shown, 760, power);
+      else if (heals) {
+        this.sfx('fairy');
+        gone = (await healingLight(this, shown, 860, power)).gone;
+      }
       else if (spot === 'sky' || spot === 'ground') pour(this, shown, fx.color, t.impactMs, spot === 'sky');
       this.sfx(p.kind === 'item' ? 'holy' : p.physical ? 'hit' : fx.sfx);
       const words = this.say(target.line);
@@ -455,7 +461,8 @@ export class BattleCutsceneScene extends Phaser.Scene {
       await this.wait(t.impactMs);
       if (!target.ko) shown.figure.pose('ready');
       await words;
-      await this.pause();
+      await gone;
+      await this.pause(target === p.targets.at(-1) ? Math.max(LAST_LOOK_MS, t.holdMs) : t.holdMs);
       if (target.ko) await this.fall(shown, target.name);
     }
 
@@ -792,7 +799,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
     this.add.image(240, 135, key);
   }
 
-  private createStatusBox(x: number, nameColor: string, barColor: number): StatusBox {
+  private createStatusBox(x: number, nameColor: string): StatusBox {
     const frame = this.drawRetroBox(x, 8, 174, 38);
     const name = this.add.text(x + 8, 14, '', { ...SHARP_TEXT, fontSize: '10px', color: nameColor });
     const bar = this.add.graphics();
@@ -800,10 +807,10 @@ export class BattleCutsceneScene extends Phaser.Scene {
     const state = { hp: 0, max: 1 };
     const paint = () => {
       bar.clear();
-      bar.fillStyle(0x08122b, 1);
-      bar.fillRect(x + 8, 29, 100, 7);
-      bar.fillStyle(barColor, 1);
-      bar.fillRect(x + 9, 30, Math.round(Phaser.Math.Clamp(state.hp / state.max, 0, 1) * 98), 5);
+      bar.fillStyle(0x08122b, 1).fillRoundedRect(x + 8, 29, 100, 7, 3);
+      bar.fillStyle(HEALTH.lost, 1).fillRoundedRect(x + 9, 30, 98, 5, 2);
+      const left = Math.round(Phaser.Math.Clamp(state.hp / state.max, 0, 1) * 98);
+      if (left > 0) bar.fillStyle(HEALTH.left, 1).fillRoundedRect(x + 9, 30, left, 5, Math.min(2, left / 2));
       hpText.setText(`${Math.round(state.hp)}/${state.max}`);
     };
     const parts = [frame, name, bar, hpText];
@@ -823,16 +830,23 @@ export class BattleCutsceneScene extends Phaser.Scene {
     };
   }
 
-  private drawRetroBox(x: number, y: number, w: number, h: number, border = 0xe8f1ff, inner = 0x162d6b) {
+  private drawRetroBox(x: number, y: number, w: number, h: number) {
     const g = this.add.graphics();
-    g.fillStyle(0x05091a, 0.72);
-    g.fillRect(x + 2, y + 2, w, h);
-    g.fillStyle(0x070e26, 1);
-    g.fillRect(x, y, w, h);
-    g.fillStyle(border, 1);
-    g.fillRect(x + 1, y + 1, w - 2, h - 2);
-    g.fillStyle(inner, 1);
-    g.fillRect(x + 3, y + 3, w - 6, h - 6);
+    // A raised golden edge: light from the upper left, dark at the lower right.
+    g.fillStyle(0x05091a, 0.6).fillRoundedRect(x + 2, y + 2, w, h, 7);
+    g.fillStyle(0x2b1a06, 1).fillRoundedRect(x, y, w, h, 7);
+    g.fillStyle(0xfbe7a4, 1).fillRoundedRect(x + 0.75, y + 0.75, w - 1.5, h - 1.5, 6.5);
+    g.fillStyle(0x94631c, 1).fillRoundedRect(x + 1.5, y + 1.5, w - 2.25, h - 2.25, 6);
+    g.fillStyle(0xdba940, 1).fillRoundedRect(x + 1.5, y + 1.5, w - 3, h - 3, 5.5);
+    g.fillStyle(0x4a2f0a, 1).fillRoundedRect(x + 3, y + 3, w - 6, h - 6, 4.5);
+    g.fillStyle(0x162d6b, 1).fillRoundedRect(x + 3.75, y + 3.75, w - 7.5, h - 7.5, 4);
+    // A small round hollow cut into the gold in each corner.
+    for (const cx of [x + 6.75, x + w - 6.75]) for (const cy of [y + 6.75, y + h - 6.75]) {
+      g.fillStyle(0x2b1a06, 1).fillCircle(cx, cy, 3);
+      g.fillStyle(0xdba940, 1).fillCircle(cx, cy, 2.5);
+      g.fillStyle(0xfff0b8, 1).fillCircle(cx + 0.25, cy + 0.25, 1.6);
+      g.fillStyle(0x1a0f03, 1).fillCircle(cx, cy, 1.4);
+    }
     return g;
   }
 

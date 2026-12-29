@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { BattleEngine } from '../../engine/battleEngine';
+import { HEALTH } from '../../engine/looks';
 import type { GameEventBus, GameEvents } from '../../engine/events';
 import type { AssetManifestEntry } from '../../schemas/gameSchemas';
 import { FacePicture, MapPicture } from '../Figure';
@@ -22,19 +23,21 @@ export function TurnCard({ engine, bus, assets }: { engine: BattleEngine; bus: G
       </div>
       <div className="turn-facts">
         <b>{unit.name}</b>
-        <Line label="HP" now={unit.hp} max={unit.stats.hp} color="#4ee075" />
+        <Line label="HP" now={unit.hp} max={unit.stats.hp} color={hex(HEALTH.left)} lost={hex(HEALTH.lost)} />
         <Line label="MP" now={unit.mp} max={unit.stats.mp} color="#62b6ff" />
       </div>
     </div>
   );
 }
 
-function Line({ label, now, max, color }: { label: string; now: number; max: number; color: string }) {
+const hex = (colour: number) => `#${colour.toString(16).padStart(6, '0')}`;
+
+function Line({ label, now, max, color, lost }: { label: string; now: number; max: number; color: string; lost?: string }) {
   return (
     <div className="turn-line">
       {label}
       <span>{now}/{max}</span>
-      <i><i style={{ width: `${max > 0 ? Math.min(100, (now / max) * 100) : 0}%`, background: color }} /></i>
+      <i style={{ background: max > 0 ? lost : undefined }}><i style={{ width: `${max > 0 ? Math.min(100, (now / max) * 100) : 0}%`, background: color }} /></i>
     </div>
   );
 }

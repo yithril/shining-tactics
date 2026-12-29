@@ -63,6 +63,8 @@ export interface BattleUnitState {
   col: number;
   row: number;
   agiMod: number;
+  /** What they rolled at the start of the battle, added to their speed to say who goes first. */
+  initiative: number;
   herbsLeft: number;
   /** What is on them for a while. */
   conditions: Condition[];
@@ -208,6 +210,8 @@ const SWING: Partial<Record<Weapon['kind'], [number, number]>> = { axe: [0.08, 0
 const KILL_CHANCE = 35;
 /** Below this part of their health someone can be executed. */
 const EXECUTE_BELOW = 0.25;
+/** One die for everyone: luck decides between two of the same speed, and three more speed goes first about nine times in ten. */
+const INITIATIVE_DIE = 6;
 const SEED_NAMES: Record<keyof Gains, string> = { hp: 'health', mp: 'magic', att: 'attack', def: 'defense', agi: 'speed' };
 /** Part of full health given away. */
 const SACRIFICE = 0.3;
@@ -276,6 +280,8 @@ export class BattleEngine {
   private runUp = 0;
   /** Where the last skill was aimed. */
   private cloudAt: GridCoord | null = null;
+  /** Rolls for whoever arrives later, once everyone has rolled. */
+  private dice: RngFn | null = null;
   /** Splashes and falls the map has not shown yet. */
   private news: GroundNews[] = [];
 
@@ -344,6 +350,16 @@ export class BattleEngine {
     this.pushLog(`Battle started: ${map.chapter} — ${map.name}.`);
   }
 
+  /** Everyone rolls once and adds their speed. That order stays for the whole battle, unless someone is slowed or sped up. */
+  rollInitiative(rng: RngFn = Math.random) {
+    this.dice = rng;
+    for (const u of this.units) u.initiative = rng() * INITIATIVE_DIE;
+    this.refillRoundQueue();
+    this.activeUnitId = this.roundQueue.shift() ?? this.units[0].id;
+    const first = this.getActiveUnit();
+    this.turnOrigin = { unitId: first.id, col: first.col, row: first.row };
+  }
+
   /** What someone knows, without what the game cannot do yet. */
   private usable(who: Learner): string[] {
     return skillIdsOf(who, this.disciplines).flatMap((id) => {
@@ -370,7 +386,8 @@ export class BattleEngine {
     const unit: BattleUnitState = {
       id: same ? `${def.id}_${same + 1}` : def.id,
       characterId: def.id,
-      name: same ? `${def.name} ${same + 1}` : def.name,
+      // Several of the same enemy share one name. Only the id tells them apart.
+      name: def.name,
       faction: def.faction,
       isLeader: def.isLeader,
       isBoss: def.isBoss,
@@ -388,6 +405,7 @@ export class BattleEngine {
       col,
       row,
       agiMod: 0,
+      initiative: this.dice ? this.dice() * INITIATIVE_DIE : 0,
       conditions: [],
       undead: Boolean(def.undead),
       spent: [],
@@ -573,9 +591,10 @@ export class BattleEngine {
   }
 
   private refillRoundQueue() {
+    const pace = (u: BattleUnitState) => statsNow(u).agi + u.initiative;
     this.roundQueue = this.units
       .filter((u) => u.alive)
-      .sort((a, b) => statsNow(b).agi - statsNow(a).agi || a.name.localeCompare(b.name))
+      .sort((a, b) => pace(b) - pace(a) || a.name.localeCompare(b.name))
       .map((u) => u.id);
   }
 

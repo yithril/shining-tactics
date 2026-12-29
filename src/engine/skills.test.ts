@@ -8,6 +8,7 @@ import { addItem, createInitialEconomyState, packOf, roomFor, wearItem } from '.
 import { buildForce, toCandidates } from './force';
 import { groupSpells } from './kit';
 import { createInitialRoster } from './roster';
+import { TEST_MAP } from './testMap';
 
 /** Every skill from the design sheet, used for real on a small field. */
 const real = (name: string) => JSON.parse(fs.readFileSync(`src/data/${name}.json`, 'utf8'));
@@ -24,7 +25,7 @@ function field(foes: Array<[number, number]>, { rows = GRASS, foe = {}, friend =
   const hero = (id: string, over: Partial<CharacterDef>) => ({ ...data.characters.find((c) => c.id === id)!, ...over });
   const goblin = { ...data.characters.find((c) => c.id === 'goblin_raider')!, ...foe };
   const map = {
-    ...data.battleMaps[0], rows: rows.length, cols: rows[0].length, rowsData: rows, topRows: undefined, landmarks: [], exitSquare: undefined, win: { kind: 'all' as const },
+    ...TEST_MAP, rows: rows.length, cols: rows[0].length, rowsData: rows, topRows: undefined, landmarks: [], exitSquare: undefined, win: { kind: 'all' as const },
     startSquares: [{ col: 4, row: 4 }, { col: friend[0], row: friend[1] }],
     placements: foes.map(([col, row]) => ({ characterId: 'goblin_raider', col, row })),
   };
@@ -401,5 +402,22 @@ describe('choosing a spell', () => {
       const { me, e } = field([[9, 8]], { caster: { kit: c.kit, level: 40, promoted: true } as never });
       expect(groupSpells(me.skills.map((id) => e.skillRegistry.get(id)!)).length).toBeLessThanOrEqual(4);
     }
+  });
+});
+
+describe('who goes first', () => {
+  it('is rolled once with speed added, and stays the same every round', () => {
+    const { e, me, pal } = field([[8, 8]]);
+    const rolled = (dice: number[]) => { let i = 0; e.rollInitiative(() => dice[i++]); return e.getUpcomingOrder().map((u) => u.id); };
+    const [mine, pals] = [e.units.indexOf(me), e.units.indexOf(pal)];
+    const dice = (a: number, b: number) => e.units.map((_, i) => (i === mine ? a : i === pals ? b : 0.5));
+    expect(rolled(dice(0.9, 0.1))[0]).toBe(me.id);
+    const order = rolled(dice(0.1, 0.9));
+    expect([order[0], order[2]]).toEqual([pal.id, me.id]);
+    for (let i = 0; i < 3; i++) e.endActiveTurn(sure);
+    expect(e.getUpcomingOrder().map((u) => u.id)).toEqual(order);
+    // Someone much faster beats any roll.
+    pal.stats = { ...pal.stats, agi: 0 }; me.stats = { ...me.stats, agi: 12 };
+    expect(rolled(dice(0, 0.99))[0]).toBe(me.id);
   });
 });

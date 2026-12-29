@@ -1,79 +1,95 @@
 {
   "id": "ch1_frozen_bridge",
   "name": "Frozen Bridge",
-  "chapter": "Act 1 · Chapter 1",
-  "cols": 15,
-  "rows": 9,
+  "chapter": "Act 1 \u00c2\u00b7 Chapter 1",
+  "cols": 21,
+  "rows": 12,
   "tileSize": 32,
   "rowsData": [
-    "GGGGGGWWWGGGGGG",
-    "GGGJGGWWGGGGGGG",
-    "GGGJGGWWGGGGGGG",
-    "RRRRRRBBRRRRRRR",
-    "GGGGJGWWGGGGGGG",
-    "GGGGGGWWGGGGGGG",
-    "GGGGGWWWWGGGGGG",
-    "GGGGGWWWWWWGGGG",
-    "GGGGWWWWGGGGGGG"
+    "GGGGGGGGWWWWWGGGGGGGG",
+    "GGGGGGGGGWWWWWGGGGGGG",
+    "GGGGGGGGGGWWWWWGGGRRR",
+    "GGGRRRGGGWWWWWWGGRRGG",
+    "GGRRGRRWWWWWWWGGGRRGG",
+    "GGRGGGRWWWWWWWRGGGRRG",
+    "GGRRGGRWWWWWWWRRGGGRG",
+    "GGGRGGGWWWWWWWGRRGRRG",
+    "GGRRGGWWWWWWWGGGRRRGG",
+    "RRRGGWWWWWWGGGGGGGGGG",
+    "GGGGGGWWWWWGGGGGGGGGG",
+    "GGGGGGGGWWWWWWGGGGGGG"
   ],
   "topRows": [
-    "TT............T",
-    "T.........E...T",
-    "...............",
-    "...............",
-    "...............",
-    "...E..........T",
-    "T.............T",
-    "TT...........TT",
-    "TTT..........TT"
+    "TTTTTTT........TTTTTT",
+    "TTTTTTT..........TTT.",
+    "TTTTT.TE.......E.....",
+    "TT...................",
+    "T...............E....",
+    "T......XXXXXXX.......",
+    "T......YYYYYYY.......",
+    "....................T",
+    "....................T",
+    "............TT..E..TT",
+    "TTTT.........TT..TTTT",
+    "TTTTTTT........TTTTTT"
   ],
   "tileSet": "Outdoors",
   "placements": [
     {
       "characterId": "boss_varn",
-      "col": 10,
-      "row": 3
+      "col": 18,
+      "row": 6
     },
     {
       "characterId": "goblin_raider",
-      "col": 9,
-      "row": 2
+      "col": 15,
+      "row": 5
+    },
+    {
+      "characterId": "goblin_raider",
+      "col": 14,
+      "row": 8
+    },
+    {
+      "characterId": "goblin_raider",
+      "col": 16,
+      "row": 3
     },
     {
       "characterId": "goblin_shaman",
-      "col": 11,
-      "row": 4
+      "col": 17,
+      "row": 6
     }
   ],
   "startSquares": [
     {
+      "col": 5,
+      "row": 5
+    },
+    {
+      "col": 3,
+      "row": 5
+    },
+    {
+      "col": 2,
+      "row": 7
+    },
+    {
       "col": 4,
-      "row": 3
-    },
-    {
-      "col": 3,
       "row": 4
     },
     {
-      "col": 2,
-      "row": 2
+      "col": 5,
+      "row": 6
     },
     {
-      "col": 3,
-      "row": 2
-    },
-    {
-      "col": 2,
-      "row": 4
-    },
-    {
-      "col": 2,
-      "row": 3
+      "col": 4,
+      "row": 6
     }
   ],
   "exitSquare": {
     "col": 0,
-    "row": 3
+    "row": 9
   },
   "win": {
     "kind": "all"

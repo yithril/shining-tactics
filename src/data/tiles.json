@@ -20,7 +20,8 @@
     "assetId": "grass_with_some_wildflowers__m8p12",
     "motion": "sway",
     "set": "Outdoors",
-    "edge": 3
+    "edge": 3,
+    "fightAssetId": "set__castle_meadow__fight_own"
   },
   {
     "id": "road",
@@ -41,7 +42,9 @@
       "highlight": "#dfc092"
     },
     "set": "Outdoors",
-    "edge": 2
+    "edge": 2,
+    "assetId": "road_drawn",
+    "fightAssetId": "set__meadow__fight_own"
   },
   {
     "id": "bridge",
@@ -61,7 +64,54 @@
       "accent": "#ab8156",
       "highlight": "#cfd8e8"
     },
-    "set": "Outdoors"
+    "set": "Outdoors",
+    "fightAssetId": "set__waterfall_bridge__fight_own"
+  },
+  {
+    "id": "bridge_lower",
+    "name": "Wide bridge, near side",
+    "code": "Y",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#876240",
+      "accent": "#ab8156",
+      "highlight": "#cfd8e8"
+    },
+    "set": "Outdoors",
+    "fightAssetId": "set__waterfall_bridge__fight_own",
+    "stands": true,
+    "assetId": "bridge_lower_drawn"
+  },
+  {
+    "id": "bridge_upper",
+    "name": "Wide bridge, far side",
+    "code": "X",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#876240",
+      "accent": "#ab8156",
+      "highlight": "#cfd8e8"
+    },
+    "set": "Outdoors",
+    "fightAssetId": "set__waterfall_bridge__fight_own",
+    "stands": true,
+    "assetId": "bridge_upper_drawn"
   },
   {
     "id": "water",
@@ -116,7 +166,8 @@
     },
     "motion": "sparkle",
     "set": "Outdoors",
-    "edge": 1
+    "edge": 1,
+    "fightAssetId": "set__ice_field__fight_own"
   },
   {
     "id": "mountain",
@@ -136,7 +187,8 @@
       "accent": "#6d778f",
       "highlight": "#edf4ff"
     },
-    "set": "Outdoors"
+    "set": "Outdoors",
+    "fightAssetId": "set__snowy_pass__fight_own"
   },
   {
     "id": "pit",
@@ -346,6 +398,7 @@
     },
     "motion": "none",
     "assetId": "a_tall_coniferous_tree_cut1",
+    "forest": true,
     "set": "Outdoors",
     "stands": true
   },
@@ -455,6 +508,7 @@
     },
     "assetId": "grass_with_some_wildflowers__m8p12",
     "set": "Outdoors",
-    "edge": 3
+    "edge": 3,
+    "fightAssetId": "set__castle_meadow__fight_own"
   }
 ]

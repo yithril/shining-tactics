@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadValidatedGameData } from '../data';
 import { TownMapDefSchema, BattleMapSchema } from '../schemas/gameSchemas';
 import { mainTile, resizeMap, type Maps } from './resize';
+import { TEST_MAP } from './testMap';
 
 const none = { left: 0, right: 0, top: 0, bottom: 0 };
 const ok = (r: ReturnType<typeof resizeMap>) => { if ('problem' in r) throw new Error(r.problem); return r as Maps; };
@@ -26,8 +27,8 @@ describe('making a map bigger or smaller', () => {
     doors(d).forEach((p, i) => expect(doors(next)[i].targetCol).toBe(p.targetCol + 3));
   });
   it('makes battles bigger, and leaves other maps alone', () => {
-    const d = loadValidatedGameData();
-    const map = d.battleMaps[0];
+    const d = { ...loadValidatedGameData(), battleMaps: [TEST_MAP] };
+    const map = TEST_MAP;
     const next = ok(resizeMap(d, map.id, { ...none, right: 5, bottom: 4 }, 'G'));
     const after = next.battleMaps[0];
     expect(BattleMapSchema.safeParse(after).success).toBe(true);
@@ -38,7 +39,7 @@ describe('making a map bigger or smaller', () => {
   });
   it('will not cut anyone off', () => {
     const d = loadValidatedGameData();
-    const map = { ...d.battleMaps[0], placements: [{ characterId: 'boss_varn', col: 14, row: 4 }] };
+    const map = { ...TEST_MAP, placements: [{ characterId: 'boss_varn', col: 14, row: 4 }] };
     expect(resizeMap({ ...d, battleMaps: [map] }, map.id, { ...none, right: -1 }, 'G')).toEqual({ problem: 'An enemy is in the way. Move it first.' });
     expect(resizeMap(d, map.id, { ...none, right: 60 }, 'G')).toHaveProperty('problem');
   });

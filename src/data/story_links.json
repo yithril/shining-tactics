@@ -83,10 +83,10 @@
     ]
   },
   {
-    "id": "varn_turn3",
+    "id": "varn_start",
     "mapId": "ch1_frozen_bridge",
     "when": "turn",
-    "turn": 3,
+    "turn": 1,
     "steps": [
       {
         "do": "say",

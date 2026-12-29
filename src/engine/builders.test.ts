@@ -5,6 +5,7 @@ import { heroesAt, playOnce, sumUp, verdict } from './difficulty';
 import { BattleEngine } from './battleEngine';
 import { boxOf, lift, press } from './stamps';
 import { copyTalk, firstStock, READY } from './villagers';
+import { TEST_MAP } from './testMap';
 
 const data = loadValidatedGameData();
 const seeded = (n: number) => () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
@@ -51,7 +52,7 @@ describe('villagers', () => {
 });
 
 describe('how hard a battle is', () => {
-  const map = data.battleMaps[0];
+  const map = TEST_MAP;
   const ids = data.characters.filter((c) => c.faction === 'player' && (c.isLeader || c.joins === 'start')).map((c) => c.id);
   const wins = (level: number) => sumUp(Array.from({ length: 12 }, (_, i) => playOnce(data, map, heroesAt(data, ids, level), seeded(i * 77 + 5))));
   it('gets easier as the heroes get stronger, and always ends', () => {
@@ -79,7 +80,7 @@ describe('how hard a battle is', () => {
 describe('free herbs', () => {
   it('gives each hero as many as the Workbench says', () => {
     const d = loadValidatedGameData();
-    const left = (n?: number) => new BattleEngine(d.battleMaps[0], d.tiles, d.characters, d.disciplines, d.comboTitles, d.skills, false, undefined, d.aiProfiles, d.items, n).units.map((u) => [u.faction, u.herbsLeft]);
+    const left = (n?: number) => new BattleEngine(TEST_MAP, d.tiles, d.characters, d.disciplines, d.comboTitles, d.skills, false, undefined, d.aiProfiles, d.items, n).units.map((u) => [u.faction, u.herbsLeft]);
     expect(left(0).every(([, n]) => n === 0)).toBe(true);
     expect(left().filter(([f]) => f === 'player').every(([, n]) => n === 2)).toBe(true);
   });

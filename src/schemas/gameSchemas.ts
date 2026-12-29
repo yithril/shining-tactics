@@ -198,6 +198,8 @@ export const TileDefSchema = z.object({
   edge: z.number().int().min(1).max(3).optional(),
   /** Stands on top of the ground, like a tree, instead of being the ground. */
   stands: z.boolean().optional(),
+  /** Stands close together in many sizes, like the trees of a forest. */
+  forest: z.boolean().optional(),
   /** The tile set it is kept in, by name. */
   set: z.string().optional(),
 });

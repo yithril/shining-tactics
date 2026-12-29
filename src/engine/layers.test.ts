@@ -6,16 +6,18 @@ import { cutOut } from './ground';
 import { codeAt, EMPTY, layDown, rowsOf, setOf, standUp, tileSets, topAt, topsOf } from './layers';
 import { resizeMap } from './resize';
 import { createTownState, isTownTileWalkable } from './townEngine';
+import { TEST_MAP } from './testMap';
 
-const data = loadValidatedGameData();
-const map = data.battleMaps[0];
+const real = loadValidatedGameData();
+const map = TEST_MAP;
+const data = { ...real, battleMaps: [map] };
 const town = data.townMaps.find((t) => t.kind === 'town')!;
 const standing = new Set(data.tiles.filter((t) => t.stands).map((t) => t.code));
 const story = { flags: [], things: {} } as unknown as Parameters<typeof createTownState>[2];
 
 describe('ground and what stands on it', () => {
   it('no map has a tree in its ground, or ground on its top layer', () => {
-    for (const m of [...data.battleMaps, ...data.townMaps]) {
+    for (const m of [...real.battleMaps, ...real.townMaps]) {
       expect(rowsOf(m).join('')).toSatisfy((s: string) => [...s].every((c) => !standing.has(c)));
       expect(topsOf(m).join('')).toSatisfy((s: string) => [...s].every((c) => c === EMPTY || standing.has(c)));
     }
@@ -56,6 +58,7 @@ describe('ground and what stands on it', () => {
 });
 
 describe('painting in the Workbench', () => {
+  useWorkbenchStore.setState({ battleMaps: [map] });
   const now = () => useWorkbenchStore.getState();
   const here = () => now().battleMaps.find((m) => m.id === map.id)!;
 

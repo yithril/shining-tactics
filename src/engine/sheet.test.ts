@@ -9,6 +9,7 @@ import { buildForce, canWear, toCandidates } from './force';
 import { NO_GAINS } from './growth';
 import { canPay, costOf, pay, rollKitLevel, skillIdsOf, usualGains } from './kit';
 import { createInitialRoster, getMemberTitle, getPromotionOptions, promoteMember } from './roster';
+import { TEST_MAP } from './testMap';
 
 /** Everything else is tested on the fixed cast in src/testData. This is the real game. */
 const real = (name: string) => JSON.parse(fs.readFileSync(`src/data/${name}.json`, 'utf8'));
@@ -41,7 +42,7 @@ describe('The heroes from the spreadsheet', () => {
   it('fight the first battle without anything breaking, whoever is sent', () => {
     for (let i = 0; i < heroes.length; i += 4) {
       const force = heroesAt(data, ['amos', ...heroes.slice(i, i + 4).map((c) => c.id)], 20);
-      const game = playOnce(data, data.battleMaps[0], force, mulberry32(i + 1));
+      const game = playOnce(data, TEST_MAP, force, mulberry32(i + 1));
       expect(game.rounds).toBeGreaterThan(0);
     }
   });
@@ -55,7 +56,7 @@ describe('The heroes from the spreadsheet', () => {
 
   it('never offer a skill in battle that the game cannot do yet', () => {
     const force = heroesAt(data, heroes.slice(0, 12).map((c) => c.id), 40);
-    const e = new BattleEngine(data.battleMaps[0], data.tiles, data.characters, data.disciplines, data.comboTitles, data.skills, false, force);
+    const e = new BattleEngine(TEST_MAP, data.tiles, data.characters, data.disciplines, data.comboTitles, data.skills, false, force);
     for (const u of e.units) for (const id of u.skills) expect(skill(id).soon, id).toBeFalsy();
   });
 });

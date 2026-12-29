@@ -9,6 +9,7 @@ import { itemIcon, spellIcon, type MenuIconKind } from './menuIcons';
 import type { GameEventBus } from '../engine/events';
 import { tileKey, type GridCoord } from '../engine/pathfinding';
 import { getSkillAffectedTiles, getSkillAimTiles, getWeaponTargetTiles } from '../engine/targeting';
+import { HEALTH } from '../engine/looks';
 import { followOnMap, useFullDetail, viewCentre, SHARP_TEXT } from './artStyleConfig';
 import { fallDown, spinAndBurst, splash } from './defeatFx';
 import { TileArt } from './tileArt';
@@ -48,6 +49,9 @@ interface ActiveBattleMove {
 
 type Direction = 'left' | 'right' | 'up' | 'down';
 
+/** Where someone can walk or aim: a pale gray, so the ground still shows. */
+const RANGE = [0xb4b8c0, 0.26] as const;
+
 interface MenuChoice { label: string; kind: MenuIconKind; action: () => void; tooDear?: boolean }
 
 export class BattleScene extends Phaser.Scene {
@@ -56,6 +60,8 @@ export class BattleScene extends Phaser.Scene {
 
   private readonly cfg: BattleSceneConfig;
   private tileArt!: TileArt;
+  /** The ground as it was last drawn. */
+  private groundShown = '';
   private overlayGfx!: Phaser.GameObjects.Graphics;
   private cursorContainer!: Phaser.GameObjects.Container;
   private tileTexts: Phaser.GameObjects.Text[] = [];
@@ -87,8 +93,8 @@ export class BattleScene extends Phaser.Scene {
   private menuIdx = 0; // 0=Attack(top), 1=Skill(left), 2=Herb(right), 3=Stay(bottom)
   private activeMove: ActiveBattleMove | null = null;
   private pendingConfirm = false;
-  /** True while the square travels to the next person, so it does not blink out on the way. */
-  private seeking = false;
+  /** True while the square is out of the way of someone being defeated. */
+  private squareHidden = false;
   private isDestroyed = false;
   /** Where the player has already been warned that the ground is about to give way. */
   private warned = '';
@@ -121,22 +127,20 @@ export class BattleScene extends Phaser.Scene {
     this.isDestroyed = false;
     this.activeMove = null;
     this.pendingConfirm = false;
-    this.seeking = false;
+    this.squareHidden = false;
     this.lastHeldDir = null;
     this.dirRepeatTimer = 0;
     this.gamepadActionLock = 0;
 
     useFullDetail(this);
+    this.groundShown = '';
     this.tileArt = new TileArt(this, [...engine.tileRegistry.values()]);
     this.overlayGfx = this.add.graphics().setDepth(5);
 
-    // Moving cursor container (brackets anchored around 32x32 tile origin)
+    // The square around whoever's turn it is, or what is aimed at. The dark edge keeps it visible on light ground.
     const cursorGfx = this.add.graphics();
-    cursorGfx.fillStyle(0xffe875, 1);
-    cursorGfx.fillRect(0, 0, 8, 2); cursorGfx.fillRect(0, 0, 2, 8);
-    cursorGfx.fillRect(24, 0, 8, 2); cursorGfx.fillRect(30, 0, 2, 8);
-    cursorGfx.fillRect(0, 30, 8, 2); cursorGfx.fillRect(0, 24, 2, 8);
-    cursorGfx.fillRect(24, 30, 8, 2); cursorGfx.fillRect(30, 24, 2, 8);
+    cursorGfx.lineStyle(4, 0x23262e, 0.55).strokeRoundedRect(1, 1, 30, 30, 6);
+    cursorGfx.lineStyle(2, 0xe2e4e9, 1).strokeRoundedRect(1, 1, 30, 30, 6);
     this.cursorContainer = this.add.container(0, 0, [cursorGfx]).setDepth(15);
 
     // The view goes where the action is: the square, or whoever is choosing from the menu.
@@ -148,15 +152,6 @@ export class BattleScene extends Phaser.Scene {
 
     this.redrawTiles();
     this.syncUnitSprites();
-
-    // Classic blinking turn cursor
-    this.time.addEvent({
-      delay: 320,
-      loop: true,
-      callback: () => {
-        if (!this.isDestroyed && !this.seeking) this.cursorContainer.setVisible(!this.cursorContainer.visible);
-      },
-    });
 
     // Pointer hover only moves targeting cursor when in attack/skill mode
     this.input.on('pointermove', (ptr: Phaser.Input.Pointer) => {
@@ -284,6 +279,8 @@ export class BattleScene extends Phaser.Scene {
 
   update(_time: number, delta: number) {
     if (this.isDestroyed) return;
+    // The menu already stands around whoever is choosing.
+    this.cursorContainer.setVisible(!this.squareHidden && this.phase !== 'menu');
     this.showMenu();
     let dt = Math.min(delta, 50) / 1000;
     if (this.gamepadActionLock > 0) this.gamepadActionLock -= dt;
@@ -836,18 +833,16 @@ export class BattleScene extends Phaser.Scene {
 
     // The square seeks out whoever is next, then snaps onto them with a sound.
     this.phase = 'busy';
-    this.seeking = true;
-    this.cursorContainer.setVisible(true);
+    this.squareHidden = false;
     const squares = Phaser.Math.Distance.Between(this.cursorContainer.x, this.cursorContainer.y, active.col * 32, active.row * 32) / 32;
     this.tweens.add({
       targets: this.cursorContainer,
       x: active.col * 32,
       y: active.row * 32,
-      duration: Math.min(620, 220 + squares * 45),
-      ease: 'Quad.easeOut',
+      duration: Math.min(850, 260 + squares * 60),
+      ease: 'Quad.easeInOut',
       onComplete: () => {
         if (this.isDestroyed) return;
-        this.seeking = false;
         audioManager.playSfx('cursor_lock');
         this.showTurnCard();
         if (playsItself(active)) {
@@ -1001,6 +996,9 @@ export class BattleScene extends Phaser.Scene {
     if (this.isDestroyed) return;
     const { engine, bus } = this.cfg;
     bus.emit('turn:card', null);
+    // The square sets off from whoever just acted, not from what they aimed at.
+    const last = engine.getActiveUnit();
+    this.hoverCoord = { col: last.col, row: last.row };
     const res = engine.endActiveTurn();
     this.syncUnitSprites();
     bus.emit('state:changed', undefined);
@@ -1019,7 +1017,8 @@ export class BattleScene extends Phaser.Scene {
     for (const n of this.cfg.engine.takeNews()) {
       if (this.isDestroyed) return;
       const [x, y] = [n.col * 32, n.row * 32];
-      this.cursorContainer.setVisible(true).setPosition(x, y);
+      this.squareHidden = false;
+      this.cursorContainer.setPosition(x, y);
       if (n.squares) {
         this.redrawTiles();
         audioManager.playSfx('step');
@@ -1265,24 +1264,22 @@ export class BattleScene extends Phaser.Scene {
 
   private redrawTiles() {
     const { engine } = this.cfg;
-    this.tileArt.clear();
     for (const t of this.tileTexts) t.destroy();
     this.tileTexts = [];
 
-    const groundOf = (c: number, r: number) => {
-      const rt = engine.getTileAt(c, r);
-      return rt && engine.tileRegistry.get(rt.currentTileId)?.stands ? (rt.underTileId ?? rt.currentTileId) : rt?.currentTileId;
-    };
-    const ground = this.tileArt.codes(Array.from({ length: engine.map.rows }, (_, r) => Array.from({ length: engine.map.cols }, (_, c) => groundOf(c, r))));
+    const squares = Array.from({ length: engine.map.rows }, (_, r) => Array.from({ length: engine.map.cols }, (_, c) => engine.getTileAt(c, r)));
+    const stands = (rt: (typeof squares)[0][0]) => Boolean(rt?.underTileId && engine.tileRegistry.get(rt.currentTileId)?.stands);
+    const ground = this.tileArt.codes(squares.map((line) => line.map((rt) => (stands(rt) ? rt!.underTileId : rt?.currentTileId))));
+    const tops = this.tileArt.codes(squares.map((line) => line.map((rt) => (stands(rt) ? rt!.currentTileId : undefined))));
+    // Most turns change nothing on the ground.
+    const now = [...ground, ...tops].join();
+    if (now !== this.groundShown) {
+      this.groundShown = now;
+      this.tileArt.drawMap(ground, tops);
+    }
     for (let r = 0; r < engine.map.rows; r++) {
       for (let c = 0; c < engine.map.cols; c++) {
-        const rt = engine.getTileAt(c, r);
-        const def = rt ? engine.tileRegistry.get(rt.currentTileId) : undefined;
-        if (!def) continue;
-        if (def.stands && rt?.underTileId) this.tileArt.draw(rt.underTileId, c, r);
-        else this.tileArt.draw(def.id, c, r);
-        this.tileArt.drawEdges(ground, c, r);
-        if (def.stands && rt?.underTileId) this.tileArt.draw(def.id, c, r);
+        const rt = squares[r][c];
         if (rt && rt.remainingTurns !== null && rt.currentTileId !== rt.baseTileId) {
           const lbl = this.add
             .text(c * 32 + 4, r * 32 + 20, `${rt.remainingTurns}T`, {
@@ -1296,8 +1293,6 @@ export class BattleScene extends Phaser.Scene {
         }
       }
     }
-
-    this.tileArt.sync();
 
     const exit = engine.map.exitSquare;
     if (!exit) return;
@@ -1326,22 +1321,17 @@ export class BattleScene extends Phaser.Scene {
     }
 
     if (this.phase === 'move') {
-      this.overlayGfx.fillStyle(0x40a6ff, 0.25);
-      this.overlayGfx.lineStyle(1, 0xb8e0ff, 0.72);
+      this.overlayGfx.fillStyle(...RANGE);
       for (const key of this.walkable.keys()) {
         const [c, r] = key.split(',').map(Number);
-        this.overlayGfx.fillRect(c * 32 + 1, r * 32 + 1, 30, 30);
-        this.overlayGfx.strokeRect(c * 32 + 1.5, r * 32 + 1.5, 29, 29);
+        this.overlayGfx.fillRect(c * 32 + 0.5, r * 32 + 0.5, 31, 31);
       }
     }
 
     if (this.phase === 'attack' || this.phase === 'skill' || this.phase === 'level') {
-      const col = this.phase === 'attack' ? 0xffa838 : 0x62e6ff;
-      this.overlayGfx.fillStyle(col, 0.24);
-      this.overlayGfx.lineStyle(1, col, 0.85);
+      this.overlayGfx.fillStyle(...RANGE);
       for (const t of this.targetTiles) {
-        this.overlayGfx.fillRect(t.col * 32 + 2, t.row * 32 + 2, 28, 28);
-        this.overlayGfx.strokeRect(t.col * 32 + 2.5, t.row * 32 + 2.5, 27, 27);
+        this.overlayGfx.fillRect(t.col * 32 + 0.5, t.row * 32 + 0.5, 31, 31);
       }
 
       if (this.phase === 'skill' && this.activeSkillId) {
@@ -1398,9 +1388,7 @@ export class BattleScene extends Phaser.Scene {
       this.unitContainers.delete(id);
       this.figures.delete(id);
     }
-    // Keeps the yellow square out of the way.
-    this.seeking = true;
-    this.cursorContainer.setVisible(false);
+    this.squareHidden = true;
     const [down, beaten] = [gone.filter((x) => x.fell), gone.filter((x) => !x.fell)];
     let left = Number(down.length > 0) + Number(beaten.length > 0);
     const over = () => {
@@ -1437,8 +1425,8 @@ export class BattleScene extends Phaser.Scene {
     bar.fillStyle(0x060c1a, 1);
     bar.fillRect(-12, 12, 24, 4);
     const fill = Math.max(0, Math.round((u.hp / u.stats.hp) * 22));
-    bar.fillStyle(u.faction === 'player' ? 0x4ee075 : 0xe84855, 1);
-    bar.fillRect(-11, 13, fill, 2);
+    bar.fillStyle(HEALTH.lost, 1).fillRect(-11, 13, 22, 2);
+    bar.fillStyle(HEALTH.left, 1).fillRect(-11, 13, fill, 2);
     // A dot for everything that is on them.
     u.conditions.slice(0, 6).forEach((s, i) => {
       bar.fillStyle(0x060c1a, 1).fillRect(-12 + i * 5, 7, 5, 5);

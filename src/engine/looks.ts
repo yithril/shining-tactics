@@ -96,6 +96,9 @@ export const attacksFor = (kinds: readonly WeaponKind[]) =>
 export const LET_GO = 2;
 export const isThrown = (kind: WeaponKind) => motionOf(kind, true) === 'throw';
 
+/** Health bars are yellow, and what is lost shows red. */
+export const HEALTH = { left: 0xf8cf2c, lost: 0xc4202c } as const;
+
 // ---------- Pictures inside a sheet ----------
 
 export type Facing = 'front' | 'side' | 'back';

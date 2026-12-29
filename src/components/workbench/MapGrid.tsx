@@ -5,7 +5,7 @@ import { dressed } from '../../engine/townEngine';
 import { paintPlaceholderTile } from '../../game/tileArt';
 import { useWorkbenchStore } from '../../store/workbenchStore';
 import { MapPicture } from '../Figure';
-import { useEdges } from './edgePictures';
+import { useGroundPicture } from './groundPicture';
 import { AssetThumb } from './ui';
 import type { TileDef, TownThing } from '../../schemas/gameSchemas';
 
@@ -75,7 +75,7 @@ export function MapGrid({ rows, tops, marks = [], onDown, onDrag, onUp, onCopy, 
 }) {
   const own = useTilePictures();
   const shown = pictures ?? own;
-  const edges = useEdges(rows, shown, !flat);
+  const ground = useGroundPicture(rows, tops, shown, !flat);
   const box = useRef<HTMLDivElement | null>(null);
   const last = useRef('');
   const cols = rows[0]?.length ?? 15;
@@ -85,7 +85,7 @@ export function MapGrid({ rows, tops, marks = [], onDown, onDrag, onUp, onCopy, 
     const row = Math.max(0, Math.min(rows.length - 1, Math.floor(((e.clientY - r.top) / r.height) * rows.length)));
     return { col, row };
   };
-  const squares = useMemo(() => rows.flatMap((line, r) => [...line].map((code, c) => <i key={`${c}_${r}`} className="wb-pixel" style={{ backgroundImage: `${tops && (tops[r]?.[c] ?? EMPTY) !== EMPTY ? `url("${shown.get(tops[r][c]) ?? ''}"), ` : ''}${edges[r][c].map((e) => `url("${e}"), `).join('')}url("${shown.get(code) ?? ''}")` }} />)), [rows, tops, shown, edges]);
+  const squares = useMemo(() => rows.flatMap((line, r) => [...line].map((code, c) => <i key={`${c}_${r}`} className="wb-pixel" style={{ backgroundImage: `${tops && (tops[r]?.[c] ?? EMPTY) !== EMPTY ? `url("${shown.get(tops[r][c]) ?? ''}"), ` : ''}url("${shown.get(code) ?? ''}")` }} />)), [rows, tops, shown]);
   const place = (col: number, row: number, wide = 1, high = 1) => ({ left: `${(col / cols) * 100}%`, top: `${(row / rows.length) * 100}%`, width: `${(100 * wide) / cols}%`, height: `${(100 * high) / rows.length}%` });
   return (
     <div
@@ -114,6 +114,7 @@ export function MapGrid({ rows, tops, marks = [], onDown, onDrag, onUp, onCopy, 
       onPointerCancel={() => { last.current = ''; onUp?.(); }}
     >
       {squares}
+      {!flat && <canvas ref={ground} className="wb-pixel map-ground" />}
       {marks.map((m) => (
         <div key={m.key} className="map-mark" data-selected={m.selected} data-faded={m.faded} style={{ ...place(m.col, m.row, m.cols, m.rows), outlineColor: m.ring }} data-ring={Boolean(m.ring)}>
           {m.node}

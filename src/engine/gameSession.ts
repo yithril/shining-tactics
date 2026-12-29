@@ -211,6 +211,7 @@ export class GameSession {
         this.data.items,
         this.data.settings.freeHerbs,
       );
+      this.battle.rollInitiative();
       this.battle.bag = this.economy.inventory.map((i) => i.itemId).filter((id) => this.data.items.find((i) => i.id === id)?.kind === 'consumable');
       // Heroes with a kit of their own carry their own things.
       for (const u of this.battle.units) if (u.faction === 'player' && u.kit) u.pack = packOf(this.economy, u.characterId).map((i) => i.itemId);

@@ -42,6 +42,7 @@ import { createStoryState } from './storyEngine';
 import { createTownState, isSwitchPressed, tryMoveOrPushInTown } from './townEngine';
 import { createBattleWorld } from './world';
 import { createWorldMapState, fastTravelTo, tryMoveOnWorldMap } from './worldMap';
+import { TEST_MAP } from './testMap';
 
 function seqRng(values: number[]) {
   let i = 0;
@@ -96,7 +97,7 @@ describe('Pure Engine Functions', () => {
 
   it('blocks mounted units on water until frozen into ice, and paths across frozen water via easystarjs', () => {
     const engine = new BattleEngine(
-      data.battleMaps[0],
+      TEST_MAP,
       data.tiles,
       data.characters,
       data.disciplines,
@@ -198,7 +199,7 @@ describe('Pure Engine Functions', () => {
 
   it('freezes water with Frost Bolt, and retreats with Egress', () => {
     const engine = new BattleEngine(
-      data.battleMaps[0],
+      TEST_MAP,
       data.tiles,
       data.characters,
       data.disciplines,
@@ -226,7 +227,7 @@ describe('Pure Engine Functions', () => {
   it('supports tile-by-tile movement through allies, stop validation, and undo to turnOrigin', () => {
     const engine = new BattleEngine(
       // Open ground, so rocks and trees added to the real map cannot get in the way.
-      { ...data.battleMaps[0], rowsData: data.battleMaps[0].rowsData.map((r) => 'G'.repeat(r.length)), topRows: undefined },
+      { ...TEST_MAP, rowsData: TEST_MAP.rowsData.map((r) => 'G'.repeat(r.length)), topRows: undefined },
       data.tiles,
       data.characters,
       data.disciplines,
@@ -257,7 +258,7 @@ describe('Pure Engine Functions', () => {
 
   it('enemy support caster heals wounded ally via decideEnemyAction', () => {
     const engine = new BattleEngine(
-      data.battleMaps[0],
+      TEST_MAP,
       data.tiles,
       data.characters,
       data.disciplines,
@@ -545,16 +546,16 @@ describe('Integration Smoke Test', () => {
     const data = loadValidatedGameData();
 
     const battleWorld = createBattleWorld(
-      data.battleMaps[0],
+      TEST_MAP,
       data.characters,
       data.disciplines,
       data.comboTitles,
     );
-    expect(battleWorld.unitCount).toBe(data.battleMaps[0].placements.length);
+    expect(battleWorld.unitCount).toBe(TEST_MAP.placements.length);
 
     const order = battleWorld.getTurnOrder();
     const agi = (id: string) => data.characters.find((c) => c.id === id)!.stats.agi;
-    expect(agi(order[0].characterId)).toBe(Math.max(...data.battleMaps[0].placements.map((p) => agi(p.characterId))));
+    expect(agi(order[0].characterId)).toBe(Math.max(...TEST_MAP.placements.map((p) => agi(p.characterId))));
 
     const actor = createActor(battleTurnMachine);
     actor.start();
@@ -580,7 +581,7 @@ describe('target lock-on and cast cutscenes', () => {
   const setup = () => {
     const data = loadValidatedGameData();
     const engine = new BattleEngine(
-      data.battleMaps[0],
+      TEST_MAP,
       data.tiles,
       data.characters,
       data.disciplines,
@@ -636,7 +637,7 @@ describe('skills created in the Workbench', () => {
     const data = loadValidatedGameData();
     const id = useWorkbenchStore.getState().addSkill('Rock Toss');
     const engine = new BattleEngine(
-      data.battleMaps[0],
+      TEST_MAP,
       data.tiles,
       data.characters,
       data.disciplines,
