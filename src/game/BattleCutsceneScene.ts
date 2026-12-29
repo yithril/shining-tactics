@@ -35,8 +35,9 @@ interface Actor {
 }
 
 interface StatusBox {
-  show: (unit: CutsceneUnit | null, hp?: number) => void;
+  show: (unit: CutsceneUnit | null, hp?: number, mp?: number) => void;
   setHp: (hp: number, ms: number) => void;
+  setMp: (mp: number, ms: number) => void;
 }
 
 // Enemies on the far left, heroes on the near right, like Shining Force.
@@ -441,11 +442,14 @@ export class BattleCutsceneScene extends Phaser.Scene {
     /** Healing is a golden ball that goes up from the healer and comes down on whoever needs it. */
     const heals = !p.physical && p.targets.some((x) => x.hp > x.hpBefore) && p.targets.every((x) => x.hp >= x.hpBefore);
     const power = p.kind === 'spell' ? Number(p.skillId?.split(':')[0].match(/_(\d+)$/)?.[1] ?? 1) : 1;
-    (p.caster.faction === 'player' ? this.rightBox : this.leftBox).show(p.caster);
+    const own = p.caster.faction === 'player' ? this.rightBox : this.leftBox;
+    own.show(p.caster, undefined, p.caster.mpBefore);
 
     await this.slideIn(caster);
     await this.say(p.kind === 'item' ? `${p.caster.name} uses ${/^[aeiou]/i.test(p.actionName) ? 'an' : 'a'} ${p.actionName}!` : `${p.caster.name} ${p.physical || !p.caster.maxMp ? 'uses' : 'casts'} ${p.actionName}!`);
 
+    // The magic it costs is seen going down.
+    if (p.caster.mpBefore !== undefined) own.setMp(p.caster.mp ?? 0, 500);
     // Everyone casts in their own pictures: gather, hold, then let go.
     this.sfx(p.kind === 'item' ? 'item' : p.physical ? 'windup' : 'cast');
     let flying: Phaser.GameObjects.Graphics | null = null;
@@ -487,7 +491,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
       shown.body.setVisible(true).setPosition(shown.x, shown.y);
       shown.shadow.setVisible(true);
       const box = isPlayer ? this.rightBox : this.leftBox;
-      box.show(target, target.hpBefore);
+      box.show(target, target.hpBefore, target.mpBefore);
 
       const damaging = target.hp < target.hpBefore;
       let gone: Promise<void> | undefined;
@@ -512,6 +516,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
       }
       this.floatText(shown, target.note, target.hp > target.hpBefore ? '#9effba' : '#ffffff', t.impactMs);
       box.setHp(target.hp, t.impactMs * 0.6);
+      if (target.mpBefore !== undefined) box.setMp(target.mp ?? 0, t.impactMs * 0.6);
       await this.wait(t.impactMs);
       if (!target.ko) shown.figure.pose('ready');
       await words;
@@ -862,33 +867,46 @@ export class BattleCutsceneScene extends Phaser.Scene {
   }
 
   private createStatusBox(x: number, nameColor: string): StatusBox {
-    const frame = this.drawRetroBox(x, 8, 174, 38);
-    const name = this.add.text(x + 8, 14, '', { ...SHARP_TEXT, fontSize: '10px', color: nameColor });
+    // Whoever has magic gets a second bar for it, in a taller box.
+    const [low, tall] = [this.drawRetroBox(x, 8, 174, 38), this.drawRetroBox(x, 8, 174, 50)];
+    const words = (dx: number, y: number, color: string) => this.add.text(x + dx, y, '', { ...SHARP_TEXT, fontSize: '10px', color });
+    const name = words(15, 12, nameColor);
     const bar = this.add.graphics();
-    const hpText = this.add.text(x + 166, 26, '', { ...SHARP_TEXT, fontSize: '10px', color: '#ffffff' }).setOrigin(1, 0);
-    const state = { hp: 0, max: 1 };
+    const rows = [25, 37].map((y, i) => ({ y, label: words(12, y, '#ffffff').setText(['HP', 'MP'][i]), count: words(162, y, '#ffffff').setOrigin(1, 0) }));
+    const state = { hp: 0, maxHp: 1, mp: 0, maxMp: 0 };
+    const line = (row: number, now: number, max: number, full: number, empty: number) => {
+      const y = rows[row].y + 4;
+      bar.fillStyle(0x08122b, 1).fillRoundedRect(x + 30, y - 1, 88, 7, 3);
+      bar.fillStyle(empty, 1).fillRoundedRect(x + 31, y, 86, 5, 2);
+      const left = Math.round(Phaser.Math.Clamp(now / max, 0, 1) * 86);
+      if (left > 0) bar.fillStyle(full, 1).fillRoundedRect(x + 31, y, left, 5, Math.min(2, left / 2));
+      rows[row].count.setText(`${Math.round(now)}/${max}`);
+    };
     const paint = () => {
       bar.clear();
-      bar.fillStyle(0x08122b, 1).fillRoundedRect(x + 8, 29, 100, 7, 3);
-      bar.fillStyle(HEALTH.lost, 1).fillRoundedRect(x + 9, 30, 98, 5, 2);
-      const left = Math.round(Phaser.Math.Clamp(state.hp / state.max, 0, 1) * 98);
-      if (left > 0) bar.fillStyle(HEALTH.left, 1).fillRoundedRect(x + 9, 30, left, 5, Math.min(2, left / 2));
-      hpText.setText(`${Math.round(state.hp)}/${state.max}`);
+      line(0, state.hp, state.maxHp, HEALTH.left, HEALTH.lost);
+      if (state.maxMp) line(1, state.mp, state.maxMp, 0x62b6ff, 0x24365f);
     };
-    const parts = [frame, name, bar, hpText];
+    const parts = [low, tall, name, bar, ...rows.flatMap((r) => [r.label, r.count])];
     parts.forEach((o) => o.setVisible(false));
+    const slide = (to: { hp?: number; mp?: number }, ms: number) => {
+      this.tweens.add({ targets: state, ...to, duration: Math.max(1, ms), onUpdate: paint, onComplete: paint });
+    };
     return {
-      show: (unit, hp) => {
+      show: (unit, hp, mp) => {
         parts.forEach((o) => o.setVisible(Boolean(unit)));
         if (!unit) return;
         name.setText(`${unit.name}  LV.${unit.level}`);
-        state.hp = hp ?? unit.hp;
-        state.max = unit.maxHp;
+        Object.assign(state, { hp: hp ?? unit.hp, maxHp: unit.maxHp, mp: mp ?? unit.mp ?? 0, maxMp: unit.maxMp ?? 0 });
+        const magic = state.maxMp > 0;
+        low.setVisible(!magic);
+        tall.setVisible(magic);
+        rows[1].label.setVisible(magic);
+        rows[1].count.setVisible(magic);
         paint();
       },
-      setHp: (hp, ms) => {
-        this.tweens.add({ targets: state, hp, duration: Math.max(1, ms), onUpdate: paint, onComplete: paint });
-      },
+      setHp: (hp, ms) => slide({ hp }, ms),
+      setMp: (mp, ms) => slide({ mp }, ms),
     };
   }
 

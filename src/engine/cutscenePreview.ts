@@ -29,6 +29,7 @@ function unitOf(c: CharacterDef, weapon: Weapon): CutsceneUnit {
     weapon,
     hp: c.stats.hp,
     maxHp: c.stats.hp,
+    mp: c.stats.mp,
     maxMp: c.stats.mp,
   };
 }
@@ -91,7 +92,7 @@ export function buildPreviewCutscene(
       ...(has('strike') ? { physical: true } : {}),
       element: skill.element,
       spot: spotFor(a.look, skill),
-      caster: a,
+      caster: { ...a, mp: a.mp! - Math.min(a.mp!, skill.mpCost), mpBefore: a.mp },
       targets: shown.length ? [{ ...t, hp: t.maxHp - damage, hpBefore, note: shown.map((x) => x[0]).join(' '), line: shown.map((x) => x[1]).join(' '), ko: damage >= t.maxHp }] : [],
       message: has('transform_tile') ? 'The ground changes!' : `${skill.name}!`,
       after: a.faction === 'player' ? [`${a.name} gains 10 experience.`] : [],

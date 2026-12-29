@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadValidatedGameData } from '../data';
 import type { AIProfileDef } from '../schemas/gameSchemas';
 import { dealOut, decideEnemyAction } from './ai';
-import { BattleEngine } from './battleEngine';
+import { BattleEngine, type BattleUnitState } from './battleEngine';
 import { TEST_MAP } from './testMap';
 
 const d = loadValidatedGameData();
@@ -58,6 +58,31 @@ describe('an enemy on guard', () => {
     const hurt = (e: BattleEngine) => { e['lose'](e.getUnit('boss_varn')!, 1); e.getUnit('boss_varn')!.hp += 1; };
     const lost = (e: BattleEngine) => { e.getUnit('goblin_raider')!.alive = false; };
     expect([moves(() => undefined, 1), moves(hurt, 1), moves(lost, 1), moves(lost, 2), moves(hurt)]).toEqual([false, true, true, false, false]);
+  });
+});
+
+describe('an enemy healer', () => {
+  const act = (change: (friend: BattleUnitState, healer: BattleUnitState) => void) => {
+    const e = start();
+    const healer = e.getUnit('boss_varn')!;
+    const friend = e.getUnit('goblin_raider')!;
+    const hero = e.units.find((u) => u.isLeader)!;
+    e.units.splice(0, e.units.length, healer, friend, hero);
+    const map = { ...e.map, rows: 1, cols: 20 };
+    const tiles = Array.from({ length: 20 }, () => ({ ...e.runtimeTiles[0], baseTileId: 'grass', currentTileId: 'grass' }));
+    Object.assign(healer, { skills: ['heal'], mp: 10, row: 0, col: 19, aiProfile: 'mine', stats: { ...healer.stats, mov: 5 } });
+    Object.assign(friend, { row: 0, col: 15, hp: friend.stats.hp });
+    Object.assign(hero, { row: 0, col: 0 });
+    change(friend, healer);
+    const mine = { id: 'mine', name: 'Mine', aggression: 30, healThresholdPct: 100, guardRadius: 0, description: '' };
+    return decideEnemyAction(healer, e.units, map, tiles, e.tileRegistry, e.skillRegistry, [mine]);
+  };
+
+  it('heals any hurt friend, walks to one too far away, keeps up with them otherwise, and fights once out of magic', () => {
+    expect(act((f) => { f.hp -= 1; })).toMatchObject({ kind: 'skill', moveTo: { col: 18 }, aim: { col: 15 } });
+    expect(act((f) => { f.hp -= 1; f.col = 8; })).toMatchObject({ kind: 'stay', moveTo: { col: 14 } });
+    expect(act(() => undefined)).toMatchObject({ kind: 'stay', moveTo: { col: 17 } });
+    expect(act((f, healer) => { f.hp -= 1; f.col = 18; healer.mp = 0; f.row = 5; })).toMatchObject({ kind: 'stay', moveTo: { col: 14 } });
   });
 });
 

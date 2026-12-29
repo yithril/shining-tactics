@@ -26,6 +26,9 @@ export function noticeDistance(aggression: number): number {
 /** The leader counts as close by from this many squares. */
 const LEADER_NEAR = 3;
 
+/** How many steps a healer keeps behind the friend in front. */
+const BEHIND = 2;
+
 /** Whom each behaviour likes best. The lowest number wins. */
 const LIKES: Record<NonNullable<AIProfileDef['goesFor']>, (p: BattleUnitState, away: number, skills: ReadonlyMap<string, Skill>) => number> = {
   weakest: (p) => p.hp,
@@ -96,26 +99,33 @@ export function decideEnemyAction(
     return { col: c, row: r };
   });
 
-  // Heals friends who have dropped below the slider
-  const healSkill = unit.skills.flatMap((id) => skillMap.get(id) ?? []).filter((k) => k.effects.includes('heal') && canPay(k, unit)).sort((a, b) => b.power - a.power)[0];
-  if (ai.healThresholdPct > 0 && healSkill) {
-    const wounded = aliveAllies
-      .filter((a) => a.hp < a.stats.hp * (ai.healThresholdPct / 100))
-      .sort((a, b) => a.hp / a.stats.hp - b.hp / b.stats.hp)[0];
-
-    if (wounded) {
+  /** The square to walk to on the way to one of these. Counted along the way there, not across water. `gap` is how far behind to stay. */
+  const toward = (goals: readonly BattleUnitState[], gap = 0): GridCoord => {
+    let best: GridCoord = { col: unit.col, row: unit.row };
+    let bestDist = Infinity;
+    for (const goal of goals) {
+      const steps = getReachableTiles(map.cols, map.rows, runtimeTiles, tileRegistry, { col: goal.col, row: goal.row }, 999, unit.movementClass, [], unit.id, side);
       for (const pos of candidates) {
-        const d = manhattan(pos, { col: wounded.col, row: wounded.row });
-        if (d >= healSkill.range[0] && d <= healSkill.range[1]) {
-          return {
-            kind: 'skill',
-            moveTo: pos,
-            skillId: healSkill.id,
-            aim: { col: wounded.col, row: wounded.row },
-          };
-        }
+        const dist = Math.abs((steps.get(tileKey(pos.col, pos.row)) ?? 1000 + manhattan(pos, goal)) - gap);
+        if (dist < bestDist) [best, bestDist] = [pos, dist];
       }
     }
+    return best;
+  };
+
+  // Heals friends who have dropped below the slider
+  const heals = ai.healThresholdPct > 0 ? unit.skills.flatMap((id) => skillMap.get(id) ?? []).filter((k) => k.effects.includes('heal')) : [];
+  const healSkill = heals.filter((k) => canPay(k, unit)).sort((a, b) => b.power - a.power)[0];
+  if (healSkill) {
+    // The worst off who can be reached this turn. When nobody can, sets off toward the worst off.
+    const wounded = aliveAllies
+      .filter((a) => a.hp < a.stats.hp * (ai.healThresholdPct / 100))
+      .sort((a, b) => a.hp / a.stats.hp - b.hp / b.stats.hp);
+    for (const { col, row } of wounded) {
+      const moveTo = candidates.find((pos) => manhattan(pos, { col, row }) >= healSkill.range[0] && manhattan(pos, { col, row }) <= healSkill.range[1]);
+      if (moveTo) return { kind: 'skill', moveTo, skillId: healSkill.id, aim: { col, row } };
+    }
+    if (wounded.length && canMove) return { kind: 'stay', moveTo: toward([wounded[0]]) };
   }
 
   const roused = Boolean(ai.joinsAfter) && (Boolean(unit.hurtOnce) || units.filter((u) => !u.alive && sideOf(u) === side).length >= ai.joinsAfter!);
@@ -131,12 +141,16 @@ export function decideEnemyAction(
   const rival = alivePlayers.find((p) => p.id === conditionOf(unit, 'taunted')?.by)
     // A leader who comes too close is hard to resist.
     ?? (luck * 100 < (ai.leaderPull ?? 0) ? alivePlayers.find((p) => p.isLeader && manhattan(unit, p) <= LEADER_NEAR) : undefined);
+  // Someone who can still heal stays with their friends, and only hits a hero who is right there. Out of magic, they fight.
+  const friends = aliveAllies.filter((a) => a !== unit);
+  const keepsBack = Boolean(healSkill) && canMove && friends.length > 0 && !has(unit, 'taunted');
+  const outOfMagic = heals.length > 0 && !healSkill;
   const likes = (p: BattleUnitState) => LIKES[ai.goesFor ?? 'weakest'](p, manhattan(unit, p), skillMap);
 
   // Otherwise try to attack any player in weaponRange from any reachable tile
   const [minW, maxW] = unit.weaponRange;
   let bestAttack: { pos: GridCoord; target: BattleUnitState; distToTarget: number } | null = null;
-  for (const pos of candidates) {
+  for (const pos of keepsBack ? [{ col: unit.col, row: unit.row }] : candidates) {
     for (const player of alivePlayers) {
       const dist = manhattan(pos, { col: player.col, row: player.row });
       if (dist >= minW && dist <= maxW) {
@@ -165,25 +179,18 @@ export function decideEnemyAction(
     return { kind: 'stay', moveTo: { col: unit.col, row: unit.row } };
   }
 
+  if (keepsBack) {
+    // Just behind whichever friend is furthest forward.
+    const away = (a: BattleUnitState) => Math.min(...alivePlayers.map((p) => manhattan(a, p)));
+    return { kind: 'stay', moveTo: toward([friends.reduce((a, b) => (away(b) < away(a) ? b : a))], BEHIND) };
+  }
+
   const nearest = Math.min(...alivePlayers.map((p) => manhattan(unit, p)));
-  if (!roused && nearest > noticeDistance(ai.aggression)) {
+  if (!roused && !outOfMagic && nearest > noticeDistance(ai.aggression)) {
     return { kind: 'stay', moveTo: { col: unit.col, row: unit.row } };
   }
 
-  // Walk toward the one it wants, or else the closest. Counted along the way there, not across water.
+  // Walk toward the one it wants, or else the closest.
   const wanted = rival ?? (ai.goesFor && ai.goesFor !== 'closest' ? [...alivePlayers].sort((a, b) => likes(a) - likes(b))[0] : undefined);
-  let bestMove: GridCoord = { col: unit.col, row: unit.row };
-  let bestDist = Infinity;
-  for (const player of wanted ? [wanted] : alivePlayers) {
-    const steps = getReachableTiles(map.cols, map.rows, runtimeTiles, tileRegistry, { col: player.col, row: player.row }, 999, unit.movementClass, [], unit.id, side);
-    for (const pos of candidates) {
-      const dist = steps.get(tileKey(pos.col, pos.row)) ?? 1000 + manhattan(pos, player);
-      if (dist < bestDist) {
-        bestDist = dist;
-        bestMove = pos;
-      }
-    }
-  }
-
-  return { kind: 'stay', moveTo: bestMove };
+  return { kind: 'stay', moveTo: toward(wanted ? [wanted] : alivePlayers) };
 }

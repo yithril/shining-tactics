@@ -20,8 +20,8 @@
     "name": "Support Caster",
     "aggression": 30,
     "healThresholdPct": 65,
-    "guardRadius": 4,
-    "description": "Prioritizes healing wounded allies before casting offensive spells.",
+    "guardRadius": 0,
+    "description": "Goes to friends below 65% health and heals them. Otherwise stays near the friend in front. Fights once out of magic.",
     "goesFor": "weakest",
     "leaderPull": 65
   },

@@ -23,7 +23,7 @@ import { afterTurn, conditionOf, CONDITIONS, FAVOR, has, heldBy, isPoisoned, poi
 import { resolveBasicAttack, type AttackTwist, type RngFn, type StrikeResult } from './combat';
 import { resolveClassTitle } from './disciplines';
 import { BOW_ON_FLYER_PCT, CHEAP_SHOT_PCT, CHEAP_SHOT_REACH, cheapShotOdds, critOf, critTimes, dodgeOf, knows, rageOf, riposteOdds, sandOdds, shrugsOff, THROW_PCT, twiceOf } from './passives';
-import { canPay, pay, rollKitLevel, skillIdsOf, type Learner } from './kit';
+import { canPay, costOf, pay, rollKitLevel, skillIdsOf, type Learner } from './kit';
 import type { Fighter } from './force';
 import { addGains, earnExp, expForFoe, growthLines, growthOf, NO_GAINS, type Gains } from './growth';
 import { lookOf, spotFor, weaponOf, type Look, type Weapon } from './looks';
@@ -148,7 +148,10 @@ export interface CutsceneUnit {
   weapon: Weapon;
   hp: number;
   maxHp: number;
+  mp?: number;
   maxMp?: number;
+  /** Magic before this began, when it changes on the way. */
+  mpBefore?: number;
   /** Fighting their own side, so they stand on the other one and face the other way. */
   turned?: boolean;
 }
@@ -205,6 +208,7 @@ export function toCutsceneUnit(u: BattleUnitState): CutsceneUnit {
     weapon: u.weapon,
     hp: u.hp,
     maxHp: u.stats.hp,
+    mp: u.mp,
     maxMp: u.stats.mp,
   };
 }
@@ -1451,13 +1455,15 @@ export class BattleEngine {
   }
 
   private castCutscene(skill: Skill, caster: CutsceneUnit, targets: CastTarget[], message: string, after: string[]): CastCutscene {
+    // They have already paid by now.
+    const cost = costOf(skill, { stats: { hp: caster.maxHp, mp: caster.maxMp ?? 0 } }).mp;
     return {
       kind: 'spell',
       skillId: baseId(skill.id),
       actionName: skill.name,
       ...(skill.effects.includes('strike') ? { physical: true } : {}),
       element: skill.element,
-      caster,
+      caster: cost ? { ...caster, mpBefore: (caster.mp ?? 0) + cost } : caster,
       spot: spotFor(caster.look, skill),
       targets,
       message,
@@ -1541,7 +1547,7 @@ export class BattleEngine {
     const helped = item.escapes ? [] : item.near ? this.units.filter((x) => x.alive && x.faction === u.faction && manhattan(x, u) <= item.near!) : [target];
     const targets = helped.flatMap((x) => {
       const { hp, mp, cures, seed } = this.wouldDo(item, x, u);
-      const before = x.hp;
+      const [before, mpBefore] = [x.hp, x.mp];
       x.hp += hp;
       x.mp += mp;
       if (cures) x.conditions = x.conditions.filter((c) => c.id !== 'poisoned' && c.id !== 'plagued');
@@ -1554,7 +1560,7 @@ export class BattleEngine {
       const got = [hp ? `${hp} health` : '', mp ? `${mp} magic` : ''].filter(Boolean).join(' and ');
       const lines = [got && `${x.name} recovers ${got}.`, cures && `${x.name} is cured!`, ...grown.map(([k, n]) => `${x.name}'s ${SEED_NAMES[k]} rises by ${n}!`)].filter(Boolean);
       const note = hp ? `+${hp}` : mp ? `+${mp} MP` : cures ? 'CURED' : grown.map(([, n]) => `+${n}`).join(' ');
-      return lines.length ? [this.castTarget(x, before, note, lines.join(' '))] : [];
+      return lines.length ? [{ ...this.castTarget(x, before, note, lines.join(' ')), mpBefore }] : [];
     });
     return { kind: 'item', actionName: item.name, element: 'holy', caster: shown, targets, message: item.escapes ? 'The Force slips away to safety!' : message, after: [] };
   }
