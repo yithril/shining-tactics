@@ -183,7 +183,7 @@ function Finished({ c }: { c: CharacterDef }) {
   const [wrong, setWrong] = useState(false);
   const spells = [...new Set(c.disciplines.flatMap((d) => s.disciplines.find((x) => x.id === d)?.unlocks ?? []).sort((a, b) => a.level - b.level).map((u) => u.skillId))]
     .map((id) => s.skills.find((k) => k.id === id))
-    .filter((k) => k && k.timing === 'action' && !k.effects.includes('egress'));
+    .filter((k) => k && !k.effects.includes('egress'));
   const kind = spells.some((k) => k!.id === action && isKind(k!));
   const { payload, timing } = usePreview(c, foeFor(s.characters, c, kind), action ?? 'attack');
   const play = (id: string) => { setAction(id); setLast(id); setRun((n) => n + 1); };

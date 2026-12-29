@@ -12,8 +12,6 @@ export function BattlePanel({ engine, bus, skills, selectedId, onSelect }: {
 }) {
   const active = engine.getActiveUnit();
   const shown = engine.getUnit(selectedId ?? '') ?? active;
-  // The move they make by themselves once a round, such as Parry. Not everyone has one.
-  const reaction = skills.find((k) => k.timing === 'reaction' && shown.skills.includes(k.id))?.name.replace(' (R)', '');
   const yourTurn = engine.outcome === 'ongoing' && active.faction === 'player';
   return (
     <aside className="wb-panel battle-panel">
@@ -27,7 +25,7 @@ export function BattlePanel({ engine, bus, skills, selectedId, onSelect }: {
       <div>
         <strong style={{ fontSize: 17 }}>{shown.name}</strong>
         <div style={{ fontSize: 12, color: 'var(--gold)' }}>
-          Level {shown.level} {shown.classTitle}{shown.faction === 'player' && ` · ${shown.exp}/100 experience`}{shown.reactionReady && reaction ? ` · ${reaction} ready` : ''}
+          Level {shown.level} {shown.classTitle}{shown.faction === 'player' && ` · ${shown.exp}/100 experience`}
         </div>
         <div style={{ fontSize: 12, marginTop: 4 }}>
           HP <strong>{shown.hp}/{shown.stats.hp}</strong> · MP <strong>{shown.mp}/{shown.stats.mp}</strong>
@@ -48,17 +46,16 @@ export function BattlePanel({ engine, bus, skills, selectedId, onSelect }: {
           {active.skills.map((id) => {
             const sk = skills.find((s) => s.id === id);
             if (!sk) return null;
-            const auto = sk.timing === 'reaction';
             return (
               <button
                 key={id}
                 className="wb-btn"
                 style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'space-between' }}
-                disabled={auto || active.mp < sk.mpCost}
+                disabled={active.mp < sk.mpCost}
                 onClick={() => bus.emit('ui:command', { type: 'mode_skill', skillId: id })}
               >
                 <span>{sk.name}</span>
-                <span>{auto ? 'Automatic' : sk.mpCost ? `${sk.mpCost} MP` : ''}</span>
+                <span>{sk.mpCost ? `${sk.mpCost} MP` : ''}</span>
               </button>
             );
           })}

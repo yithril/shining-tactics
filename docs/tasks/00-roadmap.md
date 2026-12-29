@@ -5,7 +5,7 @@ Ordered execution checklists. Tasks are checked off (`[x]`) as each phase is ver
 | Phase | Checklist File | Goal | Status |
 | :--- | :--- | :--- | :--- |
 | **01** | [`01-scaffold-and-schemas.md`](./01-scaffold-and-schemas.md) | Repo scaffold, libraries, PixelLab proxy, Zod schemas, starter JSON (6 chars + map), pure engine core, live Phaser preview & progress UI | Done (10/10) |
-| **02** | [`02-vertical-slice-battle.md`](./02-vertical-slice-battle.md) | Playable Ch.1 battle (weighted A* movement, 4-icon menu, Knight Charge, Frost Bolt ice/melt, Reactions, diagonal Battle Cutscene, Enemy AI) | Done (12/12) |
+| **02** | [`02-vertical-slice-battle.md`](./02-vertical-slice-battle.md) | Playable Ch.1 battle (weighted A* movement, 4-icon menu, Knight Charge, Frost Bolt ice/melt, diagonal Battle Cutscene, Enemy AI) | Done (12/12) |
 | **03** | [`03-towns-hq-and-saves.md`](./03-towns-hq-and-saves.md) | Oakhaven Town, walkable *Suikoden* HQ Hall & Lounge + Recruit Celebration, Branching Promotions, World Map + Fast Travel, Hybrid Shop/Forge, Howler Audio, Priest Saves | Done (11/11) |
 | **04** | [`04-minimalist-workbench.md`](./04-minimalist-workbench.md) | Official UI Stylesheet (`ui-kit.css`), strict ID Registry, Zustand+Zundo undo/redo, 6-card Workbench Hub (`Campaign`, `Maps`, `Towns/HQ`, `Characters`, `Rules + VFX Timeline`, `Assets · PixelLab Studio`) | Done (8/8) |
 | **05** | [`05-publish-pipeline.md`](./05-publish-pipeline.md) | Zod pre-build validator, `build:game` stripping editor/staging/drafts/keys, GitHub Pages / Cloudflare Pages / itch.io deploy for Act 1 Ch.1 demo | In Progress (5/6 — awaiting repo push) |

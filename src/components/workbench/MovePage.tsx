@@ -131,7 +131,7 @@ function MovePage({ id, slot }: { id: string; slot: MoveSlot }) {
 /** Plays a move in a fight, as it is right now. */
 function Watch({ c, slot, move, asset, run }: { c: CharacterDef; slot: MoveSlot; move: OwnMove; asset: AssetManifestEntry; run: number }) {
   const s = useWorkbenchStore();
-  const spell = slot === 'cast' ? spellsOf(c, s.disciplines, s.skills)[0] ?? s.skills.find((k) => k.timing === 'action' && k.effects.includes('damage')) : undefined;
+  const spell = slot === 'cast' ? spellsOf(c, s.disciplines, s.skills)[0] ?? s.skills.find((k) => k.effects.includes('damage')) : undefined;
   const actor = useMemo(() => {
     const changed = { ...c, ...withMove(c, slot, move) };
     // The other moves step aside, so this is the one that plays.
@@ -147,7 +147,7 @@ function Watch({ c, slot, move, asset, run }: { c: CharacterDef; slot: MoveSlot;
 
 const spellsOf = (c: CharacterDef, disciplines: Discipline[], skills: Skill[]) => {
   const learned = new Set(disciplines.filter((d) => c.disciplines.includes(d.id)).flatMap((d) => d.unlocks.map((u) => u.skillId)));
-  return skills.filter((k) => k.timing === 'action' && !k.effects.includes('egress') && learned.has(k.id));
+  return skills.filter((k) => !k.effects.includes('egress') && learned.has(k.id));
 };
 
 /** Someone waiting for their turn, where they stand in a fight. */

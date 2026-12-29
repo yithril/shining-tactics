@@ -245,10 +245,6 @@ export class BattleCutsceneScene extends Phaser.Scene {
         this.floatText(victim, 'MISS', '#cfe4ff', t.impactMs);
       } else {
         this.sfx(strike.crit ? 'crit' : 'hit');
-        if (p.reactionBanner && i === 0) {
-          this.sfx('guard');
-          this.banner(p.reactionBanner, t.impactMs + t.recoverMs);
-        }
         victim.figure.pose('hurt');
         words = this.say(`${strike.crit ? 'Critical hit! ' : ''}${foe} takes ${strike.damage} damage.`);
         this.cameras.main.shake(Math.min(400, t.impactMs), strike.crit ? 0.024 : 0.012);
@@ -324,7 +320,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
     (p.caster.faction === 'player' ? this.rightBox : this.leftBox).show(p.caster);
 
     await this.slideIn(caster);
-    await this.say(p.kind === 'item' ? `${p.caster.name} uses a ${p.actionName}!` : `${p.caster.name} casts ${p.actionName}!`);
+    await this.say(p.kind === 'item' ? `${p.caster.name} uses ${/^[aeiou]/i.test(p.actionName) ? 'an' : 'a'} ${p.actionName}!` : `${p.caster.name} casts ${p.actionName}!`);
 
     // Everyone casts in their own pictures: gather, hold, then let go.
     this.sfx(p.kind === 'item' ? 'item' : 'cast');
@@ -658,15 +654,6 @@ export class BattleCutsceneScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(5);
     void this.tween(text, ms, { y: text.y - 10, ease: 'Sine.easeOut' }).then(() => text.destroy());
-  }
-
-  private banner(label: string, ms: number) {
-    const box = this.drawRetroBox(90, 188, 300, 20, 0x7af0ff);
-    const text = this.add.text(240, 198, label, { ...SHARP_TEXT, fontSize: '10px', color: '#a8f8ff' }).setOrigin(0.5);
-    this.time.delayedCall(ms, () => {
-      box.destroy();
-      text.destroy();
-    });
   }
 
   private finish() {

@@ -58,12 +58,7 @@
         2
       ]
     },
-    "unlocks": [
-      {
-        "level": 1,
-        "skillId": "parry_reaction"
-      }
-    ]
+    "unlocks": []
   },
   {
     "id": "healer",
@@ -95,10 +90,6 @@
       {
         "level": 1,
         "skillId": "heal"
-      },
-      {
-        "level": 1,
-        "skillId": "ward_reaction"
       },
       {
         "level": 2,

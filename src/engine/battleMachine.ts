@@ -10,9 +10,7 @@ export interface BattleMachineContext {
 export type BattleMachineEvent =
   | { type: 'UNIT_SELECTED'; unitId: string; faction: 'player' | 'enemy' }
   | { type: 'COMMIT_COMMAND' }
-  | { type: 'NEEDS_REACTION' }
-  | { type: 'REACTION_RESOLVED' }
-  | { type: 'NO_REACTION' }
+  | { type: 'COMMAND_RESOLVED' }
   | { type: 'VISUALS_DONE' }
   | { type: 'BATTLE_CONTINUE' }
   | { type: 'BATTLE_VICTORY' }
@@ -20,7 +18,7 @@ export type BattleMachineEvent =
 
 /**
  * Flat Battle Turn FSM using XState v5 so input locks cleanly during
- * animations, cutscenes, and reaction interrupts.
+ * animations and cutscenes.
  */
 export const battleTurnMachine = setup({
   types: {
@@ -66,12 +64,8 @@ export const battleTurnMachine = setup({
     },
     resolveQueue: {
       on: {
-        NEEDS_REACTION: 'reactionCheck',
-        NO_REACTION: 'playVisuals',
+        COMMAND_RESOLVED: 'playVisuals',
       },
-    },
-    reactionCheck: {
-      on: { REACTION_RESOLVED: 'playVisuals' },
     },
     playVisuals: {
       on: { VISUALS_DONE: 'checkBattleEnd' },

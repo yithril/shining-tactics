@@ -81,7 +81,7 @@ export function TimingPage() {
         <label className="wb-label">Does what
           <select className="wb-select" value={action} onChange={(e) => { setDraft(null); setAction(e.target.value); }}>
             <option value="attack">Attack</option>
-            {s.skills.filter((k) => k.timing === 'action' && !k.effects.includes('egress')).map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
+            {s.skills.filter((k) => !k.effects.includes('egress')).map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
             <option value="herb">Healing Herb</option>
           </select>
         </label>

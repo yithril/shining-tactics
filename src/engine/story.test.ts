@@ -429,7 +429,7 @@ describe('things from the bag', () => {
     g.battle!.activeUnitId = hero.id;
     expect(g.battle!.performItem('elixir')).toBeNull();
     hero.hp = 3;
-    expect(g.battle!.performItem('elixir')).toMatchObject({ actionName: 'Elixir' });
+    expect(g.battle!.performItem('elixir')).toMatchObject({ actionName: 'Elixir', caster: { hp: 3 } });
     expect(hero.hp).toBe(10);
     expect(g.battle!.performItem('elixir')).toBeNull();
     g.battle!.outcome = 'victory';

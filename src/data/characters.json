@@ -280,7 +280,7 @@
     "joins": "start",
     "minBond": 0,
     "startBond": 2,
-    "quote": "My Ward is always ready when an ally is in danger.",
+    "quote": "I am always close by when an ally is in danger.",
     "battleArt": {
       "assetId": "set__lyra__battle_my6mld6v0",
       "marks": [
@@ -1002,7 +1002,7 @@
     "joins": "ask",
     "minBond": 0,
     "startBond": 1,
-    "quote": "Parry ready. Just give the word."
+    "quote": "Shield up. Just give the word."
   },
   {
     "id": "nyx",

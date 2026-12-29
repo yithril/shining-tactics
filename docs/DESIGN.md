@@ -21,7 +21,6 @@ Mirrored from the finalized design session (`game_design_doc.md`). See [`docs/ta
 - Flat 4-way grid, speed-based turns, 4-icon square menus, diagonal zoomed battle cutscenes (orchestrated timing via Action/VFX Sequencer later), and hopping active turn cursor (cursor locks on active unit -> move freely -> confirm button opens 4-icon menu).
 - **Strict Unit Collision & Path Validation (Post-Demo Polish):** Characters cannot walk through *any* occupied tile (allies or enemies), and kinetic skills like `Lance Charge` must validate every intervening tile so units cannot charge over impassable terrain like water.
 - Dynamic transformable terrain (e.g., `water` + `ice` → `frozen_ice` for 3 turns; revert triggers `swept` or `instant_death` hazard).
-- Universal Reactions (1 per turn cycle across all classes, still checking MP/resource cost).
 - Modular Disciplines (2 base + 3rd on Promotion, shared character level, dynamic combo titles). **Skills/Attacks are decoupled** in a standalone library (`skills.json`) and attached to Disciplines via `{ level, skillId }` unlock tables.
 - Overworld **World Map** with unique **`mapId`s** across every map, walkable **entrance portals** (`targetMapId` + spawn coords), and **fast travel** between unlocked locations.
 - Free-roaming towns (with NPCs, **pushable wooden crates, floor switches, and treasure chests**), Priest saving/reviving/promoting (IndexedDB), toggleable Permadeath, **12-unit Force cap (`1 Leader + max 11 allies`, Leave/Dismiss support)**, and *Suikoden*-style expandable HQ.

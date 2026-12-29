@@ -434,7 +434,6 @@ export const useWorkbenchStore = create<WorkbenchStore>()(
         const newSkill: Skill = {
           id,
           name,
-          timing: 'action',
           mpCost: 4,
           range: [1, 2],
           shape: 'single',

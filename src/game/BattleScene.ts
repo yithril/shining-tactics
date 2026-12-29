@@ -999,7 +999,7 @@ export class BattleScene extends Phaser.Scene {
     const { engine } = this.cfg;
     return engine.getActiveUnit().skills.flatMap((id) => {
       const s = engine.skillRegistry.get(id);
-      return s && s.timing === 'action' ? [s] : [];
+      return s ? [s] : [];
     });
   }
 

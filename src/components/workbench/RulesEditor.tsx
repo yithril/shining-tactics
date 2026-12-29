@@ -130,8 +130,8 @@ export function Tiles({ id, alone }: FormProps) {
             </div>
           ))}
           {ELEMENTS.some((e) => !t.transforms[e]) && (
-            <select className="wb-select" aria-label="Add a spell reaction" value="" onChange={(e) => setTransform(e.target.value, { into: s.tiles.find((x) => x.id !== t.id)!.id, durationTurns: 3 })}>
-              <option value="">Add a reaction…</option>
+            <select className="wb-select" aria-label="Add a spell that changes it" value="" onChange={(e) => setTransform(e.target.value, { into: s.tiles.find((x) => x.id !== t.id)!.id, durationTurns: 3 })}>
+              <option value="">Add a spell…</option>
               {ELEMENTS.filter((e) => !t.transforms[e]).map((e) => <option key={e} value={e}>{ELEMENT_NAMES[e]}</option>)}
             </select>
           )}
@@ -172,7 +172,7 @@ export function Spells({ id, alone }: FormProps) {
     <div className={alone ? undefined : 'list-side'}>
       {!alone && <EntityList
         what="a spell"
-        groups={(Object.keys(ELEMENT_NAMES) as ElementType[]).map((e) => ({ name: ELEMENT_NAMES[e], items: s.skills.filter((x) => x.element === e).map((x) => ({ id: x.id, name: x.name, note: x.timing === 'reaction' ? 'Automatic' : `${x.mpCost} MP` })) }))}
+        groups={(Object.keys(ELEMENT_NAMES) as ElementType[]).map((e) => ({ name: ELEMENT_NAMES[e], items: s.skills.filter((x) => x.element === e).map((x) => ({ id: x.id, name: x.name, note: `${x.mpCost} MP` })) }))}
         selectedId={k.id}
         onSelect={select}
         adds={[{ label: '+ New', run: () => select(s.addSkill('New spell')) }]}
@@ -197,7 +197,7 @@ export function Spells({ id, alone }: FormProps) {
           label="What is it?"
           value={move}
           groups={[...(MOVES.some((x) => x.value === move) ? [] : [{ value: move, label: 'Built in' }]), ...MOVES]}
-          onChange={(v) => set(v === 'spell' ? { effects: ['damage'] } : { effects: v.split(',') as Skill['effects'], groundTurns: undefined, ...(v === 'steal' ? { shape: 'single' as const, timing: 'action' as const } : {}) })}
+          onChange={(v) => set(v === 'spell' ? { effects: ['damage'] } : { effects: v.split(',') as Skill['effects'], groundTurns: undefined, ...(v === 'steal' ? { shape: 'single' as const } : {}) })}
         />
         {move === 'spell' && (
           <>
@@ -206,7 +206,7 @@ export function Spells({ id, alone }: FormProps) {
             {changesGround(k) && <div className="fields three" title="Each tile says what an element turns it into. Open a tile and look under When a spell hits it."><NumberField label="Rounds the ground stays changed (0 = the tile decides)" max={99} value={k.groundTurns ?? 0} onCommit={(v) => set({ groundTurns: v || undefined })} /></div>}
           </>
         )}
-        {k.timing === 'action' && !k.effects.includes('dash_move') && !k.effects.includes('steal') && <SpotButton skill={k} back={k.name} />}
+        {!k.effects.includes('dash_move') && !k.effects.includes('steal') && <SpotButton skill={k} back={k.name} />}
         <TextField label="Description" value={k.description} onCommit={(description) => set({ description })} />
         <Heading tip="Change this in Classes.">Learned by</Heading>
         <div className="steps">{uses.map((u) => <div key={u} className="wb-subcard">{u}</div>)}{!uses.length && <small>Nobody yet.</small>}</div>

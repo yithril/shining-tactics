@@ -3,7 +3,7 @@ import type { SfxKind } from './audio';
 
 /** Free recordings that come with the game. Anything not listed here plays a simple tone. Where they are from is in CREDITS.md next to them. */
 export const STARTER_SOUNDS = [
-  'swing', 'arrow', 'claw', 'bite', 'windup', 'hit', 'crit', 'miss', 'guard', 'ko', 'steal', 'item', 'cast', 'coin', 'portal', 'crate_push', 'forge_clang',
+  'swing', 'arrow', 'claw', 'bite', 'windup', 'hit', 'crit', 'miss', 'ko', 'steal', 'item', 'cast', 'coin', 'portal', 'crate_push', 'forge_clang',
 ] as const satisfies readonly SfxKind[];
 export const starterFile = (kind: SfxKind) => ((STARTER_SOUNDS as readonly string[]).includes(kind) ? `/assets/approved/audio/sfx/${kind}.mp3` : undefined);
 
@@ -32,7 +32,6 @@ export const SOUND_GROUPS: Array<{ name: string; sounds: SoundSpot[] }> = [
     { kind: 'hit', name: 'Getting hit', ask: 'A blade striking armor, short and heavy' },
     { kind: 'crit', name: 'Critical hit', ask: 'A huge crushing blow with ringing metal' },
     { kind: 'miss', name: 'Miss', ask: 'A weapon whooshing past without hitting' },
-    { kind: 'guard', name: 'Blocking', ask: 'A sword bouncing off a metal shield' },
     { kind: 'ko', name: 'Someone falls', ask: 'A short grunt and a body dropping to the ground' },
     { kind: 'burst', name: 'The defeated vanish', ask: 'A soft magical explosion that fades away' },
     { kind: 'steal', name: 'Stealing', ask: 'Quick fingers grabbing a small pouch' },

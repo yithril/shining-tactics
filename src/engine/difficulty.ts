@@ -61,7 +61,7 @@ function heroTurn(e: BattleEngine, rng: RngFn) {
   if (u.hp < u.stats.hp * 0.35 && e.performHerb()) return;
   const spots = [...new Set([tileKey(home.col, home.row), ...e.getReachableForActive().keys()])].map((k) => k.split(',').map(Number));
   const skills = u.skills.flatMap((id) => e.skillRegistry.get(id) ?? [])
-    .filter((k) => k.timing === 'action' && k.mpCost <= u.mp && (k.effects.includes('heal') || (k.power > 0 && !k.effects.includes('egress'))));
+    .filter((k) => k.mpCost <= u.mp && (k.effects.includes('heal') || (k.power > 0 && !k.effects.includes('egress'))));
   const goal = e.map.win.kind === 'target' ? e.map.win.characterId : undefined;
   const worth = (f: BattleUnitState, harm: number) => Math.min(harm, f.hp) + (harm >= f.hp ? 12 : 0) + (f.characterId === goal ? 4 : 0);
   const blow = (f: BattleUnitState, extra = 0) => Math.max(1, u.stats.att + extra - Math.floor(f.stats.def * 0.6));

@@ -112,7 +112,6 @@ export function buildPreviewCutscene(
     defenderHpAfter: hpAfter,
     skillName: skill?.name ?? 'Attack',
     isCharge: Boolean(skill),
-    reactionBanner: null,
     strikes,
     totalDamage,
     defenderKo: hpAfter <= 0,

@@ -72,7 +72,6 @@ export type SfxKind =
   | 'hit'
   | 'crit'
   | 'miss'
-  | 'guard'
   | 'ko'
   | 'spin'
   | 'burst'
@@ -369,9 +368,6 @@ export class GameAudioManager {
         break;
       case 'miss':
         noise(0, 0.22, 2600, 900, 0.07);
-        break;
-      case 'guard':
-        notes([1760, 1320], 0.03, 0.16, 'square', 0.045);
         break;
       case 'ko':
         notes([392, 311, 247, 165], 0.09, 0.16, 'square', 0.05);

@@ -7,7 +7,6 @@
 - [x] Implement flexible targeting overlays (`line`/bolt, `cone`, `diamond`, `single tile`) and weapon attack ranges (spears, bows)
 - [x] Implement kinetic skills (`Lance Charge` moving sprite up to target for boosted attack)
 - [x] Implement dynamic terrain spells (`Frost Bolt` freezing `water` into walkable `frozen_ice` for 3 turns) and melt hazard execution (`swept` / `instant_death`)
-- [x] Implement Universal Reactions (1 per turn cycle, checking MP cost: Lyra `Ward`, Kael `Parry`)
 - [x] Build diagonal zoomed **Battle Cutscene** scene (smaller enemy upper-left, larger hero lower-right foreground, HP bar drain, Hit/Dodge/Crit/Double-Attack)
 - [x] Wire starter Enemy AI profiles (`aggressive`, `guard_zone`, `support_caster`, `boss_stationary`)
 - [x] Wire victory/defeat flow (leader falls or rout all), **per-battle alternate win conditions**, classic **`Egress` spell** & escape-tile retreat to HQ/Priest, and toggleable Permadeath option

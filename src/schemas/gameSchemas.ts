@@ -19,7 +19,6 @@ export const StatGrowthRangeSchema = z.object({
 
 export const MovementClassSchema = z.enum(['foot', 'mounted', 'flyer', 'aquatic']);
 export const TargetingShapeSchema = z.enum(['single', 'tile', 'line', 'cone', 'diamond']);
-export const SkillTimingSchema = z.enum(['action', 'reaction']);
 export const ElementSchema = z.enum(['none', 'ice', 'fire', 'earth', 'holy', 'lightning']);
 export const HazardTypeSchema = z.enum(['none', 'swept', 'instant_death']);
 export const AIProfileIdSchema = z.enum([
@@ -79,7 +78,6 @@ export type SpellSpot = z.infer<typeof SpellSpotSchema>;
 export const SkillSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
-  timing: SkillTimingSchema,
   mpCost: z.number().int().nonnegative(),
   range: z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()]),
   shape: TargetingShapeSchema,
@@ -93,8 +91,6 @@ export const SkillSchema = z.object({
       'transform_tile',
       'apply_haste',
       'apply_slow',
-      'apply_ward',
-      'parry',
       'egress',
       'steal',
     ]),

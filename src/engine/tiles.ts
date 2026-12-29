@@ -52,13 +52,13 @@ export function applyElementToTile(
   const currentDef = registry.get(tile.currentTileId);
   if (!currentDef) return tile;
 
-  const reaction = currentDef.transforms[element];
-  if (!reaction) return tile;
+  const change = currentDef.transforms[element];
+  if (!change) return tile;
 
   return {
     ...tile,
-    currentTileId: reaction.into,
-    remainingTurns: turns ?? reaction.durationTurns,
+    currentTileId: change.into,
+    remainingTurns: turns ?? change.durationTurns,
   };
 }
 

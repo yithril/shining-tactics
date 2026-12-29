@@ -6,7 +6,7 @@ export const SPELL_EFFECTS = ['damage', 'apply_slow', 'heal', 'apply_haste', 'tr
 export type SpellEffect = (typeof SPELL_EFFECTS)[number];
 
 /** Moves that are a thing of their own, and never mixed with anything. */
-const OWN_MOVES: ReadonlyArray<Skill['effects'][number]> = ['steal', 'dash_move', 'egress', 'apply_ward', 'parry'];
+const OWN_MOVES: ReadonlyArray<Skill['effects'][number]> = ['steal', 'dash_move', 'egress'];
 export const isSpell = (s: Effects) => !s.effects.some((e) => OWN_MOVES.includes(e));
 
 /** Does something to enemies. */

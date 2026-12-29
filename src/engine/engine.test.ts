@@ -63,7 +63,7 @@ describe('Pure Engine Functions', () => {
 
   it('collects unlocked skills across disciplines using one shared character level', () => {
     const healerLv1 = getUnlockedSkillIds(['healer'], 1, data.disciplines);
-    expect(healerLv1).toEqual(expect.arrayContaining(['heal', 'ward_reaction']));
+    expect(healerLv1).toEqual(expect.arrayContaining(['heal']));
     expect(healerLv1).not.toContain('haste');
 
     const healerLv2 = getUnlockedSkillIds(['healer'], 2, data.disciplines);
@@ -196,7 +196,7 @@ describe('Pure Engine Functions', () => {
     expect(maxRoll.att).toBe(warrior.growthRanges.att[1]);
   });
 
-  it('triggers Ward reaction once (spending MP), freezes water with Frost Bolt, and retreats with Egress', () => {
+  it('freezes water with Frost Bolt, and retreats with Egress', () => {
     const engine = new BattleEngine(
       data.battleMaps[0],
       data.tiles,
@@ -206,24 +206,7 @@ describe('Pure Engine Functions', () => {
       data.skills,
     );
 
-    // Move Goblin Raider next to Kael and attack -> triggers Kael's melee Parry reaction once
     const kael = engine.getUnit('kael')!;
-    const raider = engine.getUnit('goblin_raider')!;
-    const lyra = engine.getUnit('lyra')!;
-    raider.col = kael.col + 1;
-    raider.row = kael.row;
-    engine.activeUnitId = raider.id;
-
-    const firstHit = engine.performBasicAttack(kael.id, seqRng([0.5, 0.9, 0.5]))!;
-    expect(firstHit.reactionBanner).toContain('PARRIES');
-    expect(kael.reactionReady).toBe(false);
-
-    // Second attack hits Lyra's Ward reaction (spends 3 MP)
-    const lyraMpBefore = lyra.mp;
-    const secondHit = engine.performBasicAttack(kael.id, seqRng([0.5, 0.9, 0.5]))!;
-    expect(secondHit.reactionBanner).toContain('WARD');
-    expect(lyra.mp).toBe(lyraMpBefore - 3);
-    expect(lyra.reactionReady).toBe(false);
 
     // Frost Bolt freezes river tile at (7, 2)
     const toren = engine.getUnit('toren')!;
@@ -583,10 +566,9 @@ describe('Integration Smoke Test', () => {
     expect(actor.getSnapshot().value).toBe('playerInput');
 
     actor.send({ type: 'COMMIT_COMMAND' });
-    actor.send({ type: 'NEEDS_REACTION' });
-    expect(actor.getSnapshot().value).toBe('reactionCheck');
+    actor.send({ type: 'COMMAND_RESOLVED' });
+    expect(actor.getSnapshot().value).toBe('playVisuals');
 
-    actor.send({ type: 'REACTION_RESOLVED' });
     actor.send({ type: 'VISUALS_DONE' });
     actor.send({ type: 'BATTLE_CONTINUE' });
     expect(actor.getSnapshot().value).toBe('selectNextUnit');
@@ -642,7 +624,7 @@ describe('target lock-on and cast cutscenes', () => {
     hero.hp = hero.stats.hp;
     expect(engine.performHerb()).toBeNull();
     hero.hp = 1;
-    expect(engine.performHerb()).toMatchObject({ kind: 'item' });
+    expect(engine.performHerb()).toMatchObject({ kind: 'item', caster: { hp: 1 }, targets: [{ hpBefore: 1, hp: Math.min(hero.stats.hp, 11) }] });
     expect(hero.herbsLeft).toBe(herbs - 1);
     hero.herbsLeft = 0;
     expect(engine.performHerb()).toBeNull();

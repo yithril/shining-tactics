@@ -53,7 +53,6 @@ export interface BattleUnitState {
   col: number;
   row: number;
   agiMod: number;
-  reactionReady: boolean;
   herbsLeft: number;
   alive: boolean;
   permadead: boolean;
@@ -88,7 +87,6 @@ export interface AttackCutscene {
   defenderHpAfter: number;
   skillName: string;
   isCharge: boolean;
-  reactionBanner: string | null;
   strikes: StrikeResult[];
   totalDamage: number;
   defenderKo: boolean;
@@ -298,7 +296,6 @@ export class BattleEngine {
       col,
       row,
       agiMod: 0,
-      reactionReady: true,
       herbsLeft: def.faction === 'player' ? this.freeHerbs : 0,
       alive: true,
       permadead: false,
@@ -648,50 +645,6 @@ export class BattleEngine {
     );
   }
 
-  private checkIncomingReaction(
-    attacker: BattleUnitState,
-    defender: BattleUnitState,
-    dist: number,
-  ): { banner: string | null; damageReduction: number } {
-    // 1. Defender melee Parry (martial reaction, 0 MP)
-    if (dist === 1 && defender.reactionReady && defender.skills.includes('parry_reaction')) {
-      defender.reactionReady = false;
-      return { banner: `REACTION: ${defender.name.toUpperCase()} PARRIES! (-3)`, damageReduction: 3 };
-    }
-
-    // 2. Nearby ally Ward (healer reaction within 3 tiles, 3 MP)
-    const wardAlly = this.units.find(
-      (u) =>
-        u.alive &&
-        u.faction === defender.faction &&
-        u.id !== defender.id &&
-        u.reactionReady &&
-        u.skills.includes('ward_reaction') &&
-        u.mp >= 3 &&
-        manhattan({ col: u.col, row: u.row }, { col: defender.col, row: defender.row }) <= 3,
-    );
-
-    if (wardAlly) {
-      wardAlly.reactionReady = false;
-      wardAlly.mp -= 3;
-      return { banner: `REACTION: ${wardAlly.name.toUpperCase()} CASTS WARD! (-4)`, damageReduction: 4 };
-    }
-
-    // Check self-ward if defender is healer
-    if (
-      defender.reactionReady &&
-      defender.skills.includes('ward_reaction') &&
-      defender.mp >= 3 &&
-      attacker.id !== defender.id
-    ) {
-      defender.reactionReady = false;
-      defender.mp -= 3;
-      return { banner: `REACTION: ${defender.name.toUpperCase()} WARDS! (-4)`, damageReduction: 4 };
-    }
-
-    return { banner: null, damageReduction: 0 };
-  }
-
   /** Pays a hero for what they just did. Returns the lines to show. */
   private reward(hero: BattleUnitState, foes: ReadonlyArray<{ unit: BattleUnitState; dealt: number }>, extra: number, rng: RngFn): string[] {
     if (hero.faction !== 'player' || !hero.alive) return [];
@@ -785,7 +738,6 @@ export class BattleEngine {
     if (!defender || !defender.alive || this.isClimbingOut()) return null;
 
     const dist = manhattan({ col: attacker.col, row: attacker.row }, { col: defender.col, row: defender.row });
-    const reaction = this.checkIncomingReaction(attacker, defender, dist);
     const defTile = this.getTileDefAt(defender.col, defender.row);
     const res = resolveBasicAttack(
       { ...attacker.stats, att: attacker.stats.att + bonusAtt, agi: attacker.stats.agi + attacker.agiMod },
@@ -794,18 +746,14 @@ export class BattleEngine {
       rng,
     );
 
-    const adjustedStrikes = res.strikes.map((s) => {
-      if (!s.hit) return s;
-      return { ...s, damage: Math.max(1, s.damage - reaction.damageReduction) };
-    });
-    const totalDamage = adjustedStrikes.reduce((acc, s) => acc + s.damage, 0);
+    const { strikes } = res;
+    const totalDamage = strikes.reduce((acc, s) => acc + s.damage, 0);
     const hpBefore = defender.hp;
     defender.hp = Math.max(0, defender.hp - totalDamage);
 
-    const critTxt = adjustedStrikes.some((s) => s.crit) ? ' CRIT!' : '';
-    const dodgeTxt = adjustedStrikes.every((s) => !s.hit) ? ' (Dodged)' : '';
+    const critTxt = strikes.some((s) => s.crit) ? ' CRIT!' : '';
+    const dodgeTxt = strikes.every((s) => !s.hit) ? ' (Dodged)' : '';
     this.pushLog(`${attacker.name} uses ${skillName} on ${defender.name} for ${totalDamage} dmg.${critTxt}${dodgeTxt}`);
-    if (reaction.banner) this.pushLog(reaction.banner);
 
     this.applyKoIfNeeded(defender);
     const shown = toCutsceneUnit(attacker);
@@ -821,8 +769,7 @@ export class BattleEngine {
       defenderHpAfter: defender.hp,
       skillName,
       isCharge,
-      reactionBanner: reaction.banner,
-      strikes: adjustedStrikes,
+      strikes,
       totalDamage,
       defenderKo: !defender.alive,
     };
@@ -1029,12 +976,14 @@ export class BattleEngine {
     const u = this.getActiveUnit();
     if (u.herbsLeft <= 0 || u.hp >= u.stats.hp || this.isClimbingOut()) return null;
     const before = u.hp;
+    // As they were before it helped, so the bar is seen filling up.
+    const shown = toCutsceneUnit(u);
     const message = this.useHealingHerb();
     return {
       kind: 'item',
       actionName: 'Healing Herb',
       element: 'holy',
-      caster: toCutsceneUnit(u),
+      caster: shown,
       targets: [this.castTarget(u, before, `+${u.hp - before}`, `${u.name} recovers ${u.hp - before} health.`)],
       message,
       after: [],
@@ -1059,6 +1008,7 @@ export class BattleEngine {
     const hp = Math.min(u.stats.hp - u.hp, item.statBonus.healHp ?? 0);
     const mp = Math.min(u.stats.mp - u.mp, item.statBonus.mp ?? 0);
     if (hp <= 0 && mp <= 0) return null;
+    const shown = toCutsceneUnit(u);
     this.bag.splice(at, 1);
     this.usedUp.push(itemId);
     u.hp += Math.max(0, hp);
@@ -1070,7 +1020,7 @@ export class BattleEngine {
       kind: 'item',
       actionName: item.name,
       element: 'holy',
-      caster: toCutsceneUnit(u),
+      caster: shown,
       targets: [this.castTarget(u, before, hp > 0 ? `+${hp}` : `+${mp} MP`, `${u.name} recovers ${gains}.`)],
       message,
       after: [],
@@ -1170,14 +1120,13 @@ export class BattleEngine {
       this.refillRoundQueue();
     }
 
-    // Advance to next alive unit and refresh their reaction
+    // Advance to next alive unit
     while (this.roundQueue.length > 0) {
       const nextId = this.roundQueue.shift()!;
       const nextUnit = this.getUnit(nextId);
       if (nextUnit && nextUnit.alive) {
         this.activeUnitId = nextId;
         this.turnOrigin = { unitId: nextUnit.id, col: nextUnit.col, row: nextUnit.row };
-        nextUnit.reactionReady = true;
         break;
       }
     }

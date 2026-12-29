@@ -27,10 +27,6 @@ export const UnitStats = trait({
   mov: 5,
 });
 
-export const ReactionState = trait({
-  ready: true,
-});
-
 export const Loadout = trait(() => ({
   disciplines: [] as string[],
   classTitle: 'Adventurer',
@@ -94,7 +90,6 @@ export function createBattleWorld(
         agi: def.stats.agi,
         mov: def.stats.mov,
       }),
-      ReactionState({ ready: true }),
       Loadout({
         disciplines: [...def.disciplines],
         classTitle,
