@@ -47,7 +47,7 @@ export function rollKitLevel(kit: Kit, levels: number, soFar: Gains, rng: RngFn)
   return KEYS.some((k) => got[k] > 0) ? got : { ...got, [kit.favorite]: 1 };
 }
 
-const RANGES: Record<WeaponKind, [number, number]> = { none: [1, 1], sword: [1, 1], axe: [1, 1], staff: [1, 1], dagger: [1, 1], spear: [1, 1], bow: [2, 3], gun: [1, 2] };
+const RANGES: Record<WeaponKind, [number, number]> = { none: [1, 1], sword: [1, 1], axe: [1, 1], staff: [1, 1], dagger: [1, 1], spear: [1, 2], bow: [2, 3], gun: [1, 2] };
 export const rangeOf = (kind: WeaponKind): [number, number] => [...RANGES[kind]];
 
 /** Bare fists get stronger with their owner, since there is nothing better to buy. */

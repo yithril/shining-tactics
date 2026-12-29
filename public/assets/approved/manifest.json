@@ -1459,5 +1459,17 @@
     "tags": [],
     "usageCount": 0,
     "styleVersion": 2
+  },
+  {
+    "id": "set__thane__battle_my88tyg00",
+    "category": "characters",
+    "file": "/assets/approved/characters/set__thane__battle_my88tyg00.png",
+    "width": 896,
+    "height": 256,
+    "prompt": "",
+    "createdAt": "2026-12-29T05:06:13.557Z",
+    "tags": [],
+    "usageCount": 0,
+    "styleVersion": 2
   }
 ]
