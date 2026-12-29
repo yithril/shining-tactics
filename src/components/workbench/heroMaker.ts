@@ -168,7 +168,7 @@ export async function makeFaces(c: CharacterDef, promotion: Promotion | undefine
  * Villagers of a town only walk, so they get no battle pictures.
  * Only makes what is missing, unless told what to redo and what was wrong with it.
  */
-export async function makeHero(c: CharacterDef, promotion?: Promotion, redo?: { what: Redo; wrong: string }, putVillager?: (patch: Patch) => void): Promise<void> {
+export async function makeHero(c: CharacterDef, promotion?: Promotion, redo?: { what: Redo; wrong: string; /** Send only how they look from behind, and maybe a sheet of theirs that is already right. */ behind?: { likeId?: string; /** Drawn from this picture instead of the one straight from behind, for someone whose back hides everything. */ fromId?: string } }, putVillager?: (patch: Patch) => void): Promise<void> {
   const owner = ownerOf(c, promotion);
   if (isBusy(owner)) return;
   const name = promotion?.name || c.name;
@@ -293,9 +293,10 @@ export async function makeHero(c: CharacterDef, promotion?: Promotion, redo?: { 
     }
     const front = await kept(frontAssetId);
     if (!backAssetId) put({ backAssetId: (backAssetId = await body('back', backRequest(style, front, seed(), fix, creature))) });
-    const back = await kept(backAssetId);
+    const back = await kept(redo?.behind?.fromId ?? backAssetId);
+    const behind = redo?.behind && { like: redo.behind.likeId ? await kept(redo.behind.likeId) : undefined };
     const poses = (motion: Extra | null) => sheet(motion ? ATTACK_NAMES[motion] : 'fighting and casting', motion ?? 'battle',
-      () => battleRequest(style, hero, { front, back, guide: asPicture(creature ? ovals(guideCols(motion), BATTLE_SIZE, says(motion).length) : poseGuide(motion, c.castPose)) }, says(motion), motion ? '' : c.castWords, seed(), fix, creature ? { attackWords: c.attackWords } : undefined),
+      () => battleRequest(style, hero, { front, back, behind, guide: asPicture(creature ? ovals(guideCols(motion), BATTLE_SIZE, says(motion).length) : poseGuide(motion, c.castPose)) }, says(motion), motion ? '' : c.castWords, seed(), fix, creature ? { attackWords: c.attackWords } : undefined),
       BATTLE_SIZE, says(motion).length, async (b) => finishPoses(b, motion));
     let art = had.battleArt;
     const attacks: NonNullable<NonNullable<Parts['battleArt']>['attacks']> = {};

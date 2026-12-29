@@ -20,6 +20,7 @@ export interface Look {
   hitLook?: CharacterDef['hitLook'];
   creature?: boolean;
   flies?: boolean;
+  bouncy?: boolean;
 }
 
 /** Where a spell takes shape: this caster's own way first, then the spell's usual one. */
@@ -46,6 +47,7 @@ export function lookOf(c: CharacterDef, promotion?: Promotion): Look {
     hitLook: c.hitLook,
     creature: c.creature,
     flies: c.movementClass === 'flyer' || undefined,
+    bouncy: c.bouncy,
   };
   if (!promotion) return base;
   const recoloured = { ...base, palette: promotion.palette, drawnIn: c.spritePalette };
@@ -147,6 +149,25 @@ export function stepShifts(px: Uint8ClampedArray, width: number, size: number, r
 
 /** How far up something that flies is right now, drifting slowly. */
 export const hover = (now: number, high: number, drift: number) => -high + Math.sin(now / 420) * drift;
+const BOUNCE_MS = 1150;
+/** The part of each bounce in which they are pressed flat and spring back. */
+const SQUASH = 0.26;
+/**
+ * How someone who floats like a balloon is right now: off a cushion of air, up, a moment of hanging there, and down again.
+ * `wide` and `tall` are how far they are squashed or stretched, measured from their underside.
+ */
+export function bounce(now: number, low: number, high: number): { y: number; wide: number; tall: number; tilt: number } {
+  const t = (now / BOUNCE_MS) % 1;
+  const tilt = Math.sin((now / BOUNCE_MS) * Math.PI) * 0.06;
+  if (t < SQUASH) {
+    const k = Math.sin((t / SQUASH) * Math.PI);
+    return { y: -low, wide: 1 + 0.13 * k, tall: 1 - 0.15 * k, tilt };
+  }
+  const u = (t - SQUASH) / (1 - SQUASH);
+  // Longest and thinnest while they move fastest, round again at the top, and nothing jumps where the two parts meet.
+  const fast = Math.sin(u * Math.PI * 2) ** 2;
+  return { y: -low - (high - low) * 4 * u * (1 - u), wide: 1 - 0.045 * fast, tall: 1 + 0.07 * fast, tilt };
+}
 
 export type Pose = 'ready' | 'attack' | 'cast' | 'item' | 'hurt' | 'fallen';
 /** Where each pose starts on the battle sheet, and how many pictures it has. */

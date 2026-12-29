@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
-import { alive, at2, BACK, dim, film, FRONT, glow, jag, many, type Pen, seen, shockwave, since, TURN } from './spellFx';
+import { flame, smoke, sparks } from './fire';
+import { moving, still } from './painted';
+import { alive, at2, BACK, darkBall, dim, frost, film, FRONT, glow, jag, many, type Pen, seen, shockwave, since, TURN } from './spellFx';
 
 /** The one thing each spell is known by. Nothing in here may be used by two spells, so that nobody ever takes one for another. */
 type Target = { x: number; y: number; scale: number };
@@ -25,17 +27,21 @@ export function crescents(scene: Phaser.Scene, at: Target, count: number, ms: nu
 /** Life Drain II: a vampire's bite. */
 export function fangs(scene: Phaser.Scene, at: Target, ms: number) {
   dim(scene, 0x2a0208, 0.8, ms);
+  // The mouth itself stays in the dark: only teeth stand out of it.
+  for (let i = 0; i < 26; i++) { const way = i % 2 ? 1 : -1; const x = at.x + (Math.floor(i / 2) - 6) * 12; smoke(scene, x, at.y + way * 88, { size: some(0.55, 0.85), ms: ms * some(0.75, 0.95), rise: way * 34, drift: some(-6, 6), alpha: 0.95, depth: FRONT, tint: [0x5a0a18, 0x34060e, 0x7a1222][i % 3] }); }
   film(scene, ms, (g, t) => {
     const shut = Easing.Back.In(since(t, 0.12, 0.16));
     const a = Math.min(1, t * 9, (1 - t) * 4);
     for (const way of [-1, 1]) {
       const y = at.y + way * (92 - shut * 54);
-      g.fillStyle(0x3a0408, a).fillEllipse(at.x, y + way * 14, 150, 44).fillStyle(0xa01028, a).fillEllipse(at.x, y + way * 11, 138, 32).fillStyle(0xe0405a, a).fillEllipse(at.x, y + way * 15, 120, 14);
-      for (let i = -3; i <= 3; i++) {
+      for (const [w, h, tint, k] of [[170, 54, 0x12020a, 0.4], [146, 38, 0x24040c, 0.7]]) g.fillStyle(tint, a * k).fillEllipse(at.x, y + way * 13, w, h);
+      for (let i = -4; i <= 4; i++) {
         const fang = Math.abs(i) === 2;
-        const [x, h, w] = [at.x + i * 15, fang ? 42 : 13, fang ? 8 : 6];
-        g.fillStyle(0x3a0408, a).fillTriangle(x - w - 2, y, x + w + 2, y, x, y - way * (h + 3)).fillStyle(0xfff6ea, a).fillTriangle(x - w, y, x + w, y, x, y - way * h);
-        if (fang && shut === 1) g.fillStyle(0xe0202c, a).fillTriangle(x - w * 0.45, y - way * h * 0.55, x + w * 0.45, y - way * h * 0.55, x, y - way * h);
+        const [x, h, w] = [at.x + i * 13.5, fang ? 46 : 15 - Math.abs(i), fang ? 7.5 : 6];
+        // Each tooth has a dark edge, a shaded side and a lit one, and bends inward.
+        const tip = x - Math.sign(i) * (fang ? 5 : 1);
+        g.fillStyle(0x1c0208, a).fillTriangle(x - w - 1.6, y, x + w + 1.6, y, tip, y - way * (h + 3)).fillStyle(0xb89a84, a).fillTriangle(x - w, y, x + w, y, tip, y - way * h).fillStyle(0xf6ead6, a).fillTriangle(x - w, y, x + w * 0.35, y, tip, y - way * h).fillStyle(0xffffff, a * 0.8).fillTriangle(x - w * 0.6, y, x - w * 0.15, y, tip, y - way * h * 0.8);
+        if (fang && shut === 1) g.fillStyle(0xc01424, a).fillTriangle(x - w * 0.5, y - way * h * 0.5, x + w * 0.5, y - way * h * 0.5, tip, y - way * h);
       }
     }
   });
@@ -58,19 +64,18 @@ export function ironBalls(scene: Phaser.Scene, at: Target, ms: number) {
 export function swamp(scene: Phaser.Scene, might: number, ms: number) {
   dim(scene, 0x1c1226, 0.72, ms);
   const caps = many(5 + might * 5, (i) => ({ x: 14 + ((i * 97) % 452), y: 150 + ((i * 37) % 56), tall: some(20, 38 + might * 9), start: 0.08 + Math.random() * 0.4, lean: some(-6, 6) })).sort((p, q) => p.y - q.y);
-  film(scene, ms, (g, t) => { for (const c of caps) {
-    const up = Easing.Back.Out(since(t, c.start, 0.14));
-    if (!up) continue;
-    const [h, a] = [c.tall * up, seen(t)];
-    const [x, y, r] = [c.x + c.lean * up, c.y - h, h * 0.52];
-    g.fillStyle(0x24142e, a).fillRect(c.x - h * 0.11 - 2, y, h * 0.22 + 4, h).fillStyle(0xcbb8a0, a).fillRect(c.x - h * 0.11, y, h * 0.22, h);
-    const cap = (k: number) => many(13, (i) => { const u = (i / 12) * Math.PI; return at2(x - Math.cos(u) * r * k, y + 3 - Math.sin(u) * r * 0.85 * k); });
-    g.fillStyle(0x24142e, a).fillPoints(cap(1.14), true).fillStyle(0x8a3f9c, a).fillPoints(cap(1), true).fillStyle(0xd6e46a, a).fillCircle(x - r * 0.4, y - r * 0.24, r * 0.17).fillCircle(x + r * 0.3, y - r * 0.4, r * 0.2).fillCircle(x + r * 0.55, y - r * 0.06, r * 0.12);
-    // They breathe out spores.
-    for (let i = 0; i < 5; i++) { const k = (t * 3 + i / 5 + c.start) % 1; g.fillStyle(0xd6e46a, (1 - k) * a).fillRect(x + Math.sin(i * 2.4 + k * 5) * 15, y - r - k * 48, 3, 3); }
-  } }, BACK);
-  const banks = many(20 + might * 6, () => ({ x: some(0, WIDE), y: some(124, 210), w: some(90, 200), fast: some(-70, 70), tint: Phaser.Math.RND.pick([0x5b4a6e, 0x7d8a4a, 0x8f7aa0]) }));
-  film(scene, ms, (g, t) => { for (const b of banks) g.fillStyle(b.tint, 0.24 * seen(t)).fillEllipse(b.x + b.fast * t, b.y - t * 12, b.w * (0.6 + t * 0.6), 26); });
+  for (const c of caps) {
+    const size = (c.tall * 1.9) / 62;
+    const cap = still(scene, 'toadstool', c.x, c.y + 4).setOrigin(0.5, 1).setScale(size * 0.4, 0).setFlipX(c.lean > 0).setDepth(BACK);
+    scene.tweens.chain({ targets: cap, onComplete: () => cap.destroy(), tweens: [
+      { scaleX: size, scaleY: size, delay: ms * c.start, duration: ms * 0.14, ease: 'Back.easeOut' },
+      { scaleX: size * 1.06, scaleY: size * 0.95, duration: 260, yoyo: true, repeat: Math.max(0, Math.floor((ms * (0.72 - c.start)) / 520)), ease: 'Sine.easeInOut' },
+      { alpha: 0, duration: ms * 0.12 },
+    ] });
+  }
+  // They breathe out spores.
+  film(scene, ms, (g, t) => { for (const c of caps) if (t > c.start + 0.14) for (let i = 0; i < 5; i++) { const k = (t * 3 + i / 5 + c.start) % 1; g.fillStyle(0xd6e46a, (1 - k) * seen(t)).fillRect(c.x + Math.sin(i * 2.4 + k * 5) * 15, c.y - c.tall * 1.5 - k * 48, 3, 3); } }, BACK);
+  for (let i = 0; i < 26 + might * 8; i++) smoke(scene, some(-20, WIDE + 20), some(150, 214), { size: some(1, 1.9), ms: ms * 0.75, delay: ms * some(0, 0.3), rise: some(4, 22), drift: some(-70, 70), alpha: 0.36, depth: i % 3 ? BACK : 4, tint: Phaser.Math.RND.pick([0x5b4a6e, 0x7d8a4a, 0x8f7aa0]) });
 }
 
 /** Poison Weapon: a blade that runs with venom. */
@@ -106,17 +111,14 @@ export function shellUp(scene: Phaser.Scene, at: Target, ms: number) {
 /** Ice Shield II: a keep of ice rises out of the ground around someone. */
 export function iceKeep(scene: Phaser.Scene, at: Target, ms: number) {
   dim(scene, 0x0a2348, 0.6, ms);
-  const towers = [[-84, 84, 13], [84, 84, 13], [-58, 112, 15], [58, 112, 15], [-30, 142, 15], [30, 142, 15], [0, 158, 17]];
-  const wall = (front: boolean) => (g: Pen, t: number) => { for (const [i, [x, h, w]] of towers.entries()) {
-    const up = Easing.Back.Out(since(t, i * 0.035, 0.18));
-    if (!up) continue;
-    const tall = (front ? h * 0.3 : h) * up;
-    const [bx, by, a] = [at.x + x * at.scale, low(at) + (front ? 12 : -4), seen(t) * (front ? 0.92 : 1)];
-    const peak = (k: number) => [at2(bx - w * k, by), at2(bx - w * k, by - tall * 0.78), at2(bx, by - tall - (k - 1) * 9), at2(bx + w * k, by - tall * 0.78), at2(bx + w * k, by)];
-    g.fillStyle(0x1f5fa8, a).fillPoints(peak(1.2), true).fillStyle(0x74d4ff, a).fillPoints(peak(0.94), true).fillStyle(0xe8fbff, a).fillPoints([at2(bx - w * 0.6, by), at2(bx - w * 0.6, by - tall * 0.72), at2(bx - w * 0.1, by - tall * 0.9), at2(bx - w * 0.2, by)], true);
-  } };
-  film(scene, ms, wall(false), BACK);
-  film(scene, ms, wall(true));
+  const ground = low(at);
+  // The tall ones stand behind them and the low ones in front.
+  for (const [i, [x, y, size, version]] of [[-66, -3, 0.95, 0], [66, -3, 0.95, 3], [-24, -7, 1.32, 2], [30, -7, 1.24, 0], [0, -9, 1.5, 3], [-62, 11, 0.5, 2], [60, 11, 0.5, 0], [-22, 14, 0.42, 3], [24, 14, 0.4, 2]].entries()) {
+    const front = i > 4;
+    const ice = still(scene, 'spires', at.x + x * at.scale, ground + y, version).setOrigin(0.5, 1).setScale(size * 0.6, 0).setDepth(front ? FRONT : BACK).setFlipX(x > 0);
+    scene.tweens.chain({ targets: ice, onComplete: () => ice.destroy(), tweens: [{ scaleX: size, scaleY: size, delay: i * ms * 0.03, duration: ms * 0.16, ease: 'Back.easeOut' }, { alpha: 0, delay: ms * (0.6 - i * 0.03), duration: ms * 0.2 }] });
+  }
+  frost(scene, at.x, ground + 6, 90, 14, ms);
 }
 
 /** Divine Favor II: the stars themselves form a crown, and one of them shines on someone. */
@@ -184,15 +186,18 @@ export function leaves(scene: Phaser.Scene, at: Target, ms: number) {
 /** Shadow Step: a door of darkness opens, and closes behind them. */
 export function darkDoor(scene: Phaser.Scene, at: Target, ms: number) {
   dim(scene, 0x0a0514, 0.55, ms);
+  // Inside it, darkness turns and turns.
+  const hole = darkBall(scene, 25).setDepth(BACK + 0.1).setScale(0);
+  scene.time.delayedCall(ms * 0.85, () => hole.destroy());
   film(scene, ms, (g, t) => {
     const open = Easing.Cubic.Out(since(t, 0, 0.2)) * (1 - Easing.Cubic.In(since(t, 0.66, 0.2)));
     const [w, h, y] = [58 * open, 150, at.y - 6];
     if (w < 1) return;
     for (const [k, tint, a] of [[1.35, 0x7a2fc4, 0.35], [1.12, 0xc98bff, 1], [1, 0x07030c, 1]]) g.fillStyle(tint, a).fillEllipse(at.x, y, w * 1.7 * k, h * (k * 0.35 + 0.65));
-    for (let i = 0; i < 5; i++) { const s = 1 - ((t * 2.4 + i / 5) % 1); g.lineStyle(2, 0x7a2fc4, s).strokeEllipse(at.x, y, w * 1.6 * s, h * 0.92 * s); }
+    hole.setPosition(at.x, y).setScale(w * 0.0232, h * 0.0125);
   }, BACK);
-  // Darkness reaches out of it and draws them in.
-  film(scene, ms, (g, t) => { const k = since(t, 0.24, 0.42); if (!k || k === 1) return; for (let i = 0; i < 9; i++) { const y = at.y - 52 + i * 13; const wide = Math.sin(k * Math.PI) * 38; g.fillStyle(i % 2 ? 0x07030c : 0x3a1261, 0.92).fillTriangle(at.x - 50, y - 6, at.x - 50, y + 6, at.x - 50 + wide + 12, y).fillTriangle(at.x + 50, y - 1, at.x + 50, y + 11, at.x + 50 - wide - 12, y + 6); } });
+  // Darkness spills out of it, curls round them and draws them in.
+  for (let i = 0; i < 16; i++) { const a = i * 2.4; smoke(scene, at.x + Math.cos(a) * 58, at.y - 6 + Math.sin(a) * 66, { size: some(0.35, 0.7), ms: ms * 0.5, delay: ms * some(0.1, 0.4), rise: Math.sin(a) * 60, drift: -Math.cos(a) * 54, alpha: 0.85, depth: FRONT, tint: i % 2 ? 0x4a2278 : 0x1c0a30 }); }
 }
 
 /** Combustion: they glow through cracks from the inside, and then jets of fire break out of them. */
@@ -204,13 +209,17 @@ export function burstOut(scene: Phaser.Scene, at: Target, ms: number) {
     const heat = since(t, 0, 0.28);
     const a = 1 - since(t, 0.72, 0.18);
     for (const [fat, tint] of [[5, 0xb02c10], [2.8, 0xff8a26], [1.2, 0xfff0a0]]) for (const c of cracks) { g.lineStyle(fat, tint, a); for (let k = 1; k < c.length; k++) { const s = Phaser.Math.Clamp(heat * 6 - k + 1, 0, 1); if (s) g.lineBetween(c[k - 1].x, c[k - 1].y, c[k - 1].x + (c[k].x - c[k - 1].x) * s, c[k - 1].y + (c[k].y - c[k - 1].y) * s); } }
-    for (const [layer, tint] of [0xb02c10, 0xff7a24, 0xffd75e, 0xfff6cf].entries()) for (const j of jets) {
-      const k = since(t, j.start, 0.42);
-      if (!k || k === 1) continue;
-      const far = j.long * Math.min(1, k * 4) * (1 - layer * 0.2);
-      for (let i = 0; i < 11; i++) { const u = i / 10; const wave = Math.sin(u * 7 - t * 50 + j.a) * 7 * u; const r = (15 - layer * 3.2) * (0.35 + u * 0.8) * Math.min(1, (1 - k) * 2.4) * (i === 10 ? 0.7 : 1); g.fillStyle(tint, 1).fillCircle(at.x + Math.cos(j.a) * (24 + far * u) - Math.sin(j.a) * wave, at.y + Math.sin(j.a) * (24 + far * u) + Math.cos(j.a) * wave, Math.max(0.1, r)); }
-    }
   });
+  for (const j of jets) {
+    const jet = moving(scene, 'tongue', at.x + Math.cos(j.a) * 14, at.y + Math.sin(j.a) * 22).setOrigin(0.5, 1).setRotation(j.a + Math.PI / 2).setDepth(FRONT).setScale(0.2, 0);
+    const size = j.long / 112;
+    scene.tweens.chain({ targets: jet, onComplete: () => jet.destroy(), tweens: [
+      { scaleX: size * 0.62, scaleY: size * 1.15, delay: ms * j.start, duration: 110, ease: 'Quad.easeOut', onStart: () => sparks(scene, jet.x, jet.y, 4, 60) },
+      { scaleY: size, duration: ms * 0.13, ease: 'Sine.easeInOut' },
+      { scaleX: 0, scaleY: size * 0.4, alpha: 0.6, duration: ms * 0.16, ease: 'Quad.easeIn' },
+    ] });
+  }
+  scene.time.delayedCall(ms * 0.55, () => flame(scene, at.x, low(at) + 4, { size: 0.5, ms: ms * 0.4 }));
   scene.time.delayedCall(ms * 0.3, () => scene.cameras.main.shake(620, 0.013));
 }
 
@@ -235,6 +244,6 @@ export function lightningSpear(scene: Phaser.Scene, at: Target, might: number, m
     const s = 12 + might * 5;
     for (const [k, tint] of [[1.5, 0xffb52e], [1.15, 0xffe45c], [0.7, WHITE]]) p.fillStyle(tint, k > 1.2 ? 0.55 : 1).fillPoints([at2(tip + dir * s * 1.9 * k, at.y - 7), at2(tip - dir * s * 0.7, at.y - 7 - s * k), at2(tip, at.y - 7), at2(tip - dir * s * 0.7, at.y - 7 + s * k)], true);
   });
-  const light = glow(scene, 90 + might * 24, 0xffe45c, 0.6).setPosition(at.x, at.y).setDepth(FRONT);
+  const light = glow(scene, 90 + might * 24, 0xffe45c, 0.3).setPosition(at.x, at.y).setDepth(FRONT);
   scene.tweens.add({ targets: [g, light], alpha: 0, delay: ms * (0.3 + might * 0.07), duration: 260, onComplete: () => { g.destroy(); light.destroy(); } });
 }

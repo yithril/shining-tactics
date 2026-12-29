@@ -1,10 +1,12 @@
 import Phaser from 'phaser';
 import type { SfxKind } from '../engine/audio';
 import type { ElementType } from '../schemas/gameSchemas';
-import { at2, BACK, crystal, dim, film, fireball, FRONT, glow, jag, many, type Pen, seen, shardsFromEverywhere, shockwave, since, thunder, TURN } from './spellFx';
+import { boom, embers, flame, smoke as puff, sparks } from './fire';
+import { moving, still } from './painted';
+import { at2, BACK, crystal, dim, film, FRONT, frost, glow, jag, many, type Pen, seen, shardsFromEverywhere, shockwave, since, thunder, TURN } from './spellFx';
 import { burstOut, darkDoor, fangs, iceKeep, ironBalls, leaves, shellUp, starSign, sunrise, venomBlade } from './signs';
 import { banner, coneOfCold, coneOpen, holyCross, swarm } from './topSpells';
-import { ELEMENT_TINT, runeBand } from './wards';
+import { ELEMENT_TINT, orb, runeBand } from './wards';
 
 /** Spells that help, hinder or trick someone instead of hurting them. Each family has its own look, and each level adds to the one below. */
 interface Spot { x: number; y: number }
@@ -49,7 +51,7 @@ function beam(scene: Phaser.Scene, at: Target, color: number, wide: number, ms: 
 }
 
 /** Small lights climbing, close by or over the whole field. */
-function motes(scene: Phaser.Scene, at: Target, color: number, count: number, ms: number, wide = 44) {
+export function motes(scene: Phaser.Scene, at: Target, color: number, count: number, ms: number, wide = 44) {
   const bits = many(count, (i) => ({ x: some(-wide, wide), start: Math.random() * 0.6, up: some(50, 125), side: i % 4 ? 3 : 5, tint: i % 3 ? color : WHITE, sway: some(0, 6) }));
   film(scene, ms, (g, t) => { for (const b of bits) {
     const k = since(t, b.start, 0.4);
@@ -57,20 +59,20 @@ function motes(scene: Phaser.Scene, at: Target, color: number, count: number, ms
   } });
 }
 
-/** White feathers drifting down. */
-function feathers(scene: Phaser.Scene, count: number, ms: number) {
+/** Feathers drifting down, white unless told otherwise: the shaded side, then the bright one. */
+export function feathers(scene: Phaser.Scene, count: number, ms: number, [shade, bright]: readonly [number, number] = [0xb9cdf0, WHITE]) {
   const bits = many(count, () => ({ x: some(0, WIDE), start: Math.random() * 0.45, sway: some(0, 6), long: some(6, 11) }));
   film(scene, ms, (g, t) => { for (const b of bits) {
     const k = since(t, b.start, 0.55);
     if (!k || k === 1) continue;
     const tilt = Math.sin(k * 9 + b.sway);
     const [x, y] = [b.x + tilt * 14, 30 + k * 175];
-    g.fillStyle(0xb9cdf0, Math.min(1, (1 - k) * 3)).fillTriangle(x - b.long, y + tilt * 5 + 1, x + b.long, y - tilt * 5 + 1, x, y + 5).fillStyle(WHITE, Math.min(1, (1 - k) * 3)).fillTriangle(x - b.long, y + tilt * 5, x + b.long, y - tilt * 5, x, y + 3);
+    g.fillStyle(shade, Math.min(1, (1 - k) * 3)).fillTriangle(x - b.long, y + tilt * 5 + 1, x + b.long, y - tilt * 5 + 1, x, y + 5).fillStyle(bright, Math.min(1, (1 - k) * 3)).fillTriangle(x - b.long, y + tilt * 5, x + b.long, y - tilt * 5, x, y + 3);
   } });
 }
 
 /** Wings of light that unfold behind someone. */
-function wings(scene: Phaser.Scene, at: Target, size: number, ms: number, color = 0xffe59a, down = false) {
+export function wings(scene: Phaser.Scene, at: Target, size: number, ms: number, color = 0xffe59a, down = false) {
   film(scene, ms, (g, t) => {
     const open = Phaser.Math.Easing.Back.Out(Math.min(1, t * 3.2));
     for (const way of [-1, 1]) for (let i = 0; i < 8; i++) {
@@ -86,46 +88,53 @@ function wings(scene: Phaser.Scene, at: Target, size: number, ms: number, color 
   }, BACK);
 }
 
-/** A dome of six-sided plates that snaps shut around someone. */
+/** A ball of six-sided plates that snaps shut around someone. */
 function dome(scene: Phaser.Scene, at: Target, color: number, might: number, ms: number) {
-  const r = (44 + might * 7) * at.scale;
-  const cells: Spot[] = [];
-  for (let row = -4; row <= 4; row++) for (let col = -4; col <= 4; col++) {
-    const p = { x: (col + (row % 2 ? 0.5 : 0)) * 21, y: row * 18 };
-    if (Math.hypot(p.x, p.y) < r) cells.push(p);
-  }
-  film(scene, ms, (g, t) => {
-    const shut = 0.3;
-    for (const c of cells) {
-      const k = since(t, ((r + c.y) / (r * 2)) * 0.18, 0.12);
-      const far = 1 + (1 - k) * 1.1;
-      const flash = Math.max(0, 1 - Math.abs((t - shut) * 9 - (c.x + c.y) / r));
-      const six = many(6, (i) => at2(at.x + c.x * far + Math.cos((i / 6) * TURN + 0.524) * 11, at.y + c.y * far + Math.sin((i / 6) * TURN + 0.524) * 11));
-      g.fillStyle(flash > 0.3 ? WHITE : color, (0.17 + flash * 0.6) * k * seen(t)).fillPoints(six, true).lineStyle(1.5, color, 0.85 * k * seen(t)).strokePoints(six, true);
-    }
-    const whole = since(t, shut, 0.08) * seen(t);
-    g.lineStyle(3, color, whole).strokeCircle(at.x, at.y, r + 7).lineStyle(1.5, WHITE, whole).strokeCircle(at.x, at.y, r + 5);
-    // From the second level, smaller shields patrol around the big one.
+  const r = (51 + might * 7) * at.scale;
+  const [back, front] = [BACK, FRONT].map((depth) => scene.add.graphics().setDepth(depth));
+  const shut = 0.3;
+  film(scene, ms, (_g, t) => {
+    const a = seen(t);
+    orb(back.clear(), front.clear(), at, r, color, t * 5, a, (height) => since(t, ((1 - height) / 2) * 0.18, 0.12));
+    const flash = Math.max(0, 1 - Math.abs(t - shut) * 14);
+    if (flash) front.fillStyle(WHITE, 0.45 * flash).fillCircle(at.x, at.y, r);
+    const whole = since(t, shut, 0.08) * a;
+    // From the second level, smaller shields patrol around the big one, turning as they go.
     if (might >= 2) for (let i = 0; i < 2 + might; i++) {
-      const a = (i / (2 + might)) * TURN + t * 6;
-      const [x, y] = [at.x + Math.cos(a) * (r + 20), at.y + Math.sin(a) * (r + 6) * 0.45];
-      const crest = (s: number) => [at2(x - 8 * s, y - 9 * s), at2(x + 8 * s, y - 9 * s), at2(x + 8 * s, y + 2 * s), at2(x, y + 11 * s), at2(x - 8 * s, y + 2 * s)];
-      g.fillStyle(0x18223c, whole).fillPoints(crest(1.25), true).fillStyle(color, whole).fillPoints(crest(1), true).fillStyle(WHITE, 0.8 * whole).fillPoints(crest(0.45), true);
+      const c = (i / (2 + might)) * TURN + t * 6;
+      const near = Math.sin(c) > 0;
+      const [x, y, s] = [at.x + Math.cos(c) * (r + 20), at.y + Math.sin(c) * (r + 6) * 0.45, 0.95 + Math.sin(c) * 0.25];
+      crest(near ? front : back, x, y, 0.2 * s, Math.cos(c) * 0.9, color, whole);
     }
   });
+  scene.time.delayedCall(ms, () => { back.destroy(); front.destroy(); });
+}
+
+/** A solid shield, turned by `yaw` (0 is straight at us): a thick rim, a rounded face with a ridge, and a cross that stands out. */
+function crest(g: Pen, x: number, y: number, size: number, yaw: number, color: number, a: number) {
+  const mix = (to: number, k: number) => { const [p, q] = [color, to].map((c) => Phaser.Display.Color.IntegerToColor(c)); const m = Phaser.Display.Color.Interpolate.ColorWithColor(p, q, 100, k * 100); return Phaser.Display.Color.GetColor(m.r, m.g, m.b); };
+  const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
+  // Each point has a depth, so the whole thing can really turn.
+  const spot = (px: number, py: number, z: number) => at2(x + (px * c + z * s) * size, y + py * size);
+  const half = [[0, -58], [20, -52], [40, -46], [39, -18], [36, 8], [21, 38], [0, 56]] as const;
+  const outline = (k: number, z: number) => [...half.map(([px, py]) => spot(px * k, py * k, z)), ...half.slice(1, -1).reverse().map(([px, py]) => spot(-px * k, py * k, z))];
+  // Its thickness, from the back to the front.
+  for (let z = -13; z <= 0; z += 2) g.fillStyle(mix(0x0a1230, 0.78 - (z + 13) * 0.015), a).fillPoints(outline(1, z), true);
+  g.fillStyle(mix(0xffffff, 0.55), a).fillPoints(outline(1, 1), true).fillStyle(mix(0x0a1230, 0.5), a).fillPoints(outline(0.9, 1), true);
+  // The face bulges toward us, lit on one side of the ridge and in shade on the other.
+  for (const side of [-1, 1]) for (let k = 0.85, i = 0; k > 0.1; k -= 0.15, i++) {
+    const z = 3 + (1 - k * k) * 20;
+    g.fillStyle(side < 0 ? mix(0xffffff, 0.08 + i * 0.07) : mix(0x0a1850, 0.42 - i * 0.06), a).fillPoints(half.map(([px, py]) => spot(side * px * k, py * k, px ? z : z + 3)), true);
+  }
+  for (const [lift, tint] of [[17, mix(0x0a1230, 0.7)], [21, 0xfffbe8]] as const) {
+    const [ox, oy] = lift < 20 ? [2, 3] : [0, 0];
+    for (const [w, h, cy] of [[5, 33, 0], [23, 5, -9]]) g.fillStyle(tint, a).fillPoints([[-w, -h], [w, -h], [w, h], [-w, h]].map(([px, py]) => spot(px + ox, py + cy + oy, lift)), true);
+  }
 }
 
 /** Thick smoke rolling over someone. */
-function smoke(scene: Phaser.Scene, at: Target, tints: readonly [number, number, number], count: number, ms: number, wide = 48) {
-  const puffs = many(count, (i) => ({ x: some(-wide, wide), start: (i / count) * 0.35, up: some(8, 105) * at.scale, r: some(12, 25), way: some(-22, 22) }));
-  film(scene, ms, (g, t) => {
-    for (const [layer, tint] of tints.entries()) for (const p of puffs) {
-      const k = since(t, p.start, 0.62);
-      if (!k || k === 1) continue;
-      const r = p.r * (0.5 + k * 0.9) * (1 - layer * 0.26);
-      g.fillStyle(tint, Math.min(1, (1 - k) * 2.4) * 0.8).fillCircle(at.x + p.x + p.way * k - layer * 3, low(at) - 8 - p.up * Math.sqrt(k) - layer * 4, r);
-    }
-  });
+function smoke(scene: Phaser.Scene, at: Target, tints: readonly number[], count: number, ms: number, wide = 48) {
+  for (let i = 0; i < count; i++) puff(scene, at.x + some(-wide, wide), low(at) - some(-4, 14), { size: some(0.75, 1.5), ms: ms * 0.66, delay: (i / count) * ms * 0.34, rise: some(8, 100) * at.scale, drift: some(-26, 26), alpha: 0.92, depth: i % 4 ? FRONT : BACK, tint: tints[i % tints.length] });
 }
 
 const star = (g: Pen, x: number, y: number, r: number, turn = 0, points = 5, thin = 0.45) => g.fillPoints(many(points * 2, (i) => { const a = turn - Math.PI / 2 + (i / (points * 2)) * TURN; const far = i % 2 ? r * thin : r; return at2(x + Math.cos(a) * far, y + Math.sin(a) * far); }), true);
@@ -169,26 +178,20 @@ function holyRain(scene: Phaser.Scene, at: Target, ms: number) {
 
 /** Tiny angels with beating wings, circling someone. */
 function angels(scene: Phaser.Scene, at: Target, count: number, ms: number) {
-  const draw = (front: boolean) => (g: Pen, t: number) => { for (let i = 0; i < count; i++) {
+  const all = many(count, (i) => ({ who: still(scene, 'angel', 0, 0, i % 6), light: glow(scene, 26, 0xffe59a, 0.5) }));
+  film(scene, ms, (_g, t) => all.forEach(({ who, light }, i) => {
     const a = (i / count) * TURN + t * 3.4;
-    if (Math.sin(a) > 0 !== front) continue;
-    const near = 1 + Math.sin(a) * 0.18;
+    const near = 0.72 + Math.sin(a) * 0.1;
     const rise = (1 - Phaser.Math.Easing.Sine.Out(Math.min(1, t * 3))) * 120;
-    const [x, y] = [at.x + Math.cos(a) * 82, Math.max(58, at.y - 14 + Math.sin(a) * 30 + Math.sin(t * 20 + i * 2) * 4 - rise)];
-    const [s, way, alpha] = [near * 1.15, Math.cos(a) > 0 ? -1 : 1, seen(t)];
-    const flap = Math.sin(t * 58 + i) * 5;
-    g.fillStyle(0xffe59a, 0.22 * alpha).fillCircle(x, y, 19 * s);
-    for (const side of [-1, 1]) g.fillStyle(0x7f93c8, alpha).fillTriangle(x, y - 2 * s, x + side * 17 * s, y - 12 * s - flap, x + side * 11 * s, y + 5 * s).fillStyle(WHITE, alpha).fillTriangle(x, y - 2 * s, x + side * 15 * s, y - 10 * s - flap, x + side * 10 * s, y + 3 * s);
-    g.fillStyle(0x7f93c8, alpha).fillTriangle(x, y - 5 * s, x - 8 * s, y + 13 * s, x + 8 * s, y + 13 * s).fillStyle(0xf6f8ff, alpha).fillTriangle(x, y - 5 * s, x - 6 * s, y + 12 * s, x + 6 * s, y + 12 * s);
-    g.fillStyle(0xf2c39a, alpha).fillCircle(x + way * 5 * s, y + 2 * s, 1.8 * s).fillStyle(0x6a3b18, alpha).fillCircle(x, y - 7 * s, 5.4 * s).fillStyle(0xf2c39a, alpha).fillCircle(x, y - 7 * s, 4.3 * s).fillStyle(0xf0b63a, alpha).fillEllipse(x - way * s, y - 10 * s, 8.6 * s, 4.4 * s);
-    g.fillStyle(0x2a1a30, alpha).fillRect(x + way * 2 * s, y - 7 * s, 1.4, 2);
-    g.lineStyle(1.8, 0xffd23e, alpha).strokeEllipse(x, y - 15 * s, 9 * s, 3.4 * s);
-  } };
-  film(scene, ms, draw(true));
-  film(scene, ms, draw(false), BACK);
+    const [x, y] = [at.x + Math.cos(a) * 84, Math.max(62, at.y - 14 + Math.sin(a) * 30 + Math.sin(t * 20 + i * 2) * 4 - rise)];
+    // Squeezing and stretching a little is enough to beat their wings.
+    const beat = Math.sin(t * 58 + i);
+    who.setPosition(x, y + beat).setScale(near * (1 + beat * 0.09), near).setAlpha(seen(t)).setDepth(Math.sin(a) > 0 ? FRONT : BACK);
+    light.setPosition(x, y).setAlpha(0.5 * seen(t)).setDepth(BACK);
+  }));
+  scene.time.delayedCall(ms, () => all.forEach(({ who, light }) => { who.destroy(); light.destroy(); }));
 }
 
-/** The face of a clock, or its hands, so that the hands can pass in front of someone who stands before the face. */
 function clockFace(g: Pen, x: number, y: number, r: number, a: number) {
   g.fillStyle(0x3a1c08, a).fillCircle(x, y, r * 1.1).fillStyle(0xd8a03c, a).fillCircle(x, y, r * 1.06).fillStyle(0xfff0b0, a).fillCircle(x, y, r * 0.97).fillStyle(0x16265c, 0.95 * a).fillCircle(x, y, r * 0.92).fillStyle(0x2c4a9c, 0.6 * a).fillCircle(x, y, r * 0.6);
   for (let i = 0; i < 60; i++) { const [c, s, big] = [Math.cos((i / 60) * TURN), Math.sin((i / 60) * TURN), i % 5 === 0]; g.lineStyle(big ? r * 0.045 : 1, 0xffe9a0, a).lineBetween(x + c * r * 0.88, y + s * r * 0.88, x + c * r * (big ? 0.72 : 0.84), y + s * r * (big ? 0.72 : 0.84)); }
@@ -261,7 +264,7 @@ const sleep: Show = (scene, at, might, ms, dir) => {
 
 const confusion: Show = (scene, at, might, ms) => {
   const big = might >= 2;
-  const swirl = (g: Pen, x: number, y: number, r: number, turn: number, alpha: number, fat: number) => { for (const [arm, tint] of [[0, 0xff7ad9], [Math.PI, 0x7af0ff]]) g.lineStyle(fat, tint, alpha).strokePoints(many(44, (i) => { const k = i / 43; const a = arm + turn + k * TURN * 2.2; return at2(x + Math.cos(a) * r * k, y + Math.sin(a) * r * k * 0.9); })); };
+  const swirl = (g: Pen, x: number, y: number, r: number, turn: number, alpha: number, fat: number) => { for (const [arm, tint] of [[0, 0xff7ad9], [Math.PI, 0x7af0ff]]) g.lineStyle(fat, tint, alpha).strokePoints(many(120, (i) => { const k = i / 119; const a = arm + turn + k * TURN * 2.2; return at2(x + Math.cos(a) * r * k, y + Math.sin(a) * r * k * 0.9); })); };
   if (big) { dim(scene, 0x1d0a2c, 0.75, ms); film(scene, ms, (g, t) => swirl(g, at.x, at.y, 170 * Math.min(1, t * 3), t * 13, 0.8 * seen(t), 13), BACK); }
   const top = Math.max(76, at.y - 48 * at.scale);
   const n = big ? 8 : 5;
@@ -283,24 +286,16 @@ const charm: Show = (scene, at, _might, ms) => {
   film(scene, ms, (g, t) => { for (const h of all) { const k = since(t, h.start, 0.42); if (k > 0 && k < 1) outlined(g, 0x7a1240, h.r > 6 ? 0xff6fa8 : 0xffc4dc, Math.min(1, (1 - k) * 3), (r) => heart(g, at.x + Math.cos(h.turn + k * 5) * (54 - k * 12), low(at) - k * 120, r), h.r); } });
 };
 
-const fear: Show = (scene, at, might, ms) => {
+const fear: Show = (scene, at, might, ms, dir) => {
   const big = might >= 2;
   dim(scene, 0x06030c, big ? 0.9 : 0.6, ms);
-  const r = big ? 86 : 52;
-  const [aura, rim, face] = [0x5b1f96, 0x9a5cf0, 0x12061e];
-  // Something with a face rises behind them and screams.
-  film(scene, ms, (g, t) => {
-    const up = Phaser.Math.Easing.Back.Out(Math.min(1, t * 3));
-    const mouth = Math.max(0.15, since(t, 0.3, 0.12)) * (0.85 + Math.sin(t * 90) * 0.12);
-    const [x, y] = [at.x + some(-1, 1) * (big ? 2 : 1), at.y - (big ? 14 : 22) + (1 - up) * 70];
-    const a = seen(t);
-    for (const [k, tint, alpha] of [[1.2, aura, 0.35], [1.06, rim, 0.9], [1, face, 0.97]]) {
-      g.fillStyle(tint, alpha * a).fillEllipse(x, y - r * 0.25, r * 1.5 * k, r * 1.6 * k);
-      g.fillPoints([at2(x - r * 0.75 * k, y - r * 0.2), at2(x + r * 0.75 * k, y - r * 0.2), ...many(9, (i) => at2(x + r * (0.7 - i * 0.175) * k, y + r * (i % 2 ? 1.5 : 1.05) * k + Math.sin(t * 22 + i) * 6))], true);
-    }
-    g.fillStyle(0xc4141e, a).fillEllipse(x - r * 0.33, y - r * 0.4, r * 0.42, r * 0.58).fillEllipse(x + r * 0.33, y - r * 0.4, r * 0.42, r * 0.58).fillEllipse(x, y + r * 0.42, r * 0.56, r * 0.95 * mouth);
-    g.fillStyle(0xfff0a0, a).fillCircle(x - r * 0.31, y - r * 0.36, r * 0.075).fillCircle(x + r * 0.31, y - r * 0.36, r * 0.075);
-  }, BACK);
+  // Something with a face rises behind them and grins.
+  const [x, base, size] = [at.x - dir * (big ? 44 : 34), big ? 216 : low(at) + 18, big ? 1.1 : 0.74];
+  const it = moving(scene, 'terror', x, base + 60).setOrigin(0.5, 1).setDepth(BACK).setScale(size * 0.8).setAlpha(0);
+  const halo = glow(scene, 130 * size, 0x7a2fc4, 0).setPosition(x, base - 90 * size).setDepth(BACK - 0.1);
+  scene.tweens.add({ targets: halo, alpha: 0.6, duration: ms * 0.2, yoyo: true, hold: ms * 0.5, onComplete: () => halo.destroy() });
+  scene.tweens.chain({ targets: it, onComplete: () => it.destroy(), tweens: [{ y: base, scale: size, alpha: 1, duration: ms * 0.3, ease: 'Back.easeOut' }, { scale: size * 1.1, duration: ms * 0.4, ease: 'Sine.easeIn' }, { alpha: 0, scale: size * 1.35, duration: ms * 0.2 }] });
+  for (let i = 0; i < (big ? 18 : 9); i++) puff(scene, x + some(-70, 70) * size, base - some(0, 20), { size: some(0.7, 1.3), ms: ms * 0.6, delay: Math.random() * ms * 0.4, rise: some(20, 70), alpha: 0.7, tint: Phaser.Math.RND.pick([0x4a2278, 0x2a1048, 0x1c0a30]) });
   if (!big) return;
   scene.time.delayedCall(ms * 0.3, () => { scene.cameras.main.shake(420, 0.009); shockwave(scene, at.x, at.y, 0xb48cff, 420, 520); });
   const eyes = many(16, () => ({ x: some(10, WIDE - 10), y: some(40, 160), blink: some(0, 6) }));
@@ -353,7 +348,18 @@ const corrode: Show = (scene, at, might, ms) => {
   const bits = many(10 + might * 8, () => ({ a: some(-2.8, -0.3), far: some(40, 80 + might * 14), start: some(0.25, 0.55), side: some(4, 8) }));
   film(scene, ms, (g, t) => { for (const b of bits) { const k = since(t, b.start, 0.35); if (k > 0 && k < 1) { const [x, y] = [at.x + Math.cos(b.a) * b.far * k, at.y + Math.sin(b.a) * b.far * k + 110 * k * k]; g.fillStyle(0x20260c, 1).fillRect(x - 1, y - 1, b.side + 2, b.side + 2).fillStyle(k * 9 % 1 < 0.5 ? 0x9aa56a : 0xc9d488, 1).fillRect(x, y, b.side, b.side); } } });
   // It gathers in a bubbling pool under them.
-  film(scene, ms, (g, t) => { const w = (58 + might * 46) * Math.min(1, t * 2.4); const y = low(at) + 2; g.fillStyle(0x39430f, 0.95 * seen(t)).fillEllipse(at.x, y, w * 2 + 8, w * 0.36 + 7).fillStyle(0xa8c42c, 0.95 * seen(t)).fillEllipse(at.x, y, w * 2, w * 0.36).fillStyle(0xe6f58a, 0.9 * seen(t)).fillEllipse(at.x - w * 0.2, y - 2, w, w * 0.12); for (let i = 0; i < 9; i++) { const k = (t * 5 + i / 9) % 1; g.lineStyle(2, 0xf4ffb8, (1 - k) * seen(t)).strokeCircle(at.x + Math.sin(i * 2.4) * w * 0.8, y - k * 7, 2 + k * 6); } }, BACK);
+  const blobs = many(9, (i) => ({ a: (i / 9) * TURN, r: some(0.82, 1.06) }));
+  film(scene, ms, (g, t) => {
+    const w = (58 + might * 46) * Math.min(1, t * 2.4);
+    const y = low(at) + 2;
+    const a = seen(t);
+    // An uneven edge, darker toward it, with light that slides over the top.
+    const pool = (k: number, dy: number) => many(36, (i) => { const c = (i / 36) * TURN; const b = blobs[Math.floor(i / 4)]; const r = w * k * (0.95 + (b.r - 0.94) * Math.sin(((i % 4) / 4) * Math.PI) + 0.03 * Math.sin(c * 5 + t * 14)); return at2(at.x + Math.cos(c) * r, y + dy + Math.sin(c) * r * 0.18); });
+    for (const [k, dy, tint] of [[1.05, 2, 0x2a3308], [1, 0, 0x5f7a16], [0.86, -0.5, 0x86a51f], [0.6, -1, 0xa8c42c]]) g.fillStyle(tint, 0.95 * a).fillPoints(pool(k, dy), true);
+    for (let i = 0; i < 6; i++) { const x = at.x + Math.sin(i * 2.1 + t * 3) * w * 0.62; g.fillStyle(0xe6f58a, 0.75 * a).fillEllipse(x, y + Math.cos(i * 3.3) * w * 0.09, w * 0.16, 2); }
+    for (let i = 0; i < 9; i++) { const k = (t * 5 + i / 9) % 1; g.lineStyle(1.5, 0xf4ffb8, (1 - k) * a).strokeCircle(at.x + Math.sin(i * 2.4) * w * 0.8, y - k * 7, 2 + k * 5); }
+  }, BACK);
+  for (let i = 0; i < 5 + might * 4; i++) puff(scene, at.x + some(-1, 1) * wide * 0.6, low(at) - 4, { size: some(0.4, 0.75), ms: ms * 0.45, delay: ms * some(0.15, 0.5), rise: some(30, 60), alpha: 0.35, depth: i % 2 ? FRONT : BACK, tint: 0xd8e88a });
 };
 
 /** One great shield that plants itself in front of someone. */
@@ -362,9 +368,8 @@ const greatShield = (color: number): Show => (scene, at, _might, ms, dir) => {
   film(scene, ms, (g, t) => {
     const drop = Phaser.Math.Easing.Bounce.Out(Math.min(1, t * 3));
     const [x, y, a] = [at.x + dir * -12, at.y + 6 - (1 - drop) * 130, seen(t)];
-    const crest = (k: number) => [at2(x - 38 * k, y - 44 * k), at2(x, y - 54 * k), at2(x + 38 * k, y - 44 * k), at2(x + 36 * k, y + 8 * k), at2(x + 20 * k, y + 38 * k), at2(x, y + 54 * k), at2(x - 20 * k, y + 38 * k), at2(x - 36 * k, y + 8 * k)];
-    g.fillStyle(color, 0.25 * a).fillPoints(crest(1.18), true).fillStyle(0x14203c, 0.75 * a).fillPoints(crest(1.05), true).fillStyle(color, 0.55 * a).fillPoints(crest(0.97), true).lineStyle(3, WHITE, 0.9 * a).strokePoints(crest(0.84), true);
-    g.fillStyle(WHITE, 0.8 * a).fillRect(x - 4, y - 32, 8, 62).fillRect(x - 22, y - 14, 44, 8);
+    // It swings round as it comes down, and then sways a little so that its thickness is seen.
+    crest(g, x, y, 1.02, (1 - Math.min(1, t * 3)) * 1.1 + dir * -0.4 + Math.sin(t * 7) * 0.2, color, 0.92 * a);
     const gleam = since(t, 0.42, 0.18);
     if (gleam > 0 && gleam < 1) { g.fillStyle(WHITE, 1); star(g, x - 30 + gleam * 58, y - 34, 18 * Math.sin(gleam * Math.PI), 0, 4, 0.2); }
   });
@@ -410,17 +415,16 @@ const iceShield: Show = (scene, at, might, ms) => {
 
 /** A block of ice that climbs up over someone and closes. */
 function iceBlock(scene: Phaser.Scene, at: Target, ms: number) {
-  const edge = many(11, (i) => ({ x: -46 + i * 9.2, top: some(-6, 8) - (i % 2 ? 9 : 0) }));
-  film(scene, ms, (g, t) => {
-    const k = Phaser.Math.Easing.Quadratic.Out(Math.min(1, t * 3.4));
-    const tall = 122 * at.scale * k;
-    const a = Math.min(1, (1 - t) * 4);
-    const block = (fat: number) => [at2(at.x - 52 * at.scale - fat, low(at) + 6 + fat), ...edge.map((e) => at2(at.x + e.x * at.scale, low(at) - tall + e.top - fat)), at2(at.x + 52 * at.scale + fat, low(at) + 6 + fat)];
-    g.fillStyle(0x1f5fa8, 0.55 * a).fillPoints(block(4), true).fillStyle(0x74d4ff, 0.42 * a).fillPoints(block(0), true).lineStyle(3, 0xc9f4ff, a).strokePoints(block(0), true);
-    for (const [x, w] of [[-34, 7], [-20, 3], [22, 5]]) g.fillStyle(WHITE, 0.6 * a).fillPoints([at2(at.x + x, low(at) - 8), at2(at.x + x + w, low(at) - 8), at2(at.x + x + w + 12, low(at) - tall * 0.82), at2(at.x + x + 12, low(at) - tall * 0.82)], true);
-    const gleam = since(t, 0.36, 0.2);
-    if (gleam > 0 && gleam < 1) { g.fillStyle(WHITE, 1); star(g, at.x - 40 + gleam * 80, at.y - 36, 17 * Math.sin(gleam * Math.PI), 0, 4, 0.2); }
-  });
+  const version = between(0, 3);
+  // Deep ice behind them, clear ice in front, so that they are seen caught inside.
+  for (const front of [false, true]) {
+    const ice = still(scene, 'block', at.x, low(at) + 8, version).setOrigin(0.5, 1).setDepth(front ? FRONT : BACK).setAlpha(front ? 0.36 : 1);
+    const [w, h] = [1.22 * at.scale, 1.24 * at.scale];
+    ice.setScale(w * 1.1, 0);
+    scene.tweens.chain({ targets: ice, onComplete: () => ice.destroy(), tweens: [{ scaleX: w, scaleY: h, duration: ms * 0.28, ease: 'Quad.easeOut' }, { scaleX: w * 1.03, scaleY: h * 1.02, duration: 90, yoyo: true }, { alpha: 0, delay: ms * 0.42, duration: ms * 0.18 }] });
+  }
+  frost(scene, at.x, low(at) + 6, 60, 12, ms);
+  film(scene, ms, (g, t) => { const gleam = since(t, 0.36, 0.2); if (gleam > 0 && gleam < 1) { g.fillStyle(WHITE, 1); star(g, at.x - 40 + gleam * 80, at.y - 36, 17 * Math.sin(gleam * Math.PI), 0, 4, 0.2); } });
 }
 const deepFreeze: Show = (scene, at, _might, ms) => {
   dim(scene, 0x0a2348, 0.75, ms);
@@ -543,17 +547,19 @@ const dispel: Show = (scene, at, _might, ms) => {
 
 const resurrect: Show = (scene, at, _might, ms) => sunrise(scene, at, ms);
 
-const soulRend: Show = (scene, at, _might, ms) => {
+const soulRend: Show = (scene, at, _might, ms, dir) => {
   dim(scene, 0x07030c, 0.9, ms);
   // Three great rents are torn in the air, right through them.
   film(scene, ms, (g, t) => { for (let i = 0; i < 3; i++) { const k = since(t, 0.06 + i * 0.06, 0.1); if (!k) continue; const x = at.x - 46 + i * 40; const [y0, y1] = [at.y - 84, at.y - 84 + 160 * k]; for (const [w, tint, a] of [[13, 0x7af0ff, 0.35], [8, 0xc8fbff, 1], [4.5, 0x04141c, 1]]) g.fillStyle(tint, a * seen(t)).fillPoints([at2(x + 30, y0), at2(x + 15 - 15 * k + w, (y0 + y1) / 2), at2(x + 30 - 44 * k, y1), at2(x + 15 - 15 * k - w, (y0 + y1) / 2)], true); } }, BACK);
   // A pale shape is torn up out of the body.
-  film(scene, ms, (g, t) => {
-    const k = since(t, 0.24, 0.6);
-    const [x, y, a] = [at.x + Math.sin(t * 26) * 7, at.y - 6 - k * 74, Math.min(1, k * 6) * Math.min(1, (1 - t) * 4)];
-    for (const [s, tint, alpha] of [[1.35, 0x7af0ff, 0.25], [1, 0xc8fbff, 0.85]]) g.fillStyle(tint, alpha * a).fillCircle(x, y - 20, 17 * s).fillPoints([at2(x - 17 * s, y - 18), at2(x + 17 * s, y - 18), at2(x + 25 * s, y + 24), at2(at.x + Math.sin(t * 17) * 5, at.y + 22), at2(x - 25 * s, y + 24)], true);
-    g.fillStyle(0x0c2430, a).fillEllipse(x - 6, y - 23, 7, 9).fillEllipse(x + 6, y - 23, 7, 9).fillEllipse(x, y - 9, 8, 13);
-  });
+  const soul = moving(scene, 'wraith', at.x, at.y + 6).setDepth(FRONT).setScale(0.3).setAlpha(0);
+  const pale = glow(scene, 80, 0x7af0ff, 0).setDepth(FRONT);
+  const rise = { t: 0 };
+  scene.tweens.add({ targets: rise, t: 1, delay: ms * 0.24, duration: ms * 0.72, onUpdate: () => {
+    const { t } = rise;
+    soul.setPosition(at.x - dir * 16 * t + Math.sin(t * 20) * 5, at.y + 6 - t * 58).setScale(0.45 + Math.min(0.6, t * 1.4)).setAlpha(Math.min(0.9, t * 5, (1 - t) * 4));
+    pale.setPosition(soul.x, soul.y).setAlpha(soul.alpha * 0.5);
+  }, onComplete: () => { soul.destroy(); pale.destroy(); } });
   scene.time.delayedCall(ms * 0.24, () => { scene.cameras.main.shake(500, 0.012); shockwave(scene, at.x, at.y, 0x7af0ff, 380, 520); });
 };
 
@@ -624,7 +630,7 @@ const SHOWS: Record<string, Show> = {
   rally, divine_favor: favor, divine_protection: protection, soul_rend: soulRend, deep_freeze: deepFreeze, lightning_form: stormForm,
   shield: (scene, at, might, ms, dir, element) => (might < 2 ? greatShield : guard)(0x7fb2ff)(scene, at, might, ms, dir, element), into_the_shell: (scene, at, _might, ms) => shellUp(scene, at, ms), ice_shield: iceShield, elemental_shield: wards, poison_weapon: (scene, at, _might, ms) => venomBlade(scene, at, ms),
   plague: (scene, at, _might, ms) => { dim(scene, 0x1c1c0c, 0.7, ms); swarm(scene, at, ms); },
-  smoke_screen: (scene, at, _might, ms) => { smoke(scene, at, [0x3c4250, 0x7a8292, 0xb8bfcc], 40, ms, 84); shockwave(scene, at.x, low(at), 0xb8bfcc, 200, ms * 0.3); }, vanish: (scene, at, _might, ms) => leaves(scene, at, ms), shadow_step: (scene, at, _might, ms) => darkDoor(scene, at, ms),
+  smoke_screen: (scene, at, _might, ms) => { smoke(scene, at, [0x6a7282, 0x9aa2b2, 0xc4cad6], 46, ms, 84); shockwave(scene, at.x, low(at), 0xb8bfcc, 200, ms * 0.3); }, vanish: (scene, at, _might, ms) => leaves(scene, at, ms), shadow_step: (scene, at, _might, ms) => darkDoor(scene, at, ms),
   meditation: calm, blood_pact: blood, sacrifice,
 };
 const familyOf = (skillId = '') => skillId.split(':')[0].replace(/_\d+$/, '');
@@ -674,19 +680,52 @@ export function smite(scene: Phaser.Scene, at: Target, might: number, ms: number
 /** Life leaves someone in red drops, and flies back to whoever took it. */
 export function drainLife(scene: Phaser.Scene, at: Target, might: number, ms: number, dir: number) {
   if (might >= 3) fangs(scene, at, ms);
-  const drops = many(24 * might, (i) => ({ a: i * 2.4, start: (i / (18 * might)) * 0.5, r: some(3, 5 + might), bend: some(-50, 50) }));
+  const drops = many(26 * might, (i) => ({ a: i * 2.4, start: (i / (20 * might)) * 0.5, r: some(1.5, 3.4 + might * 0.5), bend: some(-50, 50) }));
+  const soft = many(5, () => glow(scene, 26, 0xff2030, 0));
+  scene.time.delayedCall(ms, () => soft.forEach((o) => o.destroy()));
   film(scene, ms, (g, t) => { for (const d of drops) {
     const k = since(t, d.start, 0.45);
     if (!k || k === 1) continue;
-    const go = k * k;
-    outlined(g, 0x3a0408, k < 0.5 ? 0xe0202c : 0xff7a86, 1, (r) => g.fillCircle(at.x + Math.cos(d.a) * 26 * (1 - go) - dir * go * 420, at.y + Math.sin(d.a) * 34 * (1 - go) + Math.sin(k * Math.PI) * d.bend, r), d.r);
+    // Each drop is drawn out to a point along the way it flies, with a wet shine on it.
+    const where = (u: number) => { const f = u * u; return at2(at.x + Math.cos(d.a) * 26 * (1 - f) - dir * f * 420, at.y + Math.sin(d.a) * 34 * (1 - f) + Math.sin(u * Math.PI) * d.bend); };
+    const [p, q] = [where(k), where(Math.max(0, k - 0.022))];
+    const far = Math.max(1, Math.hypot(q.x - p.x, q.y - p.y));
+    const [nx, ny] = [(-(q.y - p.y) / far) * d.r, ((q.x - p.x) / far) * d.r];
+    g.fillStyle(0x8a0a1a, 1).fillTriangle(p.x + nx, p.y + ny, p.x - nx, p.y - ny, q.x, q.y).fillStyle(0x3a0408, 1).fillCircle(p.x, p.y, d.r + 1).fillStyle(0xc01424, 1).fillCircle(p.x, p.y, d.r).fillStyle(0xff8a90, 1).fillCircle(p.x - d.r * 0.3, p.y - d.r * 0.35, d.r * 0.32);
+    const light = soft[drops.indexOf(d)];
+    light?.setPosition(p.x, p.y).setAlpha(0.5 * Math.sin(k * Math.PI));
   } });
 }
 
-const STREAM: Partial<Record<ElementType, readonly number[]>> = { ice: [0x1f5fa8, 0x74d4ff, 0xe8fbff], fire: [0xb02c10, 0xff8a26, 0xffec9a], lightning: [0x8a6a10, 0xffe45c, 0xfffbe0] };
+const STREAM: Partial<Record<ElementType, readonly number[]>> = { ice: [0x1f5fa8, 0x74d4ff, 0xe8fbff], lightning: [0x8a6a10, 0xffe45c, 0xfffbe0] };
+/** A dragon's own fire: a roaring stream, and from the third level a wall of flame that rolls right over them. */
+function dragonFire(scene: Phaser.Scene, at: Target, level: number, ms: number, dir: number) {
+  dim(scene, 0x2a0c12, 0.2 + level * 0.14, ms);
+  const from = dir > 0 ? -40 : WIDE + 40;
+  const n = 40 + level * 10;
+  for (let i = 0; i < n; i++) scene.time.delayedCall((i / n) * ms * 0.6, () => {
+    const lick = moving(scene, 'ball', from, at.y - 34 + some(-6, 6)).setOrigin(dir > 0 ? 0.7 : 0.3, 0.5).setFlipX(dir < 0).setScale(0.5).setDepth(i % 4 ? BACK : FRONT).setAlpha(i % 4 ? 1 : 0.8);
+    const y = at.y + some(-1, 1) * (16 + level * 12);
+    lick.setRotation(Math.atan2(y - lick.y, Math.abs(at.x - from)) * dir);
+    scene.tweens.add({ targets: lick, x: at.x + dir * some(20, 110), y, scale: (some(0.55, 0.8) + level * 0.14) * (i % 4 ? 1 : 0.6), duration: some(260, 360), ease: 'Quad.easeOut' });
+    scene.tweens.add({ targets: lick, alpha: 0, delay: 250, duration: 130, onComplete: () => lick.destroy() });
+    if (i % 5 === 0) puff(scene, at.x + dir * some(0, 60), y - 20, { size: some(0.6, 1), ms: 900, delay: 260, rise: 60, drift: dir * 50, alpha: 0.55 });
+  });
+  scene.time.delayedCall(240, () => { boom(scene, at.x, at.y, 0.6 + level * 0.14); sparks(scene, at.x, at.y, 10 + level * 5, 90); });
+  embers(scene, at.x, low(at), 60 + level * 16, 16 + level * 12, ms, 120);
+  if (level >= 2) for (const [x, size] of [[-46, 0.7], [44, 0.62], [0, 0.9]]) flame(scene, at.x + x, low(at) - 2, { size, ms: ms * 0.7, delay: ms * 0.18, depth: BACK });
+  if (level < 3) return;
+  for (let i = 0; i < 15; i++) {
+    const x = dir > 0 ? i * 36 - 20 : WIDE + 20 - i * 36;
+    flame(scene, x, low(at) + (i % 2 ? 14 : -4), { size: i % 2 ? 0.75 : 1.35, ms: ms * 0.42, delay: ms * 0.1 + i * 42, depth: i % 2 ? FRONT : BACK, kind: i % 3 ? 'flames' : 'tongue' });
+  }
+  scene.time.delayedCall(ms * 0.3, () => scene.cameras.main.shake(500, 0.008 + level * 0.002));
+}
+
 /** Breath that pours over someone: first a gust, then flying lances, then a wave as high as they are. */
 export function breath(scene: Phaser.Scene, at: Target, element: ElementType, level: number, ms: number, dir: number) {
-  const tints = STREAM[element] ?? STREAM.fire!;
+  if (element !== 'ice' && element !== 'lightning') return dragonFire(scene, at, level, ms, dir);
+  const tints = STREAM[element]!;
   const from = dir > 0 ? -30 : WIDE + 30;
   const bits = many((70 + level * 30) * (element === 'ice' ? 1 : 2), () => ({ start: Math.random() * 0.6, y: some(-1, 1), r: some(6, 12 + level * 2) * (element === 'ice' ? 1 : 1.35) }));
   film(scene, ms, (g, t) => { for (const [layer, tint] of tints.entries()) for (const b of bits) {
@@ -700,11 +739,11 @@ export function breath(scene: Phaser.Scene, at: Target, element: ElementType, le
   } });
   if (element === 'lightning') film(scene, ms * 0.75, (g, t) => { for (let i = 0; i < 1 + level; i++) jag(g, { x: from, y: at.y - 22 }, { x: at.x + some(-20, 20), y: at.y + some(-34, 34) }, 12, 2.4 * seen(t)); });
   if (level < 2) return;
-  dim(scene, element === 'ice' ? 0x0a2348 : element === 'lightning' ? 0x0a0a24 : 0x3a0a04, 0.4 + level * 0.09, ms);
-  if (level === 2) for (let i = 0; i < 4 + level * 3; i++) {
-    const lance = element === 'ice' ? crystal(scene, some(44, 74), 14) : fireball(scene, 13);
+  dim(scene, element === 'ice' ? 0x0a2348 : 0x0a0a24, 0.4 + level * 0.09, ms);
+  if (level === 2 && element === 'ice') for (let i = 0; i < 4 + level * 3; i++) {
+    const lance = crystal(scene, some(44, 74), 14);
     const y = at.y + some(-46, 46);
-    lance.setPosition(from, y - 20).setRotation(element !== 'ice' ? -dir * 1.57 : dir > 0 ? 0 : Math.PI);
+    lance.setPosition(from, y - 20).setRotation(dir > 0 ? 0 : Math.PI);
     scene.tweens.add({ targets: lance, x: at.x + dir * some(10, 130), y, delay: ms * 0.12 + i * ms * 0.04, duration: 210, onComplete: () => { shockwave(scene, lance.x, lance.y, tints[2], 70, 200); lance.destroy(); } });
   }
   if (level < 3) return;
@@ -733,12 +772,11 @@ export function coneHits(scene: Phaser.Scene, at: Target, level: number, ms: num
   scene.time.delayedCall(ms * 0.15, () => scene.cameras.main.shake(500, 0.004 + level * 0.002));
   if (level < 4) return;
   // Ice builds up on them and is blown out behind them in long spikes.
-  const blown = many(17, (i) => ({ y: at.y - 46 + (i * 41) % 96, long: some(46, 118), thick: some(7, 13), start: 0.16 + Math.random() * 0.28 }));
-  film(scene, ms, (g, t) => { const a = 1 - since(t, 0.84, 0.16); for (const s of blown) {
-    const long = s.long * Phaser.Math.Easing.Back.Out(since(t, s.start, 0.12));
-    if (!long) continue;
-    const x = at.x - dir * 6;
-    const slant = (s.y - at.y) * 0.35;
-    for (const [w, tint, far] of [[1.35, 0x1f5fa8, 1.05], [1, 0x74d4ff, 1], [0.45, 0xe8fbff, 0.86]]) g.fillStyle(tint, 0.92 * a).fillTriangle(x, s.y - s.thick * w, x, s.y + s.thick * w, x + dir * long * far, s.y + slant);
-  } }, BACK);
+  for (let i = 0; i < 13; i++) {
+    const [y, long] = [at.y - 46 + (i * 41) % 96, some(60, 118)];
+    const slant = Math.atan2((y - at.y) * 0.35, long);
+    const spike = crystal(scene, long, some(16, 26)).setDepth(BACK).setRotation(dir > 0 ? slant : Math.PI - slant).setPosition(at.x, y).setScale(0.1);
+    scene.tweens.chain({ targets: spike, onComplete: () => spike.destroy(), tweens: [{ x: at.x + dir * long * 0.42, scale: 1, delay: ms * some(0.16, 0.42), duration: ms * 0.12, ease: 'Back.easeOut', onStart: () => spike.setVisible(true) }, { alpha: 0, delay: ms * 0.3, duration: ms * 0.14 }] });
+    spike.setVisible(false);
+  }
 }

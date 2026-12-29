@@ -169,6 +169,7 @@ function Shape({ c, words }: { c: CharacterDef; words: boolean }) {
     <>
       <label className="check" title="It is drawn with its own kind of body, and never shown holding anything"><input type="checkbox" checked={Boolean(c.creature)} onChange={(e) => change(c.id, { creature: e.target.checked || undefined })} /> Not shaped like a person (a jellyfish, a wolf, a slime)</label>
       {c.creature && <label className="check"><input type="checkbox" checked={c.movementClass === 'flyer'} onChange={(e) => change(c.id, { movementClass: e.target.checked ? 'flyer' : 'foot' })} /> It flies or floats</label>}
+      {c.creature && c.movementClass === 'flyer' && <label className="check" title="Up and down like a balloon, squashing a little at the bottom"><input type="checkbox" checked={Boolean(c.bouncy)} onChange={(e) => change(c.id, { bouncy: e.target.checked || undefined })} /> It bounces as it floats</label>}
       {c.creature && words && <TextField label="How does it attack? You can leave this empty." value={c.attackWords ?? ''} placeholder="Spins around and slaps with its tentacles" onCommit={(attackWords) => change(c.id, { attackWords: attackWords.trim() || undefined })} />}
     </>
   );

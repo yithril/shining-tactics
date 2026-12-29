@@ -362,6 +362,8 @@ export const CharacterDefSchema = z.object({
   castPose: z.enum(['pray']).optional(),
   /** Not shaped like a person: drawn with its own kind of body, and nothing is put in its hands. */
   creature: z.boolean().optional(),
+  /** Someone who floats like a balloon: they bounce softly in the air instead of drifting. */
+  bouncy: z.boolean().optional(),
   /** Creatures only: how a normal attack looks. */
   attackWords: z.string().optional(),
   signature: SignatureSchema.optional(),

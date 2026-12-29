@@ -92,6 +92,14 @@ export type SfxKind =
   | 'charge_shadow'
   | 'spell_fly'
   | 'fire_big'
+  | 'fire_sizzle'
+  | 'fire_swirl'
+  | 'fire_whoosh'
+  | 'fire_dive'
+  | 'fire_boom'
+  | 'burning'
+  | 'burning_long'
+  | 'phoenix'
   | 'ice_big'
   | 'lightning_big'
   | 'shadow'
@@ -110,14 +118,19 @@ export type SfxKind =
   | 'doom_heart'
   | 'doom_hands'
   | 'doom_shriek'
+  | 'doom_eerie'
+  | 'doom_wail'
+  | 'doom_laugh'
+  | 'doom_imps'
   | 'doom_draw'
   | 'doom_blast';
 
 /** Which simple tone stands in for a sound whose file has not arrived. */
 const SOUNDS_LIKE: Partial<Record<SfxKind, SfxKind>> = {
   charge_fire: 'cast', charge_ice: 'cast', charge_lightning: 'cast', charge_shadow: 'cast', spell_fly: 'swing', wings: 'swing',
+  fire_sizzle: 'cast', fire_swirl: 'cast', fire_whoosh: 'swing', fire_dive: 'swing', fire_boom: 'fire', burning: 'step', burning_long: 'step', phoenix: 'fairy',
   fire_big: 'fire', ice_big: 'ice', lightning_big: 'lightning', shadow: 'burst', shadow_big: 'burst', poison: 'cast', boon: 'holy', boon_big: 'holy', ward: 'holy', hex: 'cast', hex_big: 'burst', lullaby: 'fairy',
-  doom_dark: 'ko', doom_crack: 'earth', doom_eye: 'crit', doom_heart: 'step', doom_hands: 'earth', doom_shriek: 'cast', doom_draw: 'cast', doom_blast: 'burst',
+  doom_eerie: 'cast', doom_wail: 'cast', doom_laugh: 'ko', doom_imps: 'miss', doom_dark: 'ko', doom_crack: 'earth', doom_eye: 'crit', doom_heart: 'step', doom_hands: 'earth', doom_shriek: 'cast', doom_draw: 'cast', doom_blast: 'burst',
 };
 
 export interface BgmTrackConfig {
@@ -140,6 +153,8 @@ export class GameAudioManager {
   private activeTrackName: string | null = null;
   private overlayHowl: Howl | null = null;
   private muted = false;
+
+  private limited = false;
 
   private createTrackHowl(track: AudioTrack, volume: number): Howl {
     const src = resolveAssetUrl(track.file);
@@ -274,9 +289,23 @@ export class GameAudioManager {
     this.activeBgmId = null;
   }
 
+  /** Many sounds at once add up. This holds the loudest moments down, so they never crackle or blare. */
+  private keepFromBlaring(): void {
+    Howler.volume();
+    const ctx = Howler.ctx as AudioContext | null | undefined;
+    if (this.limited || !ctx || !Howler.masterGain) return;
+    this.limited = true;
+    const limit = new DynamicsCompressorNode(ctx, { threshold: -5, knee: 3, ratio: 20, attack: 0.002, release: 0.15 });
+    // The browser makes everything louder again after holding it down; this takes that back.
+    const level = new GainNode(ctx, { gain: 0.72 });
+    Howler.masterGain.disconnect();
+    Howler.masterGain.connect(limit).connect(level).connect(ctx.destination);
+  }
+
   /** Gets every sound ready: the ones chosen in the Workbench, or the starter ones. */
   useSounds(own?: Readonly<Record<string, string>>): void {
     if (typeof window === 'undefined') return;
+    this.keepFromBlaring();
     const files = soundFiles(own);
     for (const [kind, { howl }] of this.sfxRegistry) {
       if (files.some((f) => f.kind === kind)) continue;

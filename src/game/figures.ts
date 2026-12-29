@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { ARROW_COLOUR, bowTips, FIST, PULLED, pullTo, splitAtHand, STRING_COLOUR, stringOf, turnedRound } from '../engine/grip';
 import { MOVE_SIZE, QUIET_BEAT, restBeat, shownIn } from '../engine/signature';
-import { BATTLE_COLS, BATTLE_SIZE, hover, isThrown, LET_GO, MAP_SIZE, motionOf, POSES, recolor, stepShifts, walkFrame, walkSheet, type AttackMotion, type Facing, type Look, type Pose, type Weapon } from '../engine/looks';
+import { BATTLE_COLS, BATTLE_SIZE, bounce, hover, isThrown, LET_GO, MAP_SIZE, motionOf, POSES, recolor, stepShifts, walkFrame, walkSheet, type AttackMotion, type Facing, type Look, type Pose, type Weapon } from '../engine/looks';
 import { resolveAssetUrl } from '../engine/publish';
 import type { AssetManifestEntry, HandMark, HeldPicture, OwnMove } from '../schemas/gameSchemas';
 import { drawBattleSheet, drawMapSheet, drawShield, drawWeapon, sheetSize, SHIELD_GRIP, STAND_IN_GRIP, standInMarks } from './standIns';
@@ -89,6 +89,8 @@ export class MapFigure {
   private readonly scene: Phaser.Scene;
   private readonly rows: 0 | 1 | 3;
   private readonly flies: boolean;
+  private readonly bouncy: boolean;
+  private readonly size: { x: number; y: number };
   private facing: Facing = 'front';
   private shifts: number[] = [];
   /** Squares walked so far, so the feet carry on where they stopped. */
@@ -100,6 +102,7 @@ export class MapFigure {
   constructor(scene: Phaser.Scene, look: Look) {
     this.scene = scene;
     this.flies = Boolean(look.flies);
+    this.bouncy = Boolean(look.flies && look.bouncy);
     let key: string;
     let rows: 0 | 1 | 3 = 3;
     if (look.assetId && scene.textures.exists(assetKey(look.assetId))) {
@@ -114,6 +117,7 @@ export class MapFigure {
     if (rows) cut(scene, key, 3, rows);
     this.rows = rows;
     this.image = scene.add.image(0, -2, key, rows ? '1' : undefined).setDisplaySize(32, 32);
+    this.size = { x: this.image.scaleX, y: this.image.scaleY };
     const tick = () => this.show();
     scene.events.on('update', tick);
     this.image.once('destroy', () => scene.events.off('update', tick));
@@ -150,7 +154,11 @@ export class MapFigure {
     const walking = this.moved();
     if (!walking) this.walked = Math.round(this.walked) % 2;
     const pace = walking ? this.walked : null;
-    if (this.flies) this.image.y = hover(now, 4, 1.5);
+    if (this.bouncy) {
+      const b = bounce(now, 2, 9);
+      this.image.setScale(this.size.x * b.wide, this.size.y * b.tall);
+      this.image.y = b.y + (1 - b.tall) * 14;
+    } else if (this.flies) this.image.y = hover(now, 4, 1.5);
     if (!this.rows) {
       // One still picture: the best it can do is bounce.
       if (!this.flies) this.image.y = walkFrame('front', now, pace) === 1 ? -2 : -4;
@@ -323,7 +331,12 @@ export class BattleFigure {
 
   private tick() {
     const { now } = this.scene.time;
-    if (this.look.flies) this.inner.y = this.down ? 0 : hover(now, 14, 3);
+    if (this.look.flies && this.look.bouncy) {
+      const b = this.down ? { y: 0, wide: 1, tall: 1, tilt: 0 } : bounce(now, 4, 30);
+      this.inner.setScale(this.inner.scaleX < 0 ? -b.wide : b.wide, b.tall).setRotation(b.tilt);
+      // Squashed against the air below them, not around their middle.
+      this.inner.y = b.y + (1 - b.tall) * 56;
+    } else if (this.look.flies) this.inner.y = this.down ? 0 : hover(now, 14, 3);
     const p = this.playing;
     if (!p) return;
     const beats = Math.max(0, Math.floor((now - p.since) / p.beat));

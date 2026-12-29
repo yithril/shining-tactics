@@ -5,6 +5,7 @@ import type { FightPlace } from '../../engine/backdrop';
 import { weaponOf } from '../../engine/looks';
 import type { BattleCutscenePayload } from '../../engine/battleEngine';
 import { BattleCutsceneScene } from '../../game/BattleCutsceneScene';
+import { audioManager } from '../../engine/audio';
 import { startGame } from '../../game/artStyleConfig';
 import type { AssetManifestEntry, CharacterDef, CutsceneTiming } from '../../schemas/gameSchemas';
 import { useWorkbenchStore } from '../../store/workbenchStore';
@@ -14,6 +15,9 @@ export function BattleStage({ payload, timing, place, run = 0, extra, onDone }: 
   const kept = useWorkbenchStore((s) => s.approvedAssets);
   const assets = useMemo(() => (extra ? [...kept, extra] : kept), [kept, extra]);
   const textSpeed = useWorkbenchStore((s) => s.settings.textSpeed);
+  const sounds = useWorkbenchStore((s) => s.settings.sounds);
+  // Without this only the simple tones would be heard here, not the sounds the game has.
+  useEffect(() => audioManager.useSounds(sounds), [sounds]);
   const box = useRef<HTMLDivElement | null>(null);
   const done = useRef(onDone);
   done.current = onDone;

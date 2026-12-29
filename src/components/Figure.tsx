@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { cutBehind } from '../engine/portraitCut';
 import { ARROW_COLOUR, bowTips, FIST, PULLED, pullTo, splitAtHand, STRING_COLOUR, stringOf, turnedRound } from '../engine/grip';
 import { MOVE_SIZE, QUIET_BEAT, restBeat, shownIn } from '../engine/signature';
-import { BATTLE_COLS, BATTLE_SIZE, hover, IDLE_MS, MAP_SIZE, motionOf, POSES, recolor, stepShifts, walkFrame, walkSheet, type Facing, type Look, type Pose, type Weapon } from '../engine/looks';
+import { BATTLE_COLS, BATTLE_SIZE, bounce, hover, IDLE_MS, MAP_SIZE, motionOf, POSES, recolor, stepShifts, walkFrame, walkSheet, type Facing, type Look, type Pose, type Weapon } from '../engine/looks';
 import { resolveAssetUrl } from '../engine/publish';
 import { drawBattleSheet, drawMapSheet, drawShield, drawWeapon, sheetSize, SHIELD_GRIP, STAND_IN_GRIP, standInMarks } from '../game/standIns';
 import type { AssetManifestEntry, HandMark } from '../schemas/gameSchemas';
@@ -198,7 +198,15 @@ export function BattlePicture({ look, assets, weapon: holds, hero, pose = 'ready
     const tips = bow && bowTips(canvas(bow.width, bow.height, (g) => g.drawImage(bow, 0, 0)).getContext('2d')!.getImageData(0, 0, bow.width, bow.height).data, bow.width, bow.height);
     setPaint(() => (g: CanvasRenderingContext2D, now: number) => {
       g.save();
-      if (look.flies && frame === undefined && pose !== 'fallen') g.translate(0, hover(now, 14, 3));
+      if (look.flies && frame === undefined && pose !== 'fallen') {
+        if (look.bouncy) {
+          const b = bounce(now, 4, 30);
+          g.translate(96, 152 + b.y);
+          g.rotate(b.tilt);
+          g.scale(b.wide, b.tall);
+          g.translate(-96, -152);
+        } else g.translate(0, hover(now, 14, 3));
+      }
       const calm = pose === 'ready' && frame === undefined && !shownMarks && parts.rest ? look.moves?.rest : undefined;
       const n = frame ?? Math.floor(now / 380) % POSES[pose].count;
       const own = pose === 'attack' && parts.attack;

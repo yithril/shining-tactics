@@ -165,8 +165,8 @@ export const mapRequest = (style: GameStyle, front: SizedPicture, back: SizedPic
  * A square sheet of battle poses. Everyone is asked for facing right, because PixelLab is reliable that way round;
  * heroes are flipped afterwards. Heroes are seen from behind, enemies from the front.
  */
-export function battleRequest(style: GameStyle, hero: boolean, pictures: { front: SizedPicture; back: SizedPicture; guide: SizedPicture }, says: readonly string[], castWords = '', seed?: number, fix = '', creature?: { attackWords?: string }): PictureRequest {
-  const { front, back, guide } = pictures;
+export function battleRequest(style: GameStyle, hero: boolean, pictures: { front: SizedPicture; back: SizedPicture; guide: SizedPicture; /** Seen from behind only: the front is not sent, so it cannot be drawn by mistake. `like` is a sheet of them that is already right. */ behind?: { like?: SizedPicture } }, says: readonly string[], castWords = '', seed?: number, fix = '', creature?: { attackWords?: string }): PictureRequest {
+  const { front, back, guide, behind } = pictures;
   const cols = guide.w / BATTLE_SIZE;
   const spare = cols * cols - says.length;
   const poses = says.map((s, i) => `${i + 1}) ${s}`).join('; ');
@@ -176,7 +176,7 @@ export function battleRequest(style: GameStyle, hero: boolean, pictures: { front
     style,
     `Sprite sheet of this exact character, ${cols} columns and ${cols} rows, one figure in each ${BATTLE_SIZE} by ${BATTLE_SIZE} square, the same size in every square. Every figure stays inside its own square with a clear empty gap around it; no hand, foot or tail reaches another square. ${hero ? 'Always seen from behind at an angle, back toward the viewer, facing toward the right side.' : 'Always seen from the front at an angle, face visible, facing toward the right side.'} Poses from left to right, top to bottom: ${poses}.${spare ? ` The last ${spare} squares are empty.` : ''}${castWords.trim() ? ` In pictures 7 to 9 they are casting, in their own way: ${castWords.trim()}.` : ''}${attack ? ` In pictures 3 to 6 it attacks, in its own way: ${attack.replace(/\.$/, '')}.` : ''} ${look}${fixing(fix)}`,
     guide.w,
-    [reference(hero ? back : front, 'The character. Copy exactly who this is.'), reference(hero ? front : back, 'The same character from the other side.'), reference(guide, creature ? PLACE_ONLY : GUIDE_ONLY)],
+    [reference(hero ? back : front, 'The character. Copy exactly who this is.'), ...(hero && behind ? (behind.like ? [reference(behind.like, 'The same character, already drawn from the right side, with everything they wear and have on their back. Match this view, this size and these colours.')] : []) : [reference(hero ? front : back, 'The same character from the other side.')]), reference(guide, creature ? PLACE_ONLY : GUIDE_ONLY)],
     seed,
   );
 }

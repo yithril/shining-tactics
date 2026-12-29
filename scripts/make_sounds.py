@@ -90,6 +90,75 @@ def pad(names, d, up, down):
 def crackle(d, rate):
     x = np.zeros(int(SR * d)); hits = rng.integers(0, len(x), int(rate * d)); x[hits] = rng.uniform(-1, 1, len(hits)); return band(x, 900, 7000) * 8
 
+def wander(d, speed, low=0.0):
+    """Drifts up and down between `low` and 1, the way flames do."""
+    n = max(4, int(d * speed) + 3); return np.interp(t_(d), np.linspace(0, d, n), rng.uniform(low, 1, n))
+
+def pops(d, rate, big=1.0):
+    """Wood and embers snapping: many small ticks, a few loud cracks, never evenly spaced."""
+    x = np.zeros(int(SR * (d + 0.1)))
+    for at in rng.uniform(0, d, rng.poisson(rate * d)):
+        size = min(1.0, 0.09 * rng.pareto(1.5) + 0.05) * big; long = 0.012 + 0.05 * size; low = rng.uniform(500, 2600)
+        tick = band(noise(long * 2), low, low * rng.uniform(2, 4)) * fall(t_(long * 2), long * 0.22)
+        i = int(at * SR); tick = tick[:len(x) - i]; x[i:i + len(tick)] += tick / (np.abs(tick).max() + 1e-9) * size
+    return x[:int(SR * d)]
+
+def flames(d, low=70, high=520):
+    """The steady roar under a fire, fluttering, with a little hiss on top."""
+    return grit(band(noise(d), low, high) * (0.45 + 0.55 * wander(d, 9)) * (0.6 + 0.4 * wander(d, 2.5)), 1.3) + 0.09 * band(noise(d), 2500, 9000) * wander(d, 12, 0.2)
+
+def cry(d, path, k=1.0):
+    """A great bird calling, its voice following `path`: a list of (time from 0 to 1, Hz)."""
+    t = t_(d); f = np.interp(t / d, [p[0] for p in path], [p[1] for p in path]) * (1 + 0.022 * np.sin(TAU * 11 * t) * np.clip(t / d * 2 - 0.5, 0, 1))
+    ph = np.cumsum(f) / SR * TAU
+    voice = np.sin(ph + 1.3 * np.sin(ph) + 0.5 * np.sin(ph * 2)) + 0.35 * np.sin(ph * 1.5 + 0.8 * np.sin(ph))
+    return (voice * 0.7 + band(noise(d), 1500, 6000) * 0.5) * swell(t, 0.05, d * 0.55) * k
+
+AH, UH, EE, OO = ((700, 1), (1150, 0.6), (2600, 0.28), (3500, 0.12)), ((560, 1), (950, 0.6), (2300, 0.2), (3300, 0.08)), ((330, 1), (2100, 0.6), (2900, 0.4), (3700, 0.2)), ((340, 1), (780, 0.45), (2300, 0.08))
+def throat(x, shape, tract=1.0):
+    """The sound of a voice box after it has gone through a mouth. A bigger `tract` is a smaller creature."""
+    f = np.fft.rfftfreq(len(x), 1 / SR); s = np.fft.rfft(x)
+    return np.fft.irfft(s * (sum(k * np.exp(-0.5 * ((f - c * tract) / (70 * tract + c * tract * 0.075)) ** 2) for c, k in shape) + 0.015), len(x))
+
+def voice(f, rough=0.0):
+    """A voice box buzzing at the pitches in `f`. `rough` makes it growl, an octave under itself."""
+    n = len(f); shaky = 1 + 0.012 * np.interp(np.arange(n), np.linspace(0, n, n // 300 + 2), rng.normal(0, 1, n // 300 + 2)) * (1 + 3 * rough)
+    ph = np.cumsum(f * shaky) / SR; saw = 1 - 2 * (ph % 1)
+    return saw * (1 - rough * 0.75 * (np.sin(np.pi * ph) ** 2)) + rough * 0.35 * rng.uniform(-1, 1, n) * (ph % 1 < 0.4)
+
+def laugh(n, pitch, beat, tract, rough, shape=AH, drop=0.75):
+    """Ha ha ha: each one starts with breath, and they sink and tire toward the end."""
+    parts = []; at = 0.0
+    for i in range(n):
+        k = i / max(1, n - 1); d = beat * rng.uniform(0.72, 0.9) * (1.7 if i == n - 1 else 1); t = t_(d)
+        f = pitch * (1 + 0.18 * np.sin(np.pi * min(1, k * 1.6))) * (drop ** k) * rng.uniform(0.95, 1.06) * (1.12 - 0.3 * t / d)
+        x = voice(f, rough) * np.minimum(1, t / 0.02) * np.clip((d - t) / (d * 0.6), 0, 1) + 0.45 * noise(d) * fall(t, 0.028)
+        parts.append((throat(x, shape, tract * rng.uniform(0.97, 1.04)), at, (0.65 + 0.5 * np.sin(np.pi * (0.25 + 0.6 * k))))); at += beat * rng.uniform(0.92, 1.12)
+    x = mix(*parts); return x / np.abs(x).max()
+
+def far(x, how):
+    """Heard from further off: duller, and mostly echo."""
+    y = hall(band(x, 160, 6500 * (1 - how) + 900), 0.25 + 0.7 * how, 0.35 + 0.4 * how, 1.8); return y / np.abs(y).max() * (1 - 0.6 * how)
+
+def moan(d, path, shape, k=1.0):
+    t = t_(d); f = np.interp(t / d, [p[0] for p in path], [p[1] for p in path]) * (1 + 0.02 * np.sin(TAU * rng.uniform(4, 5.5) * t))
+    x = throat(voice(f) + 0.5 * noise(d), shape, rng.uniform(0.9, 1.1)) * swell(t, d * 0.35, d * 0.45); return x / np.abs(x).max() * k
+
+def eerie(d=10.8):
+    """Something is wrong here: a low throb, glassy notes sliding out of tune, whispers, a broken music box."""
+    t = t_(d); parts = [(sum(np.sin(TAU * f * t + p) for f, p in ((55, 0), (56.1, 1), (77.8, 2), (110.7, 3))) * 0.16 * wander(d, 0.7, 0.4), 0, 1)]
+    for f, to, at, long, k in ((1244, 1175, 0.6, 4.2, 0.05), (1318, 1397, 1.6, 4.4, 0.045), (932, 880, 4.4, 4.2, 0.06), (1480, 1568, 6.2, 3.8, 0.04), (1396, 1318, 7.0, 3.6, 0.045)):
+        s = t_(long); g = np.interp(s / long, [0, 0.4, 1], [f, f, to]) * (1 + 0.004 * np.sin(TAU * 4.3 * s)); parts.append((np.sin(TAU * np.cumsum(g) / SR) * swell(s, long * 0.45, long * 0.45), at, k))
+    for at, long, shape, k in ((1.2, 1.5, EE, 0.3), (3.1, 1.9, AH, 0.24), (5.6, 1.4, EE, 0.3), (7.4, 2.0, UH, 0.28), (9.0, 1.4, EE, 0.32)):
+        s = t_(long); w = throat(noise(long) * (0.25 + np.clip(np.sin(TAU * 3.1 * s + 1.4 * np.sin(TAU * 1.3 * s)), 0, 1)), shape, 1.15); parts.append((w / np.abs(w).max() * swell(s, 0.4, 0.7), at, k))
+    for at, f in ((0.9, 1047), (1.6, 1245), (2.35, 988), (4.9, 1047), (5.75, 1245), (6.8, 932), (9.3, 740)): parts.append((fm(f * rng.uniform(0.985, 1.012), 1.3, 3.5, 0.7, 0.3, 0.05), at, 0.075))
+    return hall(mix(*parts), 0.55, 0.7, 2.2) * 1.0
+
+def demon_laugh():
+    """One slow laugh with a much deeper copy of itself on the same beats, so every "ha" stays clear."""
+    x = laugh(7, 92, 0.36, 0.8, 0.85); t = t_(len(x) / SR); low = throat(x * np.sin(TAU * 46 * t), UH, 0.7); low /= np.abs(low).max()
+    return hall(mix((x, 0, 1.0), (low, 0, 0.7)), 0.22, 0.3, 1.4)
+
 SOUNDS = {
     # Fighting. Every blow has a crack, a body and an echo.
     'windup': lambda: hall(mix((deeper(rec('windup'), 0.85), 0, 0.8), (sweep(0.45, [(0, 160), (1, 420)], 0.7) * swell(t_(0.45), 0.3, 0.1), 0, 0.35)), 0.2),
@@ -150,19 +219,35 @@ SOUNDS = {
     # Cataclysm, from the light going out to the end of everything
     'doom_dark': lambda: hall(mix((ring(58, 3.2, 1.1), 0, 1), (boom(2.6, 0.8), 0, 1), (pad('D1 Eb2 A2', 3.0, 1.2, 1.4), 0, 1.6), (sweep(2.6, [(0, 1200), (1, 90)], 0.7) * swell(t_(2.6), 0.3, 2.0), 0, 0.5)), 0.6, 0.8, 2.6),
     'doom_crack': lambda: hall(mix((boom(2.2, 0.9), 0, 1.5), *[(mix((thump(rng.uniform(80, 140), 26, 0.7, 0.14), 0, 1), (crunch(0.35, 0.05, 90, 2600), 0, 0.9)), at, k) for at, k in ((0, 1), (0.24, 0.6), (0.42, 0.8), (0.7, 1), (0.84, 0.6), (1.1, 1.2))], (chord('D2 G#2', 1.8, 0.35), 0.05, 0.5)), 0.4, 0.3, 1.5),
-    'doom_eye': lambda: hall(mix((grit(fm(46, 1.9, 0.5, 6, 1.2, 1.2, slide=31), 2.5), 0, 0.9), (crunch(0.5, 0.12, 150, 1500), 0, 0.5), (chord('C#2 D2 G#2 C#3', 1.9, 0.34), 0.06, 1.1), (chord('G3 C#4 D4', 1.5, 0.2), 0.1, 0.5), (drum(1.2), 0.04, 1.1)), 0.55, 0.6, 2.2),
+    'doom_eye': lambda: hall(mix((grit(fm(46, 1.9, 0.5, 6, 1.2, 1.2, slide=31), 2.5), 0, 0.9), (crunch(0.5, 0.12, 150, 1500), 0, 0.5), (pad('C#2 D2 G#2', 1.9, 0.6, 1.1), 0, 1.0)), 0.55, 0.6, 2.2),
     'doom_heart': lambda: hall(mix((thump(78, 36, 0.4, 0.09), 0, 1), (thump(70, 32, 0.45, 0.11), 0.24, 0.8), (band(noise(0.12), 90, 420) * fall(t_(0.12), 0.025), 0, 0.9), (band(noise(0.12), 80, 340) * fall(t_(0.12), 0.03), 0.24, 0.7)), 0.4, 0.3, 0.9),
-    'doom_hands': lambda: hall(mix(*[(sum(np.sin(TAU * np.cumsum(f * 2 ** (np.sin(TAU * rng.uniform(3, 6) * t_(2.3) + rng.uniform(0, 6)) * 0.03 + (t_(2.3) / 2.3) * 0.12)) / SR * k + rng.uniform(0, 6)) / k for k in (1, 2, 3)) * swell(t_(2.3), 1.2, 0.8), 0, 0.16) for f in (110, 116.5, 146.8, 155.6, 174.6, 207.7, 220)], (sweep(2.3, [(0, 400), (0.7, 900), (1, 500)], 0.5) * swell(t_(2.3), 1.4, 0.7), 0, 0.5), (boom(2.2, 1.0), 0, 0.8), *[(drum(0.8), at, 0.7) for at in (0, 0.55, 1.1, 1.38, 1.66)]), 0.6, 0.6, 2.0),
+    # The parts of a great fire, each played at its own moment.
+    'fire_sizzle': lambda: hall(mix((band(noise(1.5), 3200, 11000) * wander(1.5, 26, 0.15) * swell(t_(1.5), 1.25, 0.12) ** 1.5, 0, 0.55), (pops(1.5, 55) * swell(t_(1.5), 1.1, 0.1), 0, 1.0), (flames(1.5, 60, 300) * swell(t_(1.5), 1.35, 0.1), 0, 0.5), (sweep(1.5, [(0, 300), (1, 1500)], 0.5) * swell(t_(1.5), 1.4, 0.08) ** 2, 0, 0.45)), 0.25, 0.2),
+    'fire_swirl': lambda: hall(mix((sweep(2.7, [(i / 24, (240 + i * 17) * (1.75 if i % 2 else 0.75)) for i in range(25)], 0.6) * (0.3 + 0.7 * np.sin(np.pi * (1.6 * t_(2.7) + 0.62 * t_(2.7) ** 2)) ** 2) * swell(t_(2.7), 1.7, 0.6), 0, 1.1), (flames(2.7) * swell(t_(2.7), 1.8, 0.7), 0, 0.75), (pops(2.7, 30) * swell(t_(2.7), 1.2, 0.7), 0, 0.8), (boom(2.7, 9) * swell(t_(2.7), 2.2, 0.4), 0, 0.35)), 0.28, 0.25, 1.1),
+    'fire_whoosh': lambda: hall(mix((thump(95, 40, 0.35, 0.07), 0, 0.6), (sweep(1.0, [(0, 170), (0.3, 1050), (1, 210)], 0.85) * swell(t_(1.0), 0.2, 0.7), 0, 1.1), (flames(1.0, 80, 700) * swell(t_(1.0), 0.12, 0.8), 0, 0.6), (pops(0.9, 28) * fall(t_(0.9), 0.4), 0.1, 0.45)), 0.25, 0.18),
+    'fire_dive': lambda: hall(mix((sweep(0.95, [(0, 2100), (0.42, 700), (1, 160)], 0.75) * np.minimum(1, t_(0.95) / 0.4) ** 1.6 * np.clip((0.95 - t_(0.95)) / 0.5, 0, 1), 0, 1.2), (flames(0.95, 90, 900) * swell(t_(0.95), 0.38, 0.5), 0, 0.7), (pops(0.9, 24), 0, 0.3)), 0.2, 0.18),
+    'fire_boom': lambda: hall(mix((crunch(0.16, 0.02, 250, 9000), 0, 0.9), (crunch(0.8, 0.13, 70, 2600), 0.012, 1.0), (thump(150, 26, 1.3, 0.26), 0.01, 1.5), (boom(2.6, 0.55), 0.01, 1.5), (boom(1.6, 0.35), 0.24, 0.8), (sweep(2.2, [(0, 1300), (0.12, 620), (1, 110)], 1.0) * swell(t_(2.2), 0.03, 2.0) ** 1.5, 0.03, 0.9), (pops(2.0, 38) * fall(t_(2.0), 0.7), 0.25, 0.7)), 0.42, 0.42, 1.8),
+    'burning': lambda: hall(mix((flames(2.8) * swell(t_(2.8), 0.2, 2.5) ** 1.3, 0, 0.55), (pops(2.8, 24) * swell(t_(2.8), 0.1, 1.9), 0, 1.0)), 0.16, 0.12, 0.6),
+    'burning_long': lambda: hall(mix((flames(4.4) * swell(t_(4.4), 0.25, 3.9) ** 1.3, 0, 0.62), (pops(4.4, 34) * swell(t_(4.4), 0.1, 3.2), 0, 1.0), (pops(4.4, 3, 2.2) * swell(t_(4.4), 0.1, 2.2), 0, 0.5)), 0.2, 0.16, 0.8),
+    'phoenix': lambda: hall(mix((cry(1.15, [(0, 780), (0.14, 1750), (0.4, 1980), (0.75, 1500), (1, 980)]), 0, 0.8), (cry(1.0, [(0, 590), (0.16, 1310), (0.45, 1480), (1, 740)]), 0.03, 0.4), (cry(0.7, [(0, 1250), (0.2, 2250), (1, 1300)]), 0.72, 0.45), (flames(1.6, 90, 800) * swell(t_(1.6), 0.5, 1.0), 0, 0.35)), 0.6, 0.55, 2.0),
+    'doom_hands': lambda: hall(mix(*[(sum(np.sin(TAU * np.cumsum(f * 2 ** (np.sin(TAU * rng.uniform(3, 6) * t_(2.3) + rng.uniform(0, 6)) * 0.03 + (t_(2.3) / 2.3) * 0.12)) / SR * k + rng.uniform(0, 6)) / k for k in (1, 2, 3)) * swell(t_(2.3), 1.2, 0.8), 0, 0.16) for f in (110, 116.5, 146.8, 155.6, 174.6, 207.7, 220)], (sweep(2.3, [(0, 400), (0.7, 900), (1, 500)], 0.5) * swell(t_(2.3), 1.4, 0.7), 0, 0.5), (boom(2.2, 1.0) * swell(t_(2.2), 0.8, 1.2), 0, 0.5)), 0.75, 0.8, 2.2),
     'doom_shriek': lambda: hall(mix(*[(band(grit(np.sin(TAU * np.cumsum(f * (1 + 0.5 * np.sin(np.pi * np.minimum(1, t_(d) / d * 1.3))) * 2 ** (np.sin(TAU * v * t_(d)) * 0.07)) / SR + 2.2 * np.sin(TAU * np.cumsum(np.full(int(SR * d), f * 1.51)) / SR)), 2.5) + noise(d) * 0.5, 350, 3600) * swell(t_(d), 0.12, d * 0.7), at, k) for f, d, v, at, k in ((620, 1.1, 9, 0, 0.5), (840, 0.9, 12, 0.35, 0.38), (510, 1.3, 7, 0.7, 0.5), (930, 0.8, 11, 1.15, 0.36), (690, 1.2, 8, 1.4, 0.45))], *[(band(noise(0.06), 200, 1500) * fall(t_(0.06), 0.018), float(at), 0.55) for at in np.sort(rng.uniform(0, 2.4, 46))], (sweep(2.6, [(0, 300), (0.5, 1100), (1, 250)], 0.6) * swell(t_(2.6), 0.4, 1.4), 0, 0.6), (boom(2.2, 0.8), 0, 0.9)), 0.6, 0.5, 1.8),
+    'doom_eerie': lambda: eerie(),
+    'doom_wail': lambda: hall(mix(*[(moan(d, [(0, a), (0.45, b), (1, c)], s), at, k) for d, a, b, c, s, at, k in ((3.6, 150, 225, 140, OO, 0, 0.6), (3.2, 210, 330, 190, UH, 1.5, 0.5), (3.8, 125, 180, 104, OO, 2.8, 0.7), (3.0, 260, 390, 230, AH, 4.2, 0.4), (3.4, 170, 262, 150, UH, 5.1, 0.6), (2.6, 300, 440, 240, OO, 6.0, 0.38))], (far(laugh(7, 330, 0.13, 1.45, 0.25, EE), 0.95), 3.3, 0.35), (far(laugh(5, 78, 0.34, 0.8, 0.8), 0.9), 5.4, 0.45), (band(noise(8.6), 60, 260) * wander(8.6, 1.2, 0.2) * swell(t_(8.6), 2.0, 2.2), 0, 0.5)), 0.7, 0.7, 2.2),
+    'doom_laugh': lambda: demon_laugh(),
+    'doom_imps': lambda: mix((far(laugh(9, 420, 0.115, 1.5, 0.3, EE), 0.5), 0, 0.6), (far(laugh(7, 340, 0.135, 1.4, 0.45), 0.05), 0.95, 1.0), (far(laugh(10, 520, 0.1, 1.65, 0.2, EE), 0.35), 1.95, 0.7), (far(laugh(4, 300, 0.19, 1.3, 0.6, UH, 0.6), 0.0), 2.95, 0.85), (far(laugh(11, 460, 0.105, 1.55, 0.3, EE, 0.6), 0.55), 3.6, 0.65)),
     'doom_draw': lambda: mix((sweep(1.7, [(0, 90), (1, 3200)], 0.9) * swell(t_(1.7), 1.66, 0.02) ** 2, 0, 1.2), (grit(fm(41, 1.7, 1.5, 6, 5, 5, slide=330), 2) * swell(t_(1.7), 1.66, 0.02) ** 2, 0, 0.6), (hall(mix((boom(1.2, 0.3), 0, 1), (ring(82, 1.2, 0.4), 0, 0.8)), 0.6, 0.5, 1.6)[:int(SR * 1.66)][::-1], 0.03, 0.7)),
-    'doom_blast': lambda: hall(mix((crunch(0.9, 0.16, 60, 9000), 0, 1.4), (thump(210, 20, 2.2, 0.5), 0, 1.6), (boom(4.0, 1.2), 0, 1.7), (sweep(3.6, [(0, 1800), (0.15, 700), (1, 70)], 1.1) * swell(t_(3.6), 0.02, 3.4), 0, 1.1), (chord('D1 A1 D2 G#2 D3', 2.8, 0.34), 0.05, 1), (cymbal(3.2, 0.9), 0, 0.5), *[(drum(1.2), at, k) for at, k in ((0, 1.2), (0.38, 0.8), (0.76, 0.8), (1.3, 0.9))], (crackle(3.2, 70) * fall(t_(3.2), 1.1), 0.2, 0.5)), 0.55, 0.9, 3.0),
+    'doom_blast': lambda: hall(mix((crunch(0.9, 0.16, 60, 9000), 0, 1.4), (thump(210, 20, 2.2, 0.5), 0, 1.6), (boom(4.0, 0.6), 0, 1.7), (sweep(3.6, [(0, 1800), (0.15, 700), (1, 70)], 1.1) * fall(t_(3.6), 0.55), 0, 1.1), (chord('D1 A1 D2 G#2 D3', 2.8, 0.34), 0.05, 1), (cymbal(3.2, 0.9), 0, 0.5), (drum(1.2), 0, 1.2), (crackle(3.2, 70) * fall(t_(3.2), 1.1), 0.2, 0.5)), 0.4, 0.55, 2.6),
 }
 # How loud each one is at its loudest; anything not named is LOUD.
 LOUD = 0.86
-SOFT = {'ui_move': 0.3, 'ui_confirm': 0.45, 'ui_cancel': 0.4, 'ui_error': 0.4, 'step': 0.28, 'cursor_lock': 0.6, 'windup': 0.45, 'swing': 0.6, 'miss': 0.5, 'steal': 0.6, 'item': 0.65, 'holy': 0.7, 'fairy': 0.55, 'cast': 0.6, 'victory': 0.75, 'defeat': 0.7, 'recruit_fanfare': 0.75, 'promote_fanfare': 0.75, 'switch_click': 0.6,
-        'charge_fire': 0.55, 'charge_ice': 0.5, 'charge_lightning': 0.5, 'charge_shadow': 0.6, 'spell_fly': 0.6, 'poison': 0.65, 'boon': 0.7, 'ward': 0.7, 'hex': 0.65, 'lullaby': 0.55, 'wings': 0.5, 'doom_heart': 0.8, 'doom_shriek': 0.7}
+# Only the blast itself is loud: everything that leads up to it stays low, so the one loud moment counts.
+SOFT = {'doom_eerie': 0.34, 'doom_dark': 0.42, 'doom_crack': 0.34, 'doom_eye': 0.28, 'doom_heart': 0.45, 'doom_hands': 0.34, 'doom_shriek': 0.3, 'doom_wail': 0.26, 'doom_laugh': 0.36, 'doom_imps': 0.26, 'doom_draw': 0.4, 'doom_blast': 0.95,
+        'fire_sizzle': 0.5, 'fire_swirl': 0.7, 'fire_whoosh': 0.68, 'fire_dive': 0.7, 'burning': 0.5, 'burning_long': 0.55, 'phoenix': 0.62,
+        'ui_move': 0.3, 'ui_confirm': 0.45, 'ui_cancel': 0.4, 'ui_error': 0.4, 'step': 0.28, 'cursor_lock': 0.6, 'windup': 0.45, 'swing': 0.6, 'miss': 0.5, 'steal': 0.6, 'item': 0.65, 'holy': 0.7, 'fairy': 0.55, 'cast': 0.6, 'victory': 0.75, 'defeat': 0.7, 'recruit_fanfare': 0.75, 'promote_fanfare': 0.75, 'switch_click': 0.6,
+        'charge_fire': 0.55, 'charge_ice': 0.5, 'charge_lightning': 0.5, 'charge_shadow': 0.6, 'spell_fly': 0.6, 'poison': 0.65, 'boon': 0.7, 'ward': 0.7, 'hex': 0.65, 'lullaby': 0.55, 'wings': 0.5}
 GRIT = {'hit': 1.7, 'crit': 1.9, 'ko': 1.4, 'burst': 1.5, 'earth': 1.6, 'lightning': 1.7, 'fire': 1.4, 'ice': 1.2,
-        'fire_big': 1.7, 'ice_big': 1.4, 'lightning_big': 1.8, 'shadow': 1.4, 'shadow_big': 1.7, 'doom_crack': 1.7, 'doom_eye': 1.6, 'doom_blast': 2.2}
+        'fire_big': 1.7, 'fire_boom': 2.0, 'burning': 3.2, 'burning_long': 3.2, 'fire_sizzle': 2.2, 'fire_swirl': 1.6, 'ice_big': 1.4, 'lightning_big': 1.8, 'shadow': 1.4, 'shadow_big': 1.7, 'doom_crack': 1.7, 'doom_eye': 1.6, 'doom_blast': 2.2, 'doom_laugh': 1.8, 'doom_imps': 1.3, 'doom_wail': 1.3}
 
 def make(kind):
     x = SOUNDS[kind]()
