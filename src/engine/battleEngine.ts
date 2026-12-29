@@ -1559,6 +1559,20 @@ export class BattleEngine {
     return { kind: 'item', actionName: item.name, element: 'holy', caster: shown, targets, message: item.escapes ? 'The Force slips away to safety!' : message, after: [] };
   }
 
+  /** Every square where using this skill would do something, for whoever points with the mouse. */
+  usefulAims(skillId: string): GridCoord[] {
+    const lock = this.getLockOnTargets(skillId);
+    const skill = this.skillRegistry.get(skillId);
+    const active = this.getActiveUnit();
+    if (!skill || !lock.length || skill.effects.includes('teleport') || skill.effects.includes('revive')) return lock;
+    return getSkillAimTiles(active, skill, this.map.cols, this.map.rows).filter((aim) =>
+      getSkillAffectedTiles(active, aim, skill, this.map.cols, this.map.rows).some((p) => {
+        const [who, ground] = [this.getUnitAt(p.col, p.row), this.getTileAt(p.col, p.row)];
+        return (who && this.worksOn(skill, active, who))
+          || (changesGround(skill) && ground && applyElementToTile(ground, skill.element, this.tileRegistry).currentTileId !== ground.currentTileId);
+      }));
+  }
+
   /**
    * The aim points worth locking onto for a skill (or the basic attack when skillId is null),
    * one per distinct result, nearest first. Empty means nothing is in range.
@@ -1596,7 +1610,8 @@ export class BattleEngine {
       if (!prev || score < prev.score) found.set(key, { aim, score });
     }
     const onUnits = [...found.values()].sort((a, b) => a.score - b.score).map((f) => f.aim);
-    if (!changesGround(skill)) return onUnits;
+    // A spell that hurts needs someone to hurt. Water alone is not a target for it.
+    if (!changesGround(skill) || (harms(skill) && !onUnits.length)) return onUnits;
 
     // Ground worth changing comes after anyone it would hit, one aim for each different result.
     const seen = new Set<string>();

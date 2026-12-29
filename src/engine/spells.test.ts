@@ -43,6 +43,15 @@ describe('spells that do several things', () => {
     }
   });
 
+  it('a spell that hurts has no target when only water is in reach, and never aims at plain grass', () => {
+    const over = { id: 'mix', effects: ['damage', 'transform_tile'] as Skill['effects'], shape: 'single' as const, element: 'ice' as const, range: [1, 3] as [number, number] };
+    const far = row('GWGGGGG', 6, over).e;
+    expect([far.getLockOnTargets('mix'), far.usefulAims('mix')]).toEqual([[], []]);
+    const near = row('GWGGGGG', 3, over).e;
+    expect(near.getLockOnTargets('mix')[0]).toEqual({ col: 3, row: 0 });
+    expect(near.usefulAims('mix').map((p) => p.col)).toEqual([1, 3]);
+  });
+
   it('a spell that only changes the ground can be aimed and cast', () => {
     const { e, goblin } = row('GWGGG', 3, { id: 'mix', effects: ['transform_tile'], power: 9 });
     expect(e.getLockOnTargets('mix')).toEqual([{ col: 1, row: 0 }]);

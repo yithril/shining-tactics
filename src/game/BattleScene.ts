@@ -76,6 +76,8 @@ export class BattleScene extends Phaser.Scene {
   private walkable = new Map<string, number>();
   private targetTiles: GridCoord[] = [];
   private lockTargets: GridCoord[] = [];
+  /** Where the square may go while aiming: only where it would do something. */
+  private aims: GridCoord[] = [];
   private lockIdx = 0;
   /** The menu around whoever is acting. It is drawn over the canvas, so it is sharp at any size. */
   private menu: { x: number; y: number; squares: Array<MenuChoice | null> } | null = null;
@@ -159,7 +161,7 @@ export class BattleScene extends Phaser.Scene {
       if (this.isDestroyed || (this.phase !== 'attack' && this.phase !== 'skill') || this.scene.isActive('BattleCutsceneScene')) return;
       const col = Math.floor(ptr.worldX / 32);
       const row = Math.floor(ptr.worldY / 32);
-      if (this.targetTiles.some((t) => t.col === col && t.row === row)) {
+      if (this.aims.some((t) => t.col === col && t.row === row)) {
         if (col !== this.hoverCoord.col || row !== this.hoverCoord.row) {
           this.hoverCoord = { col, row };
           this.redrawOverlay();
@@ -438,7 +440,7 @@ export class BattleScene extends Phaser.Scene {
 
   private nothingInRange(skill?: Skill) {
     this.backToChoice();
-    this.showRefusal(skill?.effects.includes('steal') ? 'Nobody next to you has anything to steal.' : 'Nobody in reach.');
+    this.showRefusal(skill?.effects.includes('steal') ? 'Nobody next to you has anything to steal.' : 'No target in reach.');
   }
 
   private startBattleMoveStep(dx: number, dy: number, queuedSteps: GridCoord[]): boolean {
@@ -603,7 +605,8 @@ export class BattleScene extends Phaser.Scene {
       audioManager.playSfx('ui_confirm');
       this.phase = 'menu';
       this.spellIdx = null;
-      this.menuIdx = engine.isClimbingOut() ? 3 : 0;
+      // Stay comes first when there is nobody to attack.
+      this.menuIdx = engine.isClimbingOut() || !engine.getLockOnTargets(null).length ? 3 : 0;
       this.drawCrossMenu();
       this.redrawOverlay();
       bus.emit('state:changed', undefined);
@@ -752,7 +755,7 @@ export class BattleScene extends Phaser.Scene {
 
     if (this.phase === 'attack') {
       const target = engine.getUnitAt(col, row);
-      const valid = this.targetTiles.some((t) => t.col === col && t.row === row);
+      const valid = this.aims.some((t) => t.col === col && t.row === row);
       if (valid && target && target.faction !== active.faction) {
         const payload = engine.performBasicAttack(target.id);
         this.phase = 'busy';
@@ -774,7 +777,7 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
     if (this.phase === 'skill' && this.activeSkillId) {
-      const valid = this.targetTiles.some((t) => t.col === col && t.row === row);
+      const valid = this.aims.some((t) => t.col === col && t.row === row);
       if (!valid) return;
       const victim = engine.getUnitAt(col, row);
       if (victim && engine.skillRegistry.get(this.activeSkillId)?.effects.includes('steal')) {
@@ -851,9 +854,10 @@ export class BattleScene extends Phaser.Scene {
         audioManager.playSfx('cursor_lock');
         this.showTurnCard();
         if (playsItself(active)) {
-          this.walkable = new Map();
+          // Where they could go, shown for a moment before they set off.
+          this.walkable = engine.getWalkableFromTurnOrigin();
           this.redrawOverlay();
-          this.time.delayedCall(320, () => {
+          this.time.delayedCall(650, () => {
             if (!this.isDestroyed) this.runEnemyTurn();
           });
         } else {
@@ -900,8 +904,9 @@ export class BattleScene extends Phaser.Scene {
     this.lockOn(lock);
   }
 
-  private lockOn(targets: GridCoord[]) {
+  private lockOn(targets: GridCoord[], aims = targets) {
     this.lockTargets = targets;
+    this.aims = aims;
     this.lockIdx = 0;
     this.hoverCoord = { ...targets[0] };
     this.redrawOverlay();
@@ -955,7 +960,7 @@ export class BattleScene extends Phaser.Scene {
       engine.map.rows,
     );
     this.phase = 'skill';
-    this.lockOn(lock);
+    this.lockOn(lock, engine.usefulAims(skillId));
   }
 
   /** An item is for themselves or a friend next to them. Asks only when there is a choice. */
@@ -1003,6 +1008,7 @@ export class BattleScene extends Phaser.Scene {
     bus.emit('turn:card', null);
     // The square sets off from whoever just acted, not from what they aimed at.
     const last = engine.getActiveUnit();
+    this.walkable = new Map();
     this.hoverCoord = { col: last.col, row: last.row };
     const res = engine.endActiveTurn();
     this.syncUnitSprites();
@@ -1100,6 +1106,8 @@ export class BattleScene extends Phaser.Scene {
     const result = engine.stepEnemyAI();
     this.animatePath(enemy.id, result.movePath, () => {
       if (this.isDestroyed) return;
+      this.walkable = new Map();
+      this.redrawOverlay();
       this.syncUnitSprites();
       bus.emit('state:changed', undefined);
       if (result.cutscene) {
@@ -1168,6 +1176,8 @@ export class BattleScene extends Phaser.Scene {
         tooDear: !group.steps.some((x) => canPay(x, active)),
         action: () => {
           if (!more) return this.enterSkillMode(s.id);
+          // No level of it reaches anyone, so there is nothing to choose.
+          if (!group.steps.some((x) => x.effects.includes('egress') || engine.getLockOnTargets(x.id).length)) return this.nothingInRange(s);
           audioManager.playSfx('ui_confirm');
           this.levels = { group, at: 0 };
           this.showLevels();
@@ -1325,7 +1335,7 @@ export class BattleScene extends Phaser.Scene {
       for (let r = 0; r < engine.map.rows; r++) for (let c = 0; c < engine.map.cols; c++) if (engine.isUnder(cloud, { col: c, row: r })) this.overlayGfx.fillRect(c * 32, r * 32, 32, 32);
     }
 
-    if (this.phase === 'move') {
+    if (this.phase === 'move' || (this.phase === 'busy' && playsItself(engine.getActiveUnit()))) {
       this.overlayGfx.fillStyle(...RANGE);
       for (const key of this.walkable.keys()) {
         const [c, r] = key.split(',').map(Number);
