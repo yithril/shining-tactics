@@ -1807,5 +1807,53 @@
     "width": 64,
     "height": 64,
     "createdAt": "2026-12-29T05:32:22.000Z"
+  },
+  {
+    "id": "set__goblin_raider__front_my8b0ymo2",
+    "category": "characters",
+    "file": "/assets/approved/characters/set__goblin_raider__front_my8b0ymo2.png",
+    "width": 128,
+    "height": 128,
+    "prompt": "An ugly, ferocious goblin raider, short and hunched, with bright green skin, long pointed ears, spiky grey hair, two white tusks and mean red eyes. Dull crimson leather armor with round shoulder plates, a crimson neck scarf, a brown strap across the chest, a brown belt, dark trousers and brown boots. The armor is the same dull crimson from the front and from behind",
+    "createdAt": "2026-12-29T06:07:39.650Z",
+    "tags": [],
+    "usageCount": 0,
+    "styleVersion": 2
+  },
+  {
+    "id": "set__goblin_raider__back_my8b1tr60",
+    "category": "characters",
+    "file": "/assets/approved/characters/set__goblin_raider__back_my8b1tr60.png",
+    "width": 128,
+    "height": 128,
+    "prompt": "An ugly, ferocious goblin raider, short and hunched, with bright green skin, long pointed ears, spiky grey hair, two white tusks and mean red eyes. Dull crimson leather armor with round shoulder plates, a crimson neck scarf, a brown strap across the chest, a brown belt, dark trousers and brown boots. The armor is the same dull crimson from the front and from behind",
+    "createdAt": "2026-12-29T06:08:19.945Z",
+    "tags": [],
+    "usageCount": 0,
+    "styleVersion": 2
+  },
+  {
+    "id": "set__goblin_raider__map_my8b2oqr0",
+    "category": "characters",
+    "file": "/assets/approved/characters/set__goblin_raider__map_my8b2oqr0.png",
+    "width": 192,
+    "height": 192,
+    "prompt": "An ugly, ferocious goblin raider, short and hunched, with bright green skin, long pointed ears, spiky grey hair, two white tusks and mean red eyes. Dull crimson leather armor with round shoulder plates, a crimson neck scarf, a brown strap across the chest, a brown belt, dark trousers and brown boots. The armor is the same dull crimson from the front and from behind",
+    "createdAt": "2026-12-29T06:09:00.109Z",
+    "tags": [],
+    "usageCount": 0,
+    "styleVersion": 2
+  },
+  {
+    "id": "set__goblin_raider__battle_my8b4yh80",
+    "category": "characters",
+    "file": "/assets/approved/characters/set__goblin_raider__battle_my8b4yh80.png",
+    "width": 896,
+    "height": 256,
+    "prompt": "An ugly, ferocious goblin raider, short and hunched, with bright green skin, long pointed ears, spiky grey hair, two white tusks and mean red eyes. Dull crimson leather armor with round shoulder plates, a crimson neck scarf, a brown strap across the chest, a brown belt, dark trousers and brown boots. The armor is the same dull crimson from the front and from behind",
+    "createdAt": "2026-12-29T06:10:46.050Z",
+    "tags": [],
+    "usageCount": 0,
+    "styleVersion": 2
   }
 ]

@@ -12,7 +12,7 @@ export type EnemyAIDecision =
   | { kind: 'skill'; moveTo: GridCoord; skillId: string; aim: GridCoord };
 
 /** Used when an enemy has no behaviour of its own. */
-const CHARGE_IN: Pick<AIProfileDef, 'aggression' | 'healThresholdPct' | 'guardRadius' | 'stays'> = {
+const CHARGE_IN: Pick<AIProfileDef, 'aggression' | 'healThresholdPct' | 'guardRadius' | 'stays' | 'goesFor' | 'leaderPull'> = {
   aggression: 100,
   healThresholdPct: 0,
   guardRadius: 0,
@@ -23,7 +23,30 @@ export function noticeDistance(aggression: number): number {
   return aggression >= 75 ? Infinity : 3 + Math.round(aggression / 10);
 }
 
-/** Decides an enemy's turn from the sliders on its behaviour. */
+/** The leader counts as close by from this many squares. */
+const LEADER_NEAR = 3;
+
+/** Whom each behaviour likes best. The lowest number wins. */
+const LIKES: Record<NonNullable<AIProfileDef['goesFor']>, (p: BattleUnitState, away: number, skills: ReadonlyMap<string, Skill>) => number> = {
+  weakest: (p) => p.hp,
+  closest: (_p, away) => away,
+  healer: (p, _away, skills) => (p.skills.some((id) => skills.get(id)?.effects.includes('heal')) ? 0 : 1000) + p.hp,
+  toughest: (p) => { const n = statsNow(p); return -(n.att + n.def); },
+  leader: (p) => (p.isLeader ? 0 : 1000) + p.hp,
+};
+
+/** Shares strategies out at random, so nobody gets the same one twice before all are used. */
+export function dealOut(from: readonly string[], count: number, rng: () => number): string[] {
+  const out: string[] = [];
+  let left: string[] = [];
+  while (from.length && out.length < count) {
+    if (!left.length) left = [...from];
+    out.push(...left.splice(Math.floor(rng() * left.length), 1));
+  }
+  return out;
+}
+
+/** Decides an enemy's turn from its behaviour. `luck`, 0 to 1, decides whether a leader close by draws it. */
 export function decideEnemyAction(
   unit: BattleUnitState,
   units: readonly BattleUnitState[],
@@ -32,6 +55,7 @@ export function decideEnemyAction(
   tileRegistry: ReadonlyMap<string, TileDef>,
   skillMap: ReadonlyMap<string, Skill>,
   profiles: readonly AIProfileDef[] = [],
+  luck = 1,
 ): EnemyAIDecision {
   const ai = profiles.find((p) => p.id === unit.aiProfile) ?? CHARGE_IN;
   const side = sideOf(unit);
@@ -102,7 +126,10 @@ export function decideEnemyAction(
   }
 
   // Someone who made them furious comes before everyone else.
-  const rival = alivePlayers.find((p) => p.id === conditionOf(unit, 'taunted')?.by);
+  const rival = alivePlayers.find((p) => p.id === conditionOf(unit, 'taunted')?.by)
+    // A leader who comes too close is hard to resist.
+    ?? (luck * 100 < (ai.leaderPull ?? 0) ? alivePlayers.find((p) => p.isLeader && manhattan(unit, p) <= LEADER_NEAR) : undefined);
+  const likes = (p: BattleUnitState) => LIKES[ai.goesFor ?? 'weakest'](p, manhattan(unit, p), skillMap);
 
   // Otherwise try to attack any player in weaponRange from any reachable tile
   const [minW, maxW] = unit.weaponRange;
@@ -111,13 +138,12 @@ export function decideEnemyAction(
     for (const player of alivePlayers) {
       const dist = manhattan(pos, { col: player.col, row: player.row });
       if (dist >= minW && dist <= maxW) {
-        // Prefer attacking lowest HP target (classic Genesis feel)
         if (
           !bestAttack ||
           (player === rival && bestAttack.target !== rival) ||
           (bestAttack.target !== rival || player === rival) && (
-          player.hp < bestAttack.target.hp ||
-          (player.hp === bestAttack.target.hp && dist < bestAttack.distToTarget))
+          likes(player) < likes(bestAttack.target) ||
+          (likes(player) === likes(bestAttack.target) && dist < bestAttack.distToTarget))
         ) {
           bestAttack = { pos, target: player, distToTarget: dist };
         }
@@ -142,12 +168,14 @@ export function decideEnemyAction(
     return { kind: 'stay', moveTo: { col: unit.col, row: unit.row } };
   }
 
-  // Move closer to nearest player
+  // Walk toward the one it wants, or else the closest. Counted along the way there, not across water.
+  const wanted = rival ?? (ai.goesFor && ai.goesFor !== 'closest' ? [...alivePlayers].sort((a, b) => likes(a) - likes(b))[0] : undefined);
   let bestMove: GridCoord = { col: unit.col, row: unit.row };
   let bestDist = Infinity;
-  for (const pos of candidates) {
-    for (const player of rival ? [rival] : alivePlayers) {
-      const dist = manhattan(pos, { col: player.col, row: player.row });
+  for (const player of wanted ? [wanted] : alivePlayers) {
+    const steps = getReachableTiles(map.cols, map.rows, runtimeTiles, tileRegistry, { col: player.col, row: player.row }, 999, unit.movementClass, [], unit.id, side);
+    for (const pos of candidates) {
+      const dist = steps.get(tileKey(pos.col, pos.row)) ?? 1000 + manhattan(pos, player);
       if (dist < bestDist) {
         bestDist = dist;
         bestMove = pos;

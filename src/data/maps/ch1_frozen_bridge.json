@@ -34,6 +34,17 @@
     "TTTTTTT........TTTTTT"
   ],
   "tileSet": "Outdoors",
+  "strategies": {
+    "boss_varn": [
+      "general"
+    ],
+    "goblin_raider": [
+      "hunt_weakest",
+      "hunt_healer",
+      "hunt_closest",
+      "hunt_toughest"
+    ]
+  },
   "placements": [
     {
       "characterId": "boss_varn",

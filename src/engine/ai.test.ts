@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest';
+import { loadValidatedGameData } from '../data';
+import type { AIProfileDef } from '../schemas/gameSchemas';
+import { dealOut, decideEnemyAction } from './ai';
+import { BattleEngine } from './battleEngine';
+import { TEST_MAP } from './testMap';
+
+const d = loadValidatedGameData();
+const start = (map = TEST_MAP) => new BattleEngine(map, d.tiles, d.characters, d.disciplines, d.comboTitles, d.skills, false, undefined, d.aiProfiles, d.items);
+
+describe('whom an enemy goes for', () => {
+  /** A raider with three heroes in reach: the leader, a healer and a tough one with little health. */
+  const setUp = () => {
+    const e = start();
+    const foe = e.getUnit('goblin_raider')!;
+    const leader = e.units.find((u) => u.isLeader)!;
+    const [healer, tough, near] = ['healer', 'tough', 'near'].map((id) => ({ ...leader, id, isLeader: false }));
+    e.units.splice(0, e.units.length, foe, leader, healer, tough, near);
+    for (const u of [leader, healer, tough, near]) Object.assign(u, { skills: [], hp: 10, stats: { ...u.stats, hp: 20, att: 5, def: 5 } });
+    healer.skills = ['heal'];
+    Object.assign(tough, { hp: 9, stats: { ...tough.stats, att: 30 } });
+    [[foe, 10, 3], [near, 10, 4], [leader, 12, 3], [healer, 10, 1], [tough, 8, 3]].forEach(([u, col, row]) => Object.assign(u as object, { col, row }));
+    const hits = (p: Partial<AIProfileDef>, luck = 1) => {
+      foe.aiProfile = 'mine';
+      const act = decideEnemyAction(foe, e.units, e.map, e.runtimeTiles, e.tileRegistry, e.skillRegistry, [{ id: 'mine', name: 'Mine', aggression: 100, healThresholdPct: 0, guardRadius: 0, description: '', ...p }], luck);
+      return act.kind === 'attack' ? act.targetId : act.kind;
+    };
+    return { hits, leader, healer, tough, near };
+  };
+
+  it('follows its behaviour', () => {
+    const { hits, leader, healer, tough, near } = setUp();
+    near.hp = 4;
+    expect([hits({}), hits({ goesFor: 'weakest' }), hits({ goesFor: 'healer' }), hits({ goesFor: 'closest' }), hits({ goesFor: 'toughest' }), hits({ goesFor: 'leader' })])
+      .toEqual([near.id, near.id, healer.id, near.id, tough.id, leader.id]);
+  });
+
+  it('is sometimes drawn to a leader close by, but not to one far away', () => {
+    const { hits, leader, healer } = setUp();
+    const hunter = { goesFor: 'healer', leaderPull: 65 } as const;
+    expect([hits(hunter, 0.1), hits(hunter, 0.9)]).toEqual([leader.id, healer.id]);
+    Object.assign(leader, { col: 14, row: 3 });
+    expect(hits(hunter, 0.1)).toBe(healer.id);
+  });
+});
+
+describe('strategies for a kind of enemy in one battle', () => {
+  it('are shared out before any is used twice', () => {
+    expect(dealOut(['a', 'b', 'c'], 3, Math.random).sort()).toEqual(['a', 'b', 'c']);
+    expect(new Set(dealOut(['a', 'b'], 4, Math.random).slice(2)).size).toBe(2);
+  });
+
+  it('leave alone whoever has their own orders', () => {
+    const raider = TEST_MAP.placements.find((p) => p.characterId === 'goblin_raider')!;
+    const e = start({ ...TEST_MAP, strategies: { goblin_raider: ['hunt_healer'] }, placements: [raider, { ...raider, row: raider.row + 2, aiProfile: 'hunt_toughest' }] });
+    e.rollInitiative();
+    expect(e.units.filter((u) => u.characterId === 'goblin_raider').map((u) => u.aiProfile)).toEqual(['hunt_healer', 'hunt_toughest']);
+  });
+});

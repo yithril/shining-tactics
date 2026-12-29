@@ -21,7 +21,9 @@
     "aggression": 30,
     "healThresholdPct": 65,
     "guardRadius": 4,
-    "description": "Prioritizes healing wounded allies before casting offensive spells."
+    "description": "Prioritizes healing wounded allies before casting offensive spells.",
+    "goesFor": "weakest",
+    "leaderPull": 65
   },
   {
     "id": "boss_stationary",
@@ -31,5 +33,54 @@
     "guardRadius": 2,
     "description": "Commands from the bridgehead and strikes targets entering weapon range.",
     "stays": true
+  },
+  {
+    "id": "hunt_weakest",
+    "name": "Hunts the weakest",
+    "aggression": 90,
+    "healThresholdPct": 0,
+    "guardRadius": 0,
+    "description": "Goes for whoever has the least health.",
+    "goesFor": "weakest",
+    "leaderPull": 65
+  },
+  {
+    "id": "hunt_healer",
+    "name": "Hunts the healer",
+    "aggression": 90,
+    "healThresholdPct": 0,
+    "guardRadius": 0,
+    "description": "Goes for whoever can heal.",
+    "goesFor": "healer",
+    "leaderPull": 65
+  },
+  {
+    "id": "hunt_closest",
+    "name": "Hunts the closest",
+    "aggression": 90,
+    "healThresholdPct": 0,
+    "guardRadius": 0,
+    "description": "Goes for whoever is nearest.",
+    "goesFor": "closest",
+    "leaderPull": 65
+  },
+  {
+    "id": "hunt_toughest",
+    "name": "Hunts the toughest",
+    "aggression": 90,
+    "healThresholdPct": 0,
+    "guardRadius": 0,
+    "description": "Picks a fight with the strongest.",
+    "goesFor": "toughest",
+    "leaderPull": 65
+  },
+  {
+    "id": "general",
+    "name": "Waits, then hunts the leader",
+    "aggression": 45,
+    "healThresholdPct": 0,
+    "guardRadius": 3,
+    "description": "Waits for heroes to come close, then goes for their leader.",
+    "goesFor": "leader"
   }
 ]

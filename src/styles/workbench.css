@@ -418,3 +418,7 @@ details > .fight-rows { margin-top: 10px; }
 .songs { display: grid; gap: 6px; }
 .songs > div { display: grid; grid-template-columns: 46px 1fr auto; align-items: center; gap: 14px; padding: 8px 12px; background: var(--panel); border-radius: 10px; }
 .songs > div[data-on='true'] { box-shadow: inset 0 0 0 2px var(--gold); }
+
+/* A short list of things to tick. */
+.ticks { display: grid; }
+.ticks .check { min-height: 0; padding: 3px 0; }

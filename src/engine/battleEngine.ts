@@ -18,7 +18,7 @@ import type {
   StatBlock,
   TileDef,
 } from '../schemas/gameSchemas';
-import { decideEnemyAction } from './ai';
+import { dealOut, decideEnemyAction } from './ai';
 import { afterTurn, conditionOf, CONDITIONS, FAVOR, has, heldBy, isPoisoned, poisonHarm, sideOf, SMOKE_DODGE, soften, statsNow, withCondition, type Condition } from './conditions';
 import { resolveBasicAttack, type AttackTwist, type RngFn, type StrikeResult } from './combat';
 import { resolveClassTitle } from './disciplines';
@@ -85,6 +85,8 @@ export interface BattleUnitState {
   /** Went down a hole, instead of being beaten where they stood. */
   fell?: boolean;
   aiProfile?: AIProfileId | string;
+  /** Has its own orders here, so it gets none at random. */
+  toldHow?: boolean;
   look: Look;
   weapon: Weapon;
   skills: string[];
@@ -343,7 +345,7 @@ export class BattleEngine {
     });
     for (const p of map.placements) {
       const def = characters.find((c) => c.id === p.characterId);
-      if (def && !this.getUnitAt(p.col, p.row)) this.addUnit({ ...def, aiProfile: p.aiProfile ?? def.aiProfile, gear: gearOf(def, p), carries: carriesOf(def, p) }, p.col, p.row);
+      if (def && !this.getUnitAt(p.col, p.row)) this.addUnit({ ...def, aiProfile: p.aiProfile ?? map.strategies?.[def.id]?.[0] ?? def.aiProfile, gear: gearOf(def, p), carries: carriesOf(def, p) }, p.col, p.row).toldHow = Boolean(p.aiProfile);
     }
 
     if (!this.units.length) throw new Error(`${map.name} has nobody on it.`);
@@ -358,6 +360,10 @@ export class BattleEngine {
   rollInitiative(rng: RngFn = Math.random) {
     this.dice = rng;
     for (const u of this.units) u.initiative = rng() * INITIATIVE_DIE;
+    for (const [id, from] of Object.entries(this.map.strategies ?? {})) {
+      const them = this.units.filter((u) => u.characterId === id && !u.toldHow);
+      dealOut(from, them.length, rng).forEach((way, i) => { them[i].aiProfile = way; });
+    }
     this.refillRoundQueue();
     this.activeUnitId = this.roundQueue.shift() ?? this.units[0].id;
     const first = this.getActiveUnit();
@@ -471,7 +477,7 @@ export class BattleEngine {
     const spot =
       cost != null && !this.getUnitAt(col, row) ? { col, row } : this.findNearestDryTile(col, row, def.movementClass);
     if (!spot) return null;
-    const unit = this.addUnit(def, spot.col, spot.row);
+    const unit = this.addUnit({ ...def, aiProfile: dealOut(this.map.strategies?.[def.id] ?? [], 1, this.dice ?? (() => 0))[0] ?? def.aiProfile }, spot.col, spot.row);
     this.roundQueue.push(unit.id);
     // The last enemy may have fallen in the same moment; the fight goes on.
     if (this.outcome === 'victory') this.outcome = 'ongoing';
@@ -1798,6 +1804,7 @@ export class BattleEngine {
       this.tileRegistry,
       this.skillRegistry,
       this.aiProfiles,
+      rng(),
     );
 
     const movePath = this.getPathForActive(decision.moveTo.col, decision.moveTo.row);

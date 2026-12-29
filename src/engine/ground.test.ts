@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadValidatedGameData } from '../data';
+import { TEST_MAP } from './testMap';
 import { BattleEngine } from './battleEngine';
 import { NO_TWEAK, tweakColours, findGround, matchTones, moveToGround, soundsLikeAThing, standsOnNote, standsOnOf } from './ground';
 
@@ -47,8 +48,8 @@ describe('tiles that stand on the ground', () => {
 describe('how an enemy acts in one battle', () => {
   it('uses the battle\'s own choice before the enemy\'s usual one', () => {
     const d = loadValidatedGameData();
-    const [first, ...rest] = d.battleMaps[0].placements;
-    const map = { ...d.battleMaps[0], placements: [{ ...first, aiProfile: 'support_caster' }, ...rest] };
+    const [first, ...rest] = TEST_MAP.placements;
+    const map = { ...TEST_MAP, placements: [{ ...first, aiProfile: 'support_caster' }, ...rest] };
     const engine = new BattleEngine(map, d.tiles, d.characters, d.disciplines, d.comboTitles, d.skills, false, undefined, d.aiProfiles);
     const usual = d.characters.find((c) => c.id === rest[0].characterId)?.aiProfile;
     expect(engine.units.find((u) => u.characterId === first.characterId)?.aiProfile).toBe('support_caster');

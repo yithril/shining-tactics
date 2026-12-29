@@ -89,6 +89,9 @@ export function validateProjectIds(project: ValidatableProject): IdValidationRep
   const charIds = checkUnique('character', project.characters.map((c) => c.id), errors);
   const itemIds = checkUnique('item', project.items.map((i) => i.id), errors);
   const aiIds = checkUnique('aiProfile', project.aiProfiles.map((a) => a.id), errors);
+  for (const m of project.battleMaps) for (const way of new Set([...Object.values(m.strategies ?? {}).flat(), ...m.placements.flatMap((p) => p.aiProfile ?? [])])) {
+    if (!aiIds.has(way)) errors.push(`${m.name}: the behaviour "${way}" does not exist.`);
+  }
   const assetIds = checkUnique('asset', project.approvedAssets.map((a) => a.id), errors);
 
   const allMapIdList = [

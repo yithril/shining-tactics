@@ -404,6 +404,8 @@ export const BattleMapSchema = z.object({
   tileSet: z.string().optional(),
   /** Enemies. The same enemy may be placed several times. */
   placements: z.array(BattlePlacementSchema),
+  /** How each kind of enemy acts here, by character id. With several, each of them gets one at random when the battle begins. */
+  strategies: z.record(z.string(), z.array(z.string().min(1))).optional(),
   /** Where the Force the player picked at HQ begins, leader first. */
   startSquares: z.array(z.object({ col: z.number().int().nonnegative(), row: z.number().int().nonnegative() })),
   /** The leader can leave the battle from here. */
@@ -547,6 +549,10 @@ export const AIProfileDefSchema = z.object({
   description: z.string(),
   /** Never leaves its square. */
   stays: z.boolean().optional(),
+  /** Whom it picks when it can choose. Left out, it walks to the closest and hits the weakest. */
+  goesFor: z.enum(['weakest', 'closest', 'healer', 'toughest', 'leader']).optional(),
+  /** How often, out of 100, it goes for the leader instead when the leader is close by. */
+  leaderPull: z.number().int().min(0).max(100).optional(),
 });
 
 export const TownThingSchema = z.object({

@@ -10,7 +10,7 @@ import { makeFaces, makeVillager, useJobs, usePixelLab, villagerAsCast } from '.
 import { SquarePick } from './MapGrid';
 import { PictureMaker } from './PictureMaker';
 import { EventCard, firstWords, mapGroups, needsWords } from './SceneSteps';
-import { AssetThumb, DeleteButton, MomentPick, NumberField, Pick, PicturePick, TextField, Tip, toOptions } from './ui';
+import { Heading, AssetThumb, DeleteButton, MomentPick, NumberField, Pick, PicturePick, TextField, Tip, toOptions } from './ui';
 
 const LOOKS = { stone: 'Stone', bookshelf: 'Bookshelf', fireplace: 'Fireplace', barrel: 'Barrel', gate: 'Gate' } as const;
 const WHEN: Partial<Record<TownThing['kind'], StoryLink['when']>> = { person: 'talk', object: 'look', sign: 'look', chest: 'chest', switch: 'crate' };
@@ -199,7 +199,7 @@ export function DoorPanel({ door, town, onChange, onRemove }: { door: MapPortal;
   );
 }
 
-export function FoePanel({ foe, mapName, onEdit, onChange, onRemove }: { foe: BattleMap['placements'][number]; mapName: string; onEdit: () => void; onChange: (p: Partial<BattleMap['placements'][number]>) => void; onRemove: () => void }) {
+export function FoePanel({ foe, mapName, strategies, onStrategies, onEdit, onChange, onRemove }: { foe: BattleMap['placements'][number]; mapName: string; strategies: string[]; onStrategies: (ids: string[]) => void; onEdit: () => void; onChange: (p: Partial<BattleMap['placements'][number]>) => void; onRemove: () => void }) {
   const s = useWorkbenchStore();
   const c = s.characters.find((x) => x.id === foe.characterId);
   const doing = useJobs((x) => x.jobs[foe.characterId]?.doing);
@@ -209,8 +209,10 @@ export function FoePanel({ foe, mapName, onEdit, onChange, onRemove }: { foe: Ba
       {c && <div className="who small"><Face c={c} size={72} /><div><h2>{c.name}</h2><span className="muted">{doing ? 'Being drawn…' : `Level ${c.level}`}</span></div></div>}
       <div><button className="wb-btn" disabled={!c} onClick={onEdit}>{c && !c.assetId ? `Draw ${c.name}` : `Change ${c?.name ?? 'them'}`}</button></div>
       {c && <FoeBelongings foe={foe} c={c} back={mapName} onChange={onChange} />}
-      <details><summary>More</summary><div className="stack">
-      <Pick label="How it acts here" value={foe.aiProfile ?? ''} groups={[{ options: [{ value: '', label: usual ? `As usual (${usual})` : 'As usual' }, ...toOptions(s.aiProfiles)] }]} onChange={(v) => onChange({ aiProfile: v || undefined })} />
+      <details><summary>How they fight{strategies.length > 1 ? `: one of ${strategies.length}` : ''}</summary><div className="stack">
+      <Heading tip="Tick several and each one gets one of them at random when the battle begins, shared out so they differ. Tick one and they all do that. Tick none and they act as usual.">Every {c?.name ?? 'one'} in this battle</Heading>
+      <div className="ticks">{s.aiProfiles.map((p) => <label key={p.id} className="check"><input type="checkbox" checked={strategies.includes(p.id)} onChange={(e) => onStrategies(e.target.checked ? [...strategies, p.id] : strategies.filter((x) => x !== p.id))} /> {p.name}</label>)}</div>
+      <Pick label="This one only" value={foe.aiProfile ?? ''} groups={[{ options: [{ value: '', label: strategies.length ? 'Like the others here' : usual ? `As usual (${usual})` : 'As usual' }, ...toOptions(s.aiProfiles)] }]} onChange={(v) => onChange({ aiProfile: v || undefined })} />
       <div><button className="wb-btn wb-btn-danger" onClick={onRemove}>Take out of this battle</button></div>
       </div></details>
     </div>
