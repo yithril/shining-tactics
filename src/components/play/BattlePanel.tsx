@@ -1,7 +1,7 @@
 import type { BattleEngine } from '../../engine/battleEngine';
 import type { GameEventBus } from '../../engine/events';
 import { canPay, costWords } from '../../engine/kit';
-import { CONDITIONS, playsItself, statsNow } from '../../engine/conditions';
+import { CONDITIONS, playsItself } from '../../engine/conditions';
 
 /** Turn order, the selected fighter and buttons for the active hero. */
 export function BattlePanel({ engine, bus, selectedId, onSelect }: {
@@ -13,7 +13,7 @@ export function BattlePanel({ engine, bus, selectedId, onSelect }: {
   const active = engine.getActiveUnit();
   const shown = engine.getUnit(selectedId ?? '') ?? active;
   const yourTurn = engine.outcome === 'ongoing' && !playsItself(active);
-  const now = statsNow(shown);
+  const now = engine.numbersOf(shown);
   return (
     <aside className="wb-panel battle-panel">
       <div className="battle-order">

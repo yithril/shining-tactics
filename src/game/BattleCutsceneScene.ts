@@ -3,7 +3,7 @@ import { useFullDetail, SHARP_TEXT } from './artStyleConfig';
 import { beats, HIT_LINES, MOVE_BEAT, movesFor, travelOf } from '../engine/signature';
 import { audioManager, type SfxKind } from '../engine/audio';
 import { swingSound } from '../engine/sounds';
-import type { AttackCutscene, BattleCutscenePayload, CastCutscene, CutsceneUnit, StealCutscene } from '../engine/battleEngine';
+import type { AttackCutscene, BattleCutscenePayload, CastCutscene, CutsceneUnit, StealCutscene, SuddenBlow } from '../engine/battleEngine';
 import type { AssetManifestEntry, CutsceneTiming, ElementType, HitLook, OwnMove, Travel } from '../schemas/gameSchemas';
 import { BACKDROP, placePicture, type FightPlace } from '../engine/backdrop';
 import { drawBackdrop } from './backdropArt';
@@ -241,7 +241,8 @@ export class BattleCutsceneScene extends Phaser.Scene {
       let words: Promise<void>;
       if (!strike.hit) {
         this.sfx('miss');
-        words = this.say(`${foe} dodges!`);
+        words = this.say(strike.sand ? `${foe} throws sand in ${p.attacker.name}'s eyes!` : `${foe} dodges!`);
+        if (strike.sand) this.burst(mover, 0xe0c27a, t.impactMs, false);
         void this.tween(victim.body, t.impactMs * 0.35, { x: victim.x + dir * 40, y: victim.y - 10, yoyo: true });
         this.floatText(victim, 'MISS', '#cfe4ff', t.impactMs);
       } else {
@@ -275,7 +276,65 @@ export class BattleCutsceneScene extends Phaser.Scene {
     }
 
     if (p.defenderKo) await this.fall(victim, foe);
+    for (const b of p.then ?? []) await this.suddenBlow(b, mover, victim, dir);
     for (const line of p.after) await this.sayAndPause(line);
+  }
+
+  /** Someone hits back, or bursts in from the side of the picture to help a friend. */
+  private async suddenBlow(b: SuddenBlow, attacker: Actor, defender: Actor, dir: number) {
+    const t = this.timing;
+    const back = b.kind === 'riposte';
+    const hero = back ? dir > 0 : dir < 0;
+    const mover = back ? defender : this.createActor(b.by, hero);
+    const victim = back ? attacker : defender;
+    const way = back ? -dir : dir;
+    const [mine, theirs] = way < 0 ? [this.rightBox, this.leftBox] : [this.leftBox, this.rightBox];
+    victim.figure.pose('ready');
+    if (back) await this.say(`${b.by.name} hits back!`);
+    else {
+      // Nobody saw this coming.
+      mover.body.setPosition(way < 0 ? 580 : -100, mover.y);
+      this.children.bringToTop(mover.body);
+      this.sfx('windup');
+      this.cameras.main.flash(90, 255, 255, 255);
+      mine.show(b.by);
+      await this.say(`${b.by.name} bursts in!`);
+    }
+    this.children.bringToTop(mover.body);
+    mover.figure.pose('attack', 0);
+    await this.wait(back ? 220 : 60);
+    mover.figure.pose('attack', 1);
+    this.sfx(swingSound(false, b.by.weapon.kind, b.by.look.hitLook));
+    await this.leap(mover, victim.x - way * 60, victim.y + (way < 0 ? 18 : -12), 46, back ? 260 : 420);
+    mover.figure.pose('attack', 2);
+    const s = b.strikes[0];
+    const left = Math.max(0, b.hpBefore - s.damage);
+    let words: Promise<void>;
+    if (s.hit) {
+      this.sfx(s.crit ? 'crit' : 'hit');
+      victim.figure.pose('hurt');
+      this.cameras.main.shake(Math.min(400, t.impactMs), s.crit ? 0.024 : 0.012);
+      this.hitMark(victim, way < 0 ? 0x9ec0ff : 0xff9ca3, way, b.by.look.hitLook ?? 'slash');
+      this.floatText(victim, `${s.damage}`, s.crit ? '#ffe875' : '#ffffff', t.impactMs);
+      theirs.setHp(left, t.impactMs * 0.6);
+      words = this.say(`${s.crit ? 'Critical hit! ' : ''}${b.onName} takes ${s.damage} damage.`);
+    } else {
+      this.sfx('miss');
+      this.floatText(victim, 'MISS', '#cfe4ff', t.impactMs);
+      words = this.say(`${b.onName} dodges!`);
+    }
+    await this.wait(t.impactMs);
+    if (!b.ko) victim.figure.pose('ready');
+    mover.figure.pose('attack', 3);
+    await this.leap(mover, back ? mover.x : way < 0 ? 580 : -100, mover.y, 30, t.recoverMs);
+    if (back) this.settle(mover);
+    else {
+      this.hide(mover);
+      if (this.payload.kind === 'attack') mine.show(this.payload.attacker);
+    }
+    await words;
+    await this.pause();
+    if (b.ko) await this.fall(victim, b.onName);
   }
 
   /** Slips over to them, reaches in, and is gone again. */

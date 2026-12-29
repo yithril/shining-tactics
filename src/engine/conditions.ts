@@ -34,6 +34,7 @@ export const CONDITIONS: Record<ConditionId, About> = {
   burning: { name: 'Burning', bad: true, says: 'is burning!', colour: '#ff8a3c' },
   asleep: { name: 'Asleep', bad: true, says: 'falls asleep!', colour: '#9aa7ff', holds: true },
   frozen: { name: 'Frozen', bad: true, says: 'is frozen solid!', colour: '#74d4ff', holds: true, bossesImmune: true },
+  stunned: { name: 'Stunned', bad: true, says: 'is stunned!', colour: '#ffd23f', holds: true, bossesImmune: true },
   confused: { name: 'Confused', bad: true, says: 'is confused!', colour: '#ff9be8' },
   charmed: { name: 'Charmed', bad: true, says: 'changes sides!', colour: '#ff6fa8', bossesImmune: true },
   afraid: { name: 'Afraid', bad: true, says: 'is terrified!', colour: '#b48cff' },

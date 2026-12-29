@@ -22,6 +22,7 @@ import { decideEnemyAction } from './ai';
 import { afterTurn, conditionOf, CONDITIONS, FAVOR, has, heldBy, isPoisoned, poisonHarm, sideOf, SMOKE_DODGE, soften, statsNow, withCondition, type Condition } from './conditions';
 import { resolveBasicAttack, type AttackTwist, type RngFn, type StrikeResult } from './combat';
 import { resolveClassTitle } from './disciplines';
+import { BOW_ON_FLYER_PCT, CHEAP_SHOT_PCT, CHEAP_SHOT_REACH, cheapShotOdds, critOf, critTimes, dodgeOf, knows, rageOf, riposteOdds, sandOdds, shrugsOff, THROW_PCT, twiceOf } from './passives';
 import { canPay, pay, rollKitLevel, skillIdsOf, type Learner } from './kit';
 import type { Fighter } from './force';
 import { addGains, earnExp, expForFoe, growthLines, growthOf, NO_GAINS, type Gains } from './growth';
@@ -67,6 +68,10 @@ export interface BattleUnitState {
   undead: boolean;
   /** Skills that can only be used once, and were. */
   spent: string[];
+  /** Already survived a blow that should have been the last. */
+  stoodUp?: boolean;
+  /** Just lost a turn to being stunned, so it cannot happen again right away. */
+  spared?: boolean;
   alive: boolean;
   permadead: boolean;
   /** Went down a hole, instead of being beaten where they stood. */
@@ -89,6 +94,17 @@ export interface BattleUnitState {
 /** Something that can be taken from a monster, and the chance out of 100. */
 export interface Loot { item: ItemDef; odds: number }
 
+/** Nobody chose this: someone hit back, or a friend burst in. */
+export interface SuddenBlow {
+  kind: 'riposte' | 'cheap_shot';
+  by: CutsceneUnit;
+  on: string;
+  onName: string;
+  strikes: StrikeResult[];
+  hpBefore: number;
+  ko: boolean;
+}
+
 export interface AttackCutscene {
   kind: 'attack';
   /** True when the blow is delivered from 2+ tiles away (projectile instead of a leap). */
@@ -103,6 +119,8 @@ export interface AttackCutscene {
   strikes: StrikeResult[];
   totalDamage: number;
   defenderKo: boolean;
+  /** What broke out right after the attack, in order. */
+  then?: SuddenBlow[];
   /** Experience, levels and gold, one line at a time. */
   after: string[];
 }
@@ -186,6 +204,11 @@ const EXECUTE_BELOW = 0.25;
 /** Part of full health given away. */
 const SACRIFICE = 0.3;
 const BROUGHT_BACK = 0.25;
+/** Rolls only when there is a chance at all. */
+const rngBelow = (rng: RngFn, odds: number) => odds > 0 && rng() * 100 < odds;
+/** Heroes who have lost control do nothing clever. */
+const playsItselfNow = (u: BattleUnitState) => has(u, 'charmed') || has(u, 'confused') || has(u, 'afraid');
+
 const baseId = (skillId: string) => skillId.split(':')[0];
 
 /** Something hanging over the ground that drifts around. */
@@ -239,6 +262,8 @@ export class BattleEngine {
   /** What the Force already has, so there is never a second one of a one-of-a-kind item. */
   owned: string[] = [];
   clouds: Cloud[] = [];
+  /** Squares run before this blow. */
+  private runUp = 0;
   /** Where the last skill was aimed. */
   private cloudAt: GridCoord | null = null;
   /** Splashes and falls the map has not shown yet. */
@@ -367,8 +392,32 @@ export class BattleEngine {
           ]
         : [],
     };
+    this.reachOut(unit);
     this.units.push(unit);
     return unit;
+  }
+
+  /** An axe can be thrown a little way. */
+  private reachOut(u: BattleUnitState) {
+    if (knows(u, 'Long Throw')) u.weaponRange = [u.weaponRange[0], Math.max(2, u.weaponRange[1])];
+  }
+
+  /** Someone's numbers with everything on them and everyone around them. */
+  numbersOf(u: BattleUnitState): StatBlock {
+    const now = statsNow(u);
+    const led = this.units.some((x) => x.alive && x !== u && sideOf(x) === sideOf(u) && knows(x, 'Inspiring Leader') && manhattan(x, u) <= 2);
+    return { ...now, att: Math.round(now.att * (1 + ((led ? 10 : 0) + rageOf(u)) / 100)) };
+  }
+
+  /** Takes health from a blow or a spell. Returns how much was really lost. */
+  private lose(u: BattleUnitState, amount: number): number {
+    const before = u.hp;
+    u.hp = Math.max(0, u.hp - amount);
+    if (u.hp === 0 && before > 0 && !u.stoodUp && knows(u, 'Last Stand')) {
+      u.hp = 1;
+      u.stoodUp = true;
+    }
+    return before - u.hp;
   }
 
   /** A scene brings in another enemy, on or near the square asked for. */
@@ -717,6 +766,7 @@ export class BattleEngine {
       hero.hp += res.gains.hp;
       hero.mp += res.gains.mp;
       hero.skills = [...new Set([...before, ...this.usable(hero)])];
+      this.reachOut(hero);
     }
     const learned = [...new Set(hero.skills.filter((id) => !before.includes(id)).map(baseId))].map((id) => this.skillRegistry.get(baseId(id))?.name ?? id);
     const lines = growthLines(hero.name, res, learned);
@@ -784,18 +834,18 @@ export class BattleEngine {
   /** Puts something on someone, unless they are immune or shake it off. */
   private afflict(u: BattleUnitState, given: { id: ConditionId; turns?: number }, by: BattleUnitState, rng: RngFn, extra: Partial<Condition> = {}): boolean {
     const about = CONDITIONS[given.id];
-    if (!u.alive || (about.bossesImmune && u.isBoss)) return false;
+    if (!u.alive || (about.bossesImmune && u.isBoss) || shrugsOff(u, given.id)) return false;
     if (about.bad && has(u, 'favored') && rng() * 100 < FAVOR) return false;
     u.conditions = withCondition(u.conditions, { id: given.id, left: given.turns ?? null, by: by.id, fresh: u.id === this.activeUnitId, ...extra });
     return true;
   }
 
   /** Takes health. Whoever protects them takes it instead. */
-  private hurt(target: BattleUnitState, amount: number, element: ElementType): { who: BattleUnitState; before: number; dealt: number } {
+  private hurt(target: BattleUnitState, amount: number, element: ElementType, spell = false): { who: BattleUnitState; before: number; dealt: number } {
     const guard = this.getUnit(conditionOf(target, 'protected')?.by ?? '');
     const who = guard?.alive ? guard : target;
     const before = who.hp;
-    who.hp = Math.max(0, who.hp - soften(target, amount, element));
+    this.lose(who, soften(target, spell && knows(target, 'Living Armor') ? amount / 2 : amount, element));
     if (who.hp < before) who.conditions = who.conditions.filter((c) => c.id !== 'asleep');
     this.applyKoIfNeeded(who);
     return { who, before, dealt: before - who.hp };
@@ -803,15 +853,28 @@ export class BattleEngine {
 
   /** Weapon against armor, with everything that changes it. */
   private roll(attacker: BattleUnitState, defender: BattleUnitState, blow: Blow | undefined, rng: RngFn, bonusAtt = 0): StrikeResult[] {
-    const mine = statsNow(attacker);
+    const sand = sandOdds(defender);
+    if (sand && !heldBy(defender) && rng() * 100 < sand) return [{ hit: false, crit: false, damage: 0, sand: true }];
+    const mine = this.numbersOf(attacker);
+    const ranged = manhattan(attacker, defender) > 1 && !blow?.close && !blow?.arrives;
+    const flying = knows(defender, 'Flight');
+    // Everything that makes the whole blow bigger or smaller.
+    const more = (1 + (knows(attacker, 'Momentum') ? this.runUp * 0.1 : 0))
+      * (knows(attacker, 'Blood Frenzy') && defender.hp < defender.stats.hp / 2 ? 1.25 : 1)
+      * (ranged && knows(attacker, 'Long Throw') ? THROW_PCT / 100 : 1)
+      * (flying && attacker.weapon.kind === 'bow' ? BOW_ON_FLYER_PCT / 100 : 1);
     const twist: AttackTwist = {
-      pct: blow?.flankPct && this.isFlanked(attacker, defender) ? blow.flankPct : blow?.pct,
+      pct: ((blow?.flankPct && this.isFlanked(attacker, defender) ? blow.flankPct : blow?.pct) ?? 100) * more,
       pierce: blow?.pierce,
       times: blow?.times,
-      dodge: has(defender, 'smoked') ? SMOKE_DODGE : 0,
+      // Nobody dodges in their sleep.
+      dodge: (has(defender, 'smoked') ? SMOKE_DODGE : 0) + (heldBy(defender) ? 0 : dodgeOf(defender, ranged)),
+      crit: critOf(attacker),
+      critTimes: critTimes(attacker),
+      twice: twiceOf(attacker),
     };
     const defTile = this.getTileDefAt(defender.col, defender.row);
-    return resolveBasicAttack({ ...mine, att: mine.att + bonusAtt }, statsNow(defender), defTile?.defBonusPct ?? 0, rng, twist).strikes
+    return resolveBasicAttack({ ...mine, att: mine.att + bonusAtt }, this.numbersOf(defender), flying ? 0 : defTile?.defBonusPct ?? 0, rng, twist).strikes
       .map((s) => (s.hit ? { ...s, damage: soften(defender, s.damage, 'none') } : s));
   }
 
@@ -822,15 +885,20 @@ export class BattleEngine {
   }
 
   /** What a weapon skill leaves behind once it has landed. Returns what to say. */
-  private aftermath(attacker: BattleUnitState, target: BattleUnitState, dealt: number, skill: Skill | undefined, rng: RngFn): string[] {
+  private aftermath(attacker: BattleUnitState, target: BattleUnitState, dealt: number, skill: Skill | undefined, rng: RngFn, crit = false): string[] {
     const lines: string[] = [];
-    const heal = Math.min(attacker.stats.hp - attacker.hp, Math.round((dealt * (skill?.blow?.drains ?? 0)) / 100));
+    const feast = skill?.blow?.drains && !target.alive && knows(attacker, 'Feeding Frenzy') ? attacker.stats.hp * 0.25 : 0;
+    const heal = Math.min(attacker.stats.hp - attacker.hp, Math.round((dealt * (skill?.blow?.drains ?? 0)) / 100 + feast));
     if (heal > 0) {
       attacker.hp += heal;
       lines.push(`${attacker.name} recovers ${heal} health.`);
     }
     if (!target.alive) return lines;
-    const left = [...(skill?.gives ?? []), ...(has(attacker, 'venomous') ? [{ id: 'poisoned' as const }] : [])];
+    const spines = knows(attacker, 'Poison Spines') && (!skill || skill.id === 'angry_charge') && rng() * 100 < (skill ? 60 : 30);
+    const left = [
+      ...(crit && knows(attacker, 'Paralyzing Crit') && !target.spared && !has(target, 'stunned') ? [{ id: 'stunned' as const, turns: 1 }] : []),
+      ...(spines ? [{ id: 'poisoned' as const }] : []),
+      ...(skill?.gives ?? []), ...(has(attacker, 'venomous') ? [{ id: 'poisoned' as const }] : [])];
     for (const g of left) {
       if (g.id === 'poisoned' && isPoisoned(target)) continue;
       if (this.afflict(target, g, attacker, rng)) lines.push(`${target.name} ${CONDITIONS[g.id].says}`);
@@ -841,6 +909,7 @@ export class BattleEngine {
 
   /** Moves someone against their will, as far as there is room. Water and holes are room too. */
   private shove(unit: BattleUnitState, dCol: number, dRow: number, squares: number): boolean {
+    if (knows(unit, 'Immovable')) return false;
     let moved = false;
     for (let i = 0; i < squares; i++) {
       const [col, row] = [unit.col + dCol, unit.row + dRow];
@@ -874,7 +943,7 @@ export class BattleEngine {
     const skill = this.skillRegistry.get(skillId ?? '');
 
     const dist = manhattan(attacker, aimed);
-    const strikes = fatal ? [{ hit: true, crit: true, damage: aimed.hp }] : this.roll(attacker, aimed, skill?.blow, rng, bonusAtt);
+    let strikes: StrikeResult[] = fatal ? [{ hit: true, crit: true, damage: aimed.hp }] : this.roll(attacker, aimed, skill?.blow, rng, bonusAtt);
     const totalDamage = strikes.reduce((acc, s) => acc + s.damage, 0);
     attacker.conditions = attacker.conditions.filter((c) => c.id !== 'vanished');
 
@@ -882,7 +951,12 @@ export class BattleEngine {
     const guard = this.getUnit(conditionOf(aimed, 'protected')?.by ?? '');
     const defender = guard?.alive && guard !== attacker ? guard : aimed;
     const hpBefore = defender.hp;
-    defender.hp = Math.max(0, defender.hp - totalDamage);
+    const really = this.lose(defender, totalDamage);
+    // Someone who should have fallen but did not: the scene shows what they really lost.
+    if (defender.hp > 0 && really < totalDamage) {
+      let room = really;
+      strikes = strikes.map((s) => { const damage = Math.min(s.damage, room); room -= damage; return { ...s, damage }; });
+    }
     if (totalDamage > 0) defender.conditions = defender.conditions.filter((c) => c.id !== 'asleep');
 
     const critTxt = strikes.some((s) => s.crit) ? ' CRIT!' : '';
@@ -894,16 +968,19 @@ export class BattleEngine {
     const hpAfter = defender.hp;
     const struckDown = !defender.alive;
     const dealt = hpBefore - hpAfter;
-    const lines = strikes.some((s) => s.hit) ? this.aftermath(attacker, defender, dealt, skill, rng) : [];
+    const lines = strikes.some((s) => s.hit) ? this.aftermath(attacker, defender, dealt, skill, rng, strikes.some((s) => s.crit)) : [];
+    const { blows, after: later } = this.suddenly(attacker, defender, strikes, dist, rng);
     lines.forEach((l) => this.pushLog(l));
     const after = [
       ...(defender !== aimed ? [`${defender.name} took the blow for ${aimed.name}!`] : []),
       ...lines,
-      ...(defender.faction === attacker.faction ? [] : this.reward(attacker, [{ unit: defender, dealt }], 0, rng)),
+      ...(defender.faction === attacker.faction ? [] : this.reward(attacker, [{ unit: struckDown || defender.alive ? defender : { ...defender, alive: true }, dealt }], 0, rng)),
+      ...later,
     ];
 
     return {
       after,
+      ...(blows.length ? { then: blows } : {}),
       kind: 'attack',
       ranged: !isCharge && !skill?.blow?.close && dist > 1,
       skillId: skillId && baseId(skillId),
@@ -917,6 +994,29 @@ export class BattleEngine {
       totalDamage,
       defenderKo: struckDown,
     };
+  }
+
+  /** After an attack: whoever was missed may hit back, and a duelist close by may join in. */
+  private suddenly(attacker: BattleUnitState, defender: BattleUnitState, strikes: readonly StrikeResult[], dist: number, rng: RngFn): { blows: SuddenBlow[]; after: string[] } {
+    const blows: SuddenBlow[] = [];
+    const after: string[] = [];
+    const blow = (kind: SuddenBlow['kind'], by: BattleUnitState, on: BattleUnitState, pct: number) => {
+      const mine = this.roll(by, on, { pct, times: 1 }, rng);
+      const shown = toCutsceneUnit(by);
+      const hpBefore = on.hp;
+      const dealt = this.lose(on, mine.reduce((n, s) => n + s.damage, 0));
+      if (dealt) on.conditions = on.conditions.filter((c) => c.id !== 'asleep');
+      this.pushLog(`${by.name} ${kind === 'riposte' ? 'hits back at' : 'bursts in and hits'} ${on.name} for ${dealt} dmg.`);
+      this.applyKoIfNeeded(on);
+      blows.push({ kind, by: shown, on: on.id, onName: on.name, strikes: mine.map((s) => ({ ...s, damage: Math.min(s.damage, dealt) })), hpBefore, ko: !on.alive });
+      if (dealt) after.push(...this.aftermath(by, on, dealt, undefined, rng, mine.some((s) => s.crit)));
+      after.push(...this.reward(by, [{ unit: on, dealt }], 0, rng));
+    };
+    const free = (u: BattleUnitState) => u.alive && !heldBy(u) && !playsItselfNow(u);
+    if (dist === 1 && defender.faction !== attacker.faction && free(defender) && strikes.some((s) => !s.hit) && rngBelow(rng, riposteOdds(defender))) blow('riposte', defender, attacker, 100);
+    const helper = defender.faction === attacker.faction ? undefined : this.units.find((u) => u !== attacker && free(u) && u.faction === attacker.faction && manhattan(u, defender) <= CHEAP_SHOT_REACH && rngBelow(rng, cheapShotOdds(u)));
+    if (helper && defender.alive) blow('cheap_shot', helper, defender, CHEAP_SHOT_PCT);
+    return { blows, after };
   }
 
   /** Why a skill cannot be used right now, or null when it can. */
@@ -1081,7 +1181,9 @@ export class BattleEngine {
         dashPath.push({ col: landCol, row: landRow });
       }
 
+      this.runUp = manhattan(dashPath[0], caster);
       const cutscene = this.performBasicAttack(target.id, rng, skill.power, skill.name, true, skill.id) ?? undefined;
+      this.runUp = 0;
       return {
         ok: true,
         message: `${caster.name} charges ${target.name}!`,
@@ -1116,8 +1218,8 @@ export class BattleEngine {
     let extra = 0;
     let dealtAll = 0;
     /** Takes health and says so, over whoever really lost it. */
-    const strike = (u: BattleUnitState, amount: number, element: ElementType, crit = false) => {
-      const { who, before, dealt } = this.hurt(u, amount, element);
+    const strike = (u: BattleUnitState, amount: number, element: ElementType, crit = false, spell = false) => {
+      const { who, before, dealt } = this.hurt(u, amount, element, spell);
       dealtAll += dealt;
       if (who.faction !== caster.faction) beaten.set(who, (beaten.get(who) ?? 0) + dealt);
       const instead = who === u ? '' : ` for ${u.name}`;
@@ -1139,7 +1241,7 @@ export class BattleEngine {
     const run: Record<CastEffect, () => void> = {
       damage: () => {
         if (skill.power <= 0) return;
-        for (const u of foes) if (u.alive) strike(u, skill.power, skill.element);
+        for (const u of foes) if (u.alive) strike(u, skill.power, skill.element, false, true);
       },
       strike: () => {
         for (const u of foes) {
@@ -1148,7 +1250,7 @@ export class BattleEngine {
           const total = strikes.reduce((n, s) => n + s.damage, 0);
           if (!total) { tell(u, u.hp, 'MISS', `${u.name} dodges!`); continue; }
           const who = strike(u, total, 'none', strikes.some((s) => s.crit));
-          for (const line of this.aftermath(caster, who, 0, skill, rng)) tell(who, who.hp, '', line);
+          for (const line of this.aftermath(caster, who, 0, skill, rng, strikes.some((s) => s.crit))) tell(who, who.hp, '', line);
         }
       },
       condition: () => {
@@ -1330,7 +1432,7 @@ export class BattleEngine {
     const item = this.items.find((i) => i.id === itemId);
     if (at < 0 || !item || this.isClimbingOut()) return null;
     const before = u.hp;
-    const hp = Math.min(u.stats.hp - u.hp, item.statBonus.healHp ?? 0);
+    const hp = Math.min(u.stats.hp - u.hp, (item.statBonus.healHp ?? 0) * (knows(u, 'Home Cooking') ? 2 : 1));
     const mp = Math.min(u.stats.mp - u.mp, item.statBonus.mp ?? 0);
     if (hp <= 0 && mp <= 0) return null;
     const shown = toCutsceneUnit(u);
@@ -1529,7 +1631,11 @@ export class BattleEngine {
       this.openTurn(next, rng);
       if (!next.alive) continue;
       const held = heldBy(next);
-      if (!held) return done();
+      if (!held) {
+        next.spared = false;
+        return done();
+      }
+      next.spared = held.id === 'stunned';
       this.tell(next, `${next.name} is ${CONDITIONS[held.id].name.toLowerCase()}.`);
       this.closeTurn(next, rng);
     }

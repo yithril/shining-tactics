@@ -76,7 +76,7 @@ export const SpellSpotSchema = z.enum(['hand', 'head', 'ground', 'sky']);
 export type SpellSpot = z.infer<typeof SpellSpotSchema>;
 
 export const ConditionIdSchema = z.enum([
-  'poisoned', 'plagued', 'burning', 'asleep', 'frozen', 'confused', 'charmed', 'afraid', 'taunted', 'pinned', 'weakened', 'corroded',
+  'poisoned', 'plagued', 'burning', 'asleep', 'frozen', 'stunned', 'confused', 'charmed', 'afraid', 'taunted', 'pinned', 'weakened', 'corroded',
   'boosted', 'shielded', 'iced', 'hasted', 'charged', 'warded', 'favored', 'protected', 'smoked', 'vanished', 'venomous', 'shelled',
 ]);
 export type ConditionId = z.infer<typeof ConditionIdSchema>;

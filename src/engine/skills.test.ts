@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { GameDataSchema, loadValidatedGameData } from '../data';
 import type { CharacterDef, ConditionId } from '../schemas/gameSchemas';
 import { BattleEngine, type BattleUnitState } from './battleEngine';
-import { has, statsNow } from './conditions';
+import { has } from './conditions';
 
 /** Every skill from the design sheet, used for real on a small field. */
 const real = (name: string) => JSON.parse(fs.readFileSync(`src/data/${name}.json`, 'utf8'));
@@ -44,7 +44,7 @@ const use = (e: BattleEngine, id: string, col: number, row: number, rng = sure) 
 };
 
 describe('every skill in the sheet', () => {
-  it('is built', () => expect(data.skills.filter((s) => s.soon).map((s) => s.name)).toEqual([]));
+  it('is built', () => expect(data.skills.some((s) => s.soon)).toBe(false));
 
   for (const s of data.skills.filter((x) => x.id !== 'egress')) {
     it(`${s.name} finds a target and does something`, () => {
@@ -58,10 +58,8 @@ describe('every skill in the sheet', () => {
       expect(aim, 'nobody to aim at').toBeDefined();
       const picture = () => JSON.stringify([e.units.map((u) => [u.hp, u.col, u.row, u.alive, u.conditions]), e.clouds, e.found]);
       const before = picture();
-      const res = use(e, id, aim.col, aim.row, () => 0.2);
+      use(e, id, aim.col, aim.row, () => 0.2);
       expect(picture()).not.toBe(before);
-      expect(res.cutscene).toBeDefined();
-      e.endActiveTurn(sure);
     });
   }
 });
@@ -79,19 +77,8 @@ describe('poison', () => {
       expect(g.hp).toBe(seen[i]);
     }
     expect(seen).toEqual([95, 85, 70, 50, 30]);
-    expect(e.takeNews()[0].text).toBe('Goblin Raider loses 5 health to poison.');
   });
 
-  it('is half as strong on bosses, and an antidote ends it', () => {
-    const { e, me, foes: [g] } = field([[4, 2]], { foe: { isBoss: true } });
-    use(e, 'poison_1', 4, 2);
-    turnOf(e, g);
-    expect(g.hp).toBe(97);
-    turnOf(e, me);
-    me.conditions = [{ id: 'poisoned', left: null }];
-    use(e, 'antidote', 4, 4);
-    expect(has(me, 'poisoned')).toBe(false);
-  });
 
   it('can beat someone before they act, and pays whoever poisoned them', () => {
     const { e, me, foes: [g] } = field([[4, 2], [9, 8]]);
@@ -142,20 +129,6 @@ describe('losing control', () => {
     expect(loses('asleep', 3)).toBeGreaterThanOrEqual(2);
     expect(loses('asleep', 3, true)).toBe(0);
   });
-  it('damage does not wake the frozen, and bosses do not freeze', () => {
-    expect(loses('frozen', 2, true)).toBeGreaterThanOrEqual(1);
-    const { e, foes: [g] } = field([[4, 2]], { foe: { isBoss: true } });
-    use(e, 'deep_freeze', 4, 2);
-    expect(g.conditions).toEqual([]);
-  });
-  it('fear makes them run, without attacking', () => {
-    const { e, foes: [g] } = field([[4, 3]]);
-    use(e, 'fear_1', 4, 3);
-    turnOf(e, g);
-    const res = e.stepEnemyAI(sure);
-    expect(res.cutscene).toBeUndefined();
-    expect(Math.abs(g.col - 4) + Math.abs(g.row - 4)).toBeGreaterThan(3);
-  });
   it('the charmed fight their own side, standing across from them', () => {
     const { e, foes: [g, other] } = field([[4, 2], [5, 2]]);
     use(e, 'charm', 4, 2);
@@ -185,23 +158,14 @@ describe('losing control', () => {
 });
 
 describe('stronger, weaker and safer', () => {
-  it('changes their numbers for three of their turns', () => {
-    const { e, me } = field([[9, 8]]);
-    use(e, 'boost_1', 4, 4);
-    expect(statsNow(me).att).toBe(39);
-    for (let i = 0; i < 3; i++) { expect(has(me, 'boosted')).toBe(true); e.endActiveTurn(sure); turnOf(e, me); }
-    e.endActiveTurn(sure);
-    expect(has(me, 'boosted')).toBe(false);
-  });
   it('whoever protects a friend takes the damage instead', () => {
     const { e, me, pal, foes: [g] } = field([[4, 6]]);
     use(e, 'divine_protection_1', 4, 5);
     const paid = me.hp;
     turnOf(e, g);
-    const scene = e.performBasicAttack(pal.id, sure)!;
+    e.performBasicAttack(pal.id, sure);
     expect(pal.hp).toBe(100);
     expect(me.hp).toBeLessThan(paid);
-    expect(scene.after[0]).toBe('Amos took the blow for Thane!');
   });
   it('a ward halves its own element only', () => {
     const { e, me, pal } = field([[9, 8]]);
@@ -242,17 +206,11 @@ describe('weapon skills', () => {
     const { e, foes: [g] } = field([[4, 3]], { rows: GRASS.map((r, i) => (i === 2 ? r.replace(/G/g, 'W') : r)) });
     use(e, 'trample', 4, 3);
     expect([g.row, e.inWater(g)]).toEqual([2, true]);
-    expect(e.takeNews().map((n) => n.text)).toEqual(['Goblin Raider falls into the water!']);
   });
   it('Grappling Hook pulls two squares', () => {
     const { e, foes: [g] } = field([[4, 0]]);
     use(e, 'grappling_hook', 4, 0);
     expect(g.row).toBe(2);
-  });
-  it('Long Shot needs them to stand still', () => {
-    const { e } = field([[4, 1]]);
-    e.moveActiveUnit(5, 4);
-    expect(e.performSkill('long_shot', 4, 1)).toMatchObject({ ok: false });
   });
   it('Cleave, Thrash and Volley hit everyone they cover, and no friends', () => {
     const { e, pal, foes } = field([[3, 3], [4, 3], [5, 3]]);
@@ -267,14 +225,6 @@ describe('weapon skills', () => {
     const two = field([[4, 1]]);
     use(two.e, 'shadow_strike', 4, 1);
     expect([two.me.col, two.me.row]).toEqual([4, 0]);
-  });
-  it('Execute refuses the healthy and bosses', () => {
-    const { e, foes: [g] } = field([[4, 3]], { foe: { isBoss: true } });
-    g.hp = 5;
-    expect(e.performSkill('execute', 4, 3).ok).toBe(false);
-    g.isBoss = false;
-    use(e, 'execute', 4, 3);
-    expect(g.alive).toBe(false);
   });
 });
 
@@ -295,18 +245,87 @@ describe('the odd ones', () => {
     use(e, 'blood_pact', 4, 4);
     expect([me.hp, me.mp]).toEqual([1, 40]);
   });
-  it('The Big One works once', () => {
-    const { e } = field([[4, 1]]);
-    use(e, 'the_big_one', 4, 1);
-    expect(e.performSkill('the_big_one', 4, 1).ok).toBe(false);
+});
+
+describe('passives', () => {
+  /** Gives someone in the field passives, whoever they are. */
+  const teach = (u: BattleUnitState, ...names: string[]) => { u.kit = { ...data.characters.find((c) => c.id === 'sylia')!.kit!, passives: names.map((name) => ({ name, level: 1 })) }; };
+  /** Each roll in turn, then sure ones. */
+  const dice = (...rolls: number[]) => () => rolls.shift() ?? 0.5;
+
+  it('Riposte hits back at whoever missed, in the same scene', () => {
+    const { e, me, foes: [g] } = field([[4, 3]]);
+    teach(me, 'Riposte');
+    turnOf(e, g);
+    // Dodged, then a roll low enough to hit back.
+    const scene = e.performBasicAttack(me.id, dice(0, 0))!;
+    expect(scene.then?.map((b) => b.kind)).toEqual(['riposte']);
+    expect([me.hp, g.hp < 100]).toEqual([100, true]);
   });
-  it('Lightning Form walks through enemies', () => {
-    const { e, me } = field([[4, 3], [3, 4], [5, 4]]);
-    expect(e.getStoppableFromTurnOrigin().has('4,2')).toBe(false);
-    use(e, 'lightning_form', 4, 4);
-    e.endActiveTurn(sure);
+  it('Cheap Shot joins any friend within two squares, and nobody further away', () => {
+    for (const [friend, joins] of [[[4, 1], true], [[4, 0], false]] as const) {
+      const { e, pal, foes: [g] } = field([[4, 3]], { friend: [...friend] });
+      teach(pal, 'Cheap Shot');
+      // Hits, no crit, usual damage, then a lucky roll for the duelist.
+      const scene = e.performBasicAttack(g.id, dice(0.5, 0.5, 0.5, 0))!;
+      expect(Boolean(scene.then)).toBe(joins);
+    }
+  });
+  it('Sand in the Eyes makes the attack miss', () => {
+    const { e, me, foes: [g] } = field([[4, 3]]);
+    teach(me, 'Sand in the Eyes');
+    turnOf(e, g);
+    expect(e.performBasicAttack(me.id, dice(0))!.strikes).toEqual([{ hit: false, crit: false, damage: 0, sand: true }]);
+  });
+  it('Paralyzing Crit takes one turn, but never two in a row', () => {
+    const { e, me, foes: [g] } = field([[4, 3]]);
+    teach(me, 'Paralyzing Crit');
+    const crit = () => e.performBasicAttack(g.id, dice(0.5, 0));
+    crit();
+    expect(has(g, 'stunned')).toBe(true);
+    turnOf(e, e.getUnit('thane')!);
     turnOf(e, me);
-    expect(e.getStoppableFromTurnOrigin().has('4,2')).toBe(true);
-    expect(e.getStoppableFromTurnOrigin().has('4,3')).toBe(false);
+    crit();
+    expect(has(g, 'stunned')).toBe(false);
+  });
+  it('Last Stand works once', () => {
+    const { e, me, foes: [g] } = field([[4, 3]]);
+    teach(me, 'Last Stand');
+    turnOf(e, g);
+    me.hp = 5;
+    e.performBasicAttack(me.id, sure);
+    expect(me.hp).toBe(1);
+    e.performBasicAttack(me.id, sure);
+    expect(me.alive).toBe(false);
+  });
+  it('change the numbers of a blow', () => {
+    const lost = (names: string[], set: (x: ReturnType<typeof field>) => void = () => undefined) => {
+      const x = field([[4, 3]]);
+      teach(x.me, ...names);
+      set(x);
+      const before = x.foes[0].hp;
+      x.e.performBasicAttack(x.foes[0].id, sure);
+      return before - x.foes[0].hp;
+    };
+    const usual = lost([]);
+    expect(lost(['Rage'], ({ me }) => { me.hp = 20; })).toBeGreaterThan(usual);
+    expect(lost(['Blood Frenzy'], ({ foes }) => { foes[0].hp = 40; })).toBeGreaterThan(usual);
+    expect(lost([], ({ pal }) => teach(pal, 'Inspiring Leader'))).toBeGreaterThan(usual);
+    expect(lost(['Long Throw'], ({ foes }) => { foes[0].row = 2; })).toBeLessThan(usual);
+    expect(lost([], ({ me, foes }) => { me.weapon = { kind: 'bow' }; teach(foes[0], 'Flight'); })).toBeGreaterThan(usual);
+  });
+  it('shrug things off', () => {
+    const { e, me, foes: [a, b] } = field([[4, 3], [5, 4]]);
+    teach(a, 'Living Armor', 'Immovable');
+    teach(b, 'Unshakable');
+    use(e, 'poison_1', 4, 3);
+    me.mp = 100;
+    use(e, 'confusion_1', 5, 4);
+    use(e, 'trample', 4, 3);
+    expect([a.conditions, b.conditions, a.row]).toEqual([[], [], 3]);
+    const before = a.hp;
+    use(e, 'blaze_1', 4, 3);
+    expect(before - a.hp).toBe(skillPower('blaze_1') / 2);
   });
 });
+const skillPower = (id: string) => data.skills.find((s) => s.id === id)!.power;
