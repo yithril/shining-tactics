@@ -11,6 +11,8 @@ export type GameEvents = {
   'turn:card': { unitId: string; side: 'left' | 'right' } | null;
   /** The four squares around whoever is acting. The place is in the 480 x 270 picture. Null closes them. */
   'battle:menu': { x: number; y: number; selected: number; squares: Array<{ label: string; kind: MenuIconKind; tooDear: boolean } | null> } | null;
+  /** Which level of a spell to cast, or which element. Null closes it. */
+  'battle:levels': { name: string; kind: MenuIconKind; by: 'level' | 'element'; at: number; cost: string; side: 'left' | 'right'; steps: Array<{ label: string; tooDear: boolean }> } | null;
   /** What a monster has that can be stolen, with the chance out of 100. */
   'battle:loot': { name: string; at: number; choices: Array<{ name: string; kind: MenuIconKind; odds: number }> } | null;
   /** Why something can't be done, shown for a moment. */
@@ -29,7 +31,7 @@ export type GameEvents = {
     | { type: 'mode_skill'; skillId: string }
     | { type: 'use_herb' }
     | { type: 'use_item'; itemId: string }
-    | { type: 'menu_hover' | 'menu_pick' | 'loot_hover' | 'loot_pick'; index: number }
+    | { type: 'menu_hover' | 'menu_pick' | 'loot_hover' | 'loot_pick' | 'level_hover' | 'level_pick'; index: number }
     | { type: 'loot_close' }
     | { type: 'stay' }
     | { type: 'undo_move' }

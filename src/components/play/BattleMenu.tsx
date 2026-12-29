@@ -12,6 +12,7 @@ const keepFocus = (e: MouseEvent) => e.preventDefault();
 export function BattleMenu({ bus }: { bus: GameEventBus }) {
   const [menu, setMenu] = useState<GameEvents['battle:menu']>(null);
   const [loot, setLoot] = useState<GameEvents['battle:loot']>(null);
+  const [levels, setLevels] = useState<GameEvents['battle:levels']>(null);
   const [note, setNote] = useState<{ text: string } | null>(null);
   const [event, setEvent] = useState<GameEvents['battle:event']>(null);
   useEffect(() => {
@@ -25,7 +26,8 @@ export function BattleMenu({ bus }: { bus: GameEventBus }) {
     bus.on('battle:event', setEvent);
     bus.on('battle:menu', setMenu);
     bus.on('battle:loot', setLoot);
-    return () => { bus.off('battle:note', onNote); bus.off('battle:event', setEvent); bus.off('battle:menu', setMenu); bus.off('battle:loot', setLoot); };
+    bus.on('battle:levels', setLevels);
+    return () => { bus.off('battle:note', onNote); bus.off('battle:event', setEvent); bus.off('battle:menu', setMenu); bus.off('battle:loot', setLoot); bus.off('battle:levels', setLevels); };
   }, [bus]);
 
   const picked = menu?.squares[menu.selected];
@@ -43,6 +45,20 @@ export function BattleMenu({ bus }: { bus: GameEventBus }) {
           ))}
           {/* Long names stay in the picture at its edges. */}
           {picked && <b data-dear={picked.tooDear} data-side={picked.label.length < 14 ? undefined : menu.x < 110 ? 'left' : menu.x > 370 ? 'right' : undefined}>{picked.label}</b>}
+        </div>
+      )}
+      {levels && (
+        <div className="spell-levels" role="dialog" aria-label={levels.name} data-side={levels.side} onMouseDown={keepFocus}>
+          <span className="spell-picture"><MenuIcon kind={levels.kind} /></span>
+          <strong>{levels.name}</strong>
+          <span className="spell-now">{levels.by === 'level' ? `Level ${levels.steps[levels.at].label}` : levels.steps[levels.at].label}<b data-dear={levels.steps[levels.at].tooDear}>{levels.cost}</b></span>
+          <span className="spell-steps">
+            {levels.steps.map((s, i) => (
+              <button key={i} tabIndex={-1} aria-label={s.label} aria-current={i === levels.at} data-lit={levels.by === 'level' ? i <= levels.at : i === levels.at} data-dear={s.tooDear}
+                onPointerEnter={(e) => e.pointerType === 'mouse' && bus.emit('ui:command', { type: 'level_hover', index: i })}
+                onClick={() => bus.emit('ui:command', { type: 'level_pick', index: i })} />
+            ))}
+          </span>
         </div>
       )}
       {event && <div className="battle-event" role="status">{event.text}{event.read && <i>▼</i>}</div>}

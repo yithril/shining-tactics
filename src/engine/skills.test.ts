@@ -6,6 +6,7 @@ import { BattleEngine, type BattleUnitState } from './battleEngine';
 import { has } from './conditions';
 import { addItem, createInitialEconomyState, packOf, roomFor, wearItem } from './economy';
 import { buildForce, toCandidates } from './force';
+import { groupSpells } from './kit';
 import { createInitialRoster } from './roster';
 
 /** Every skill from the design sheet, used for real on a small field. */
@@ -382,5 +383,23 @@ describe('items', () => {
     bag = addItem(bag, item('power_ring'));
     bag = wearItem(bag, 'amos', 'ring', bag.inventory[bag.inventory.length - 1].instanceId);
     expect(packOf(bag, 'amos')).toHaveLength(2);
+  });
+});
+
+describe('choosing a spell', () => {
+  const chosen = (...ids: string[]) => {
+    const { e } = field([[9, 8]]);
+    return groupSpells(ids.map((id) => e.skillRegistry.get(id)!)).map((g) => g.steps.map((s) => s.id));
+  };
+  it('levels of one spell are picked together, and elements too', () => {
+    expect(chosen('blaze_2', 'cleave', 'blaze_1')).toEqual([['blaze_1', 'blaze_2'], ['cleave']]);
+    expect(chosen('elemental_shield:fire', 'elemental_shield:ice')).toHaveLength(1);
+    expect(chosen('dragon_breath_1:fire', 'dragon_breath_1:ice', 'dragon_breath_2:fire')).toEqual([['dragon_breath_1:fire', 'dragon_breath_2:fire'], ['dragon_breath_1:ice']]);
+  });
+  it('no hero has more spells than squares', () => {
+    for (const c of data.characters.filter((x) => x.kit)) {
+      const { me, e } = field([[9, 8]], { caster: { kit: c.kit, level: 40, promoted: true } as never });
+      expect(groupSpells(me.skills.map((id) => e.skillRegistry.get(id)!)).length).toBeLessThanOrEqual(4);
+    }
   });
 });

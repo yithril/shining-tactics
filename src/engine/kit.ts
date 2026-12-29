@@ -58,6 +58,28 @@ export function fistsOf(kit: Kit, level: number): number {
   return level <= 20 ? between(early, mid, (level - 1) / 19) : between(mid, late, (level - 20) / 20);
 }
 
+const NUMERAL = / (?:I|II|III|IV|V)(?=:|$)/;
+/** A spell as it is picked in battle: once by name, and then which level, or which element. */
+export interface SpellGroup { name: string; by: 'level' | 'element'; steps: Skill[] }
+export function groupSpells(skills: readonly Skill[]): SpellGroup[] {
+  const groups = new Map<string, SpellGroup>();
+  for (const s of skills) {
+    const [base, element] = s.id.split(':');
+    const family = base.replace(/_\d+$/, '');
+    // With levels and elements both, each element is a spell of its own.
+    const levels = family !== base;
+    const key = levels && element ? `${family}:${element}` : family;
+    const name = levels ? s.name.replace(NUMERAL, '') : s.name.split(':')[0];
+    const group = groups.get(key) ?? { name, by: element && !levels ? 'element' as const : 'level' as const, steps: [] };
+    group.steps.push(s);
+    groups.set(key, group);
+  }
+  for (const g of groups.values()) if (g.by === 'level') g.steps.sort((a, b) => a.id.localeCompare(b.id));
+  return [...groups.values()];
+}
+/** The number after a spell's name. */
+export const levelOf = (skill: Pick<Skill, 'id'>) => Number(skill.id.split(':')[0].match(/_(\d+)$/)?.[1] ?? 1);
+
 type Payer = { mp: number; hp: number; stats: Pick<StatBlock, 'hp' | 'mp'> };
 /** Those with magic pay magic. Everyone else pays with a part of their health. */
 export function costOf(skill: Pick<Skill, 'mpCost' | 'hpPct'>, who: Pick<Payer, 'stats'>): { mp: number; hp: number } {

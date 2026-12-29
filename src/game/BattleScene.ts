@@ -4,7 +4,7 @@ import { audioManager } from '../engine/audio';
 import type { BattleCutscenePayload, BattleEngine, BattleUnitState, Loot } from '../engine/battleEngine';
 import { resolveCutsceneTiming } from '../engine/cutscenePreview';
 import { CONDITIONS, playsItself } from '../engine/conditions';
-import { canPay, costWords } from '../engine/kit';
+import { canPay, costWords, groupSpells, levelOf, type SpellGroup } from '../engine/kit';
 import { itemIcon, spellIcon, type MenuIconKind } from './menuIcons';
 import type { GameEventBus } from '../engine/events';
 import { tileKey, type GridCoord } from '../engine/pathfinding';
@@ -16,7 +16,7 @@ import { loadPictures, type MapFigure } from './figures';
 import { createPerson } from './thingArt';
 import type { AssetManifestEntry, AudioTrack, CutsceneConfig, GameSettings, Skill } from '../schemas/gameSchemas';
 
-type TurnPhase = 'move' | 'menu' | 'attack' | 'skill' | 'loot' | 'busy';
+type TurnPhase = 'move' | 'menu' | 'level' | 'attack' | 'skill' | 'loot' | 'busy';
 
 export interface BattleSceneConfig {
   engine: BattleEngine;
@@ -77,6 +77,8 @@ export class BattleScene extends Phaser.Scene {
   private loot: { col: number; row: number; name: string; choices: Loot[]; at: number } | null = null;
   /** Which square is picked while the spells are showing, or null when the main menu is. */
   private spellIdx: number | null = null;
+  /** The spell whose level is being chosen. Kept while aiming, to come back to. */
+  private levels: { group: SpellGroup; at: number } | null = null;
   /** The small menu shows things to use instead of spells. */
   private showsItems = false;
   /** Only used by someone who knows more spells than there are squares. */
@@ -170,7 +172,7 @@ export class BattleScene extends Phaser.Scene {
     });
 
     this.input.on('pointerdown', (ptr: Phaser.Input.Pointer) => {
-      if (this.isDestroyed || this.phase === 'busy' || this.phase === 'menu' || this.phase === 'loot' || this.scene.isActive('BattleCutsceneScene')) return;
+      if (this.isDestroyed || this.phase === 'busy' || this.phase === 'menu' || this.phase === 'level' || this.phase === 'loot' || this.scene.isActive('BattleCutsceneScene')) return;
       const col = Math.floor(ptr.worldX / 32);
       const row = Math.floor(ptr.worldY / 32);
       if (col < 0 || row < 0 || col >= engine.map.cols || row >= engine.map.rows) return;
@@ -235,12 +237,20 @@ export class BattleScene extends Phaser.Scene {
         this.phase = 'skill';
       }
 
+      // Anything else pressed beside the picture ends the choice of a level.
+      if (this.levels && !cmd.type.startsWith('level_') && cmd.type !== 'undo_move') {
+        if (this.phase === 'level') this.handleCancel();
+        this.dropLevels();
+      }
+
       if (cmd.type === 'mode_attack') this.enterAttackMode();
       else if (cmd.type === 'mode_skill' && cmd.skillId) this.enterSkillMode(cmd.skillId);
       else if (cmd.type === 'use_herb') this.useSomething(() => engine.performHerb());
       else if (cmd.type === 'use_item' && cmd.itemId) this.chooseWho(cmd.itemId);
       else if (cmd.type === 'menu_hover') this.selectMenu(cmd.index ?? 0);
       else if (cmd.type === 'menu_pick') { this.selectMenu(cmd.index ?? 0); if ((this.spellIdx ?? this.menuIdx) === cmd.index) this.handleConfirm(); }
+      else if (cmd.type === 'level_hover') this.selectLevel(cmd.index ?? 0);
+      else if (cmd.type === 'level_pick') { this.selectLevel(cmd.index ?? 0); if (this.phase === 'level') this.handleConfirm(); }
       else if (cmd.type === 'loot_hover') this.selectLoot(cmd.index ?? 0);
       else if (cmd.type === 'loot_pick') { this.selectLoot(cmd.index ?? 0); this.handleConfirm(); }
       else if (cmd.type === 'loot_close') this.handleCancel();
@@ -256,6 +266,7 @@ export class BattleScene extends Phaser.Scene {
       this.pendingConfirm = false;
       this.closeMenu();
       if (this.loot) this.closeLoot();
+      this.dropLevels();
       this.cursors = null;
       this.wasd = null;
       audioManager.stopOverlayBgm();
@@ -377,6 +388,10 @@ export class BattleScene extends Phaser.Scene {
       this.selectMenu(dy < 0 ? 0 : dx < 0 ? 1 : dx > 0 ? 2 : 3);
       return;
     }
+    if (this.phase === 'level') {
+      this.selectLevel((this.levels?.at ?? 0) + (dx > 0 || dy < 0 ? 1 : -1));
+      return;
+    }
     if (this.loot) {
       const { at, choices } = this.loot;
       this.selectLoot((at + (dx + dy > 0 ? 1 : -1) + choices.length) % choices.length);
@@ -424,13 +439,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private nothingInRange(skill?: Skill) {
-    this.phase = 'menu';
-    this.activeSkillId = null;
-    this.targetTiles = [];
-    const active = this.cfg.engine.getActiveUnit();
-    this.hoverCoord = { col: active.col, row: active.row };
-    this.drawCrossMenu();
-    this.redrawOverlay();
+    this.backToChoice();
     this.showRefusal(skill?.effects.includes('steal') ? 'Nobody next to you has anything to steal.' : 'Nobody in reach.');
   }
 
@@ -503,6 +512,52 @@ export class BattleScene extends Phaser.Scene {
     return null;
   }
 
+  /** From aiming back to the level, or to the menu when there was no level to choose. */
+  private backToChoice() {
+    this.activeSkillId = null;
+    this.targetTiles = [];
+    const active = this.cfg.engine.getActiveUnit();
+    this.hoverCoord = { col: active.col, row: active.row };
+    if (this.levels) {
+      this.showLevels();
+      return;
+    }
+    this.phase = 'menu';
+    this.drawCrossMenu();
+    this.redrawOverlay();
+  }
+
+  private selectLevel(at: number) {
+    if (this.phase !== 'level' || !this.levels || at === this.levels.at || !this.levels.group.steps[at]) return;
+    this.levels = { ...this.levels, at };
+    audioManager.playSfx('ui_move');
+    this.showLevels();
+  }
+
+  /** The window with the level, while the map shows how far that level reaches. */
+  private showLevels() {
+    if (!this.levels) return;
+    const { engine, bus } = this.cfg;
+    const active = engine.getActiveUnit();
+    const { group, at } = this.levels;
+    const skill = group.steps[at];
+    this.closeMenu();
+    this.phase = 'level';
+    this.targetTiles = getSkillAimTiles({ col: active.col, row: active.row }, skill, engine.map.cols, engine.map.rows);
+    this.redrawOverlay();
+    const x = active.col * 32 + 16;
+    bus.emit('battle:levels', {
+      name: group.name, kind: spellIcon(skill), by: group.by, at, cost: costWords(skill, active),
+      side: x > viewCentre(x, engine.map.cols * 32, 480) ? 'left' : 'right',
+      steps: group.steps.map((s) => ({ label: group.by === 'level' ? String(levelOf(s)) : s.name.split(': ')[1], tooDear: !canPay(s, active) })),
+    });
+  }
+
+  private dropLevels() {
+    this.levels = null;
+    this.cfg.bus.emit('battle:levels', null);
+  }
+
   private dirToDelta(dir: Direction): { dx: number; dy: number } {
     if (dir === 'left') return { dx: -1, dy: 0 };
     if (dir === 'right') return { dx: 1, dy: 0 };
@@ -566,6 +621,11 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
+    if (this.phase === 'level' && this.levels) {
+      this.enterSkillMode(this.levels.group.steps[this.levels.at].id);
+      return;
+    }
+
     if (this.loot && this.activeSkillId) {
       const { col, row, choices, at } = this.loot;
       this.closeLoot();
@@ -617,14 +677,9 @@ export class BattleScene extends Phaser.Scene {
       this.redrawOverlay();
       return;
     }
-    if (this.phase === 'attack' || this.phase === 'skill') {
-      this.phase = 'menu';
-      this.activeSkillId = null;
-      this.targetTiles = [];
-      const active = engine.getActiveUnit();
-      this.hoverCoord = { col: active.col, row: active.row };
-      this.drawCrossMenu();
-      this.redrawOverlay();
+    if (this.phase === 'level') this.dropLevels();
+    if (this.phase === 'attack' || this.phase === 'skill' || this.phase === 'level') {
+      this.backToChoice();
       return;
     }
     if (this.phase === 'menu' && this.spellIdx !== null) {
@@ -744,6 +799,7 @@ export class BattleScene extends Phaser.Scene {
     }
     this.phase = 'busy';
     this.closeMenu();
+    this.dropLevels();
     this.targetTiles = [];
     this.activeSkillId = null;
     this.redrawOverlay();
@@ -759,6 +815,7 @@ export class BattleScene extends Phaser.Scene {
     if (this.isDestroyed) return;
     const { engine, bus } = this.cfg;
     this.closeMenu();
+    this.dropLevels();
     this.activeSkillId = null;
     this.targetTiles = [];
     this.activeMove = null;
@@ -889,6 +946,7 @@ export class BattleScene extends Phaser.Scene {
     }
     audioManager.playSfx('ui_confirm');
     this.closeMenu();
+    bus.emit('battle:levels', null);
     this.activeSkillId = skillId;
     this.targetTiles = getSkillAimTiles(
       { col: active.col, row: active.row },
@@ -1087,7 +1145,8 @@ export class BattleScene extends Phaser.Scene {
   /** The spells the active unit can choose to cast. */
   private spellChoices() {
     const { engine } = this.cfg;
-    return engine.getActiveUnit().skills.flatMap((id) => {
+    // What a staff casts for free is with the things.
+    return engine.getActiveUnit().skills.filter((id) => !id.endsWith(':free')).flatMap((id) => {
       const s = engine.skillRegistry.get(id);
       return s ? [s] : [];
     });
@@ -1097,10 +1156,27 @@ export class BattleScene extends Phaser.Scene {
   private choices(): MenuChoice[] {
     const { engine } = this.cfg;
     const active = engine.getActiveUnit();
-    if (!this.showsItems) return this.spellChoices().map((s) => ({ label: `${s.name}  ${costWords(s, active)}`.trim(), kind: spellIcon(s), tooDear: !canPay(s, active), action: () => this.enterSkillMode(s.id) }));
+    if (!this.showsItems) return groupSpells(this.spellChoices()).map((group) => {
+      const [s, more] = group.steps;
+      return {
+        label: more ? group.name : `${s.name}  ${costWords(s, active)}`.trim(),
+        kind: spellIcon(group.by === 'element' ? { ...s, id: s.id.split(':')[0] } : s),
+        tooDear: !group.steps.some((x) => canPay(x, active)),
+        action: () => {
+          if (!more) return this.enterSkillMode(s.id);
+          audioManager.playSfx('ui_confirm');
+          this.levels = { group, at: 0 };
+          this.showLevels();
+        },
+      };
+    });
     return [
       ...(active.herbsLeft > 0 ? [{ label: `Herb × ${active.herbsLeft}`, kind: 'heal' as const, action: () => this.useSomething(() => engine.performHerb()) }] : []),
       ...engine.bagChoices().map(({ item, count }) => ({ label: `${item.name} × ${count}`, kind: itemIcon(item), action: () => this.chooseWho(item.id) })),
+      ...active.skills.filter((id) => id.endsWith(':free')).flatMap((id) => {
+        const s = engine.skillRegistry.get(id);
+        return s ? [{ label: s.name, kind: spellIcon(s), tooDear: Boolean(engine.whyNot(id)), action: () => this.enterSkillMode(id) }] : [];
+      }),
     ];
   }
 
@@ -1146,7 +1222,7 @@ export class BattleScene extends Phaser.Scene {
     const [w, h] = [Math.max(480, engine.map.cols * 32), Math.max(270, engine.map.rows > 9 ? engine.map.rows * 32 : 0)];
     // Someone who only knows tricks, like stealing, has skills instead of magic.
     const known = this.spellChoices();
-    const tricks = known.length > 0 && known.every((s) => s.effects.includes('steal') || s.effects.includes('dash_move') || s.effects.includes('egress'));
+    const tricks = known.length > 0 && known.every((s) => !s.mpCost);
     const nothing = () => undefined;
     this.menu = {
       x: Math.max(62, Math.min(w - 62, active.col * 32 + 16)),
@@ -1259,7 +1335,7 @@ export class BattleScene extends Phaser.Scene {
       }
     }
 
-    if (this.phase === 'attack' || this.phase === 'skill') {
+    if (this.phase === 'attack' || this.phase === 'skill' || this.phase === 'level') {
       const col = this.phase === 'attack' ? 0xffa838 : 0x62e6ff;
       this.overlayGfx.fillStyle(col, 0.24);
       this.overlayGfx.lineStyle(1, col, 0.85);
