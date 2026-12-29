@@ -74,7 +74,13 @@
     "statBonus": {
       "att": 4
     },
-    "weaponKind": "staff"
+    "weaponKind": "staff",
+    "heldPicture": {
+      "gripX": 0.5,
+      "gripY": 0.552,
+      "angle": 0,
+      "assetId": "set__wooden_staff__held_my87qvy70"
+    }
   },
   {
     "id": "herb",
@@ -105,8 +111,8 @@
     "statBonus": {
       "healHp": 20
     },
-    "rare": true,
-    "near": 2
+    "near": 2,
+    "rare": true
   },
   {
     "id": "antidote",
@@ -144,10 +150,10 @@
     "buyPrice": 0,
     "sellPrice": 0,
     "statBonus": {},
-    "rare": true,
     "seed": {
       "hp": 3
-    }
+    },
+    "rare": true
   },
   {
     "id": "moon_seed",
@@ -156,10 +162,10 @@
     "buyPrice": 0,
     "sellPrice": 0,
     "statBonus": {},
-    "rare": true,
     "seed": {
       "mp": 3
-    }
+    },
+    "rare": true
   },
   {
     "id": "might_seed",
@@ -168,10 +174,10 @@
     "buyPrice": 0,
     "sellPrice": 0,
     "statBonus": {},
-    "rare": true,
     "seed": {
       "att": 2
-    }
+    },
+    "rare": true
   },
   {
     "id": "stone_seed",
@@ -180,10 +186,10 @@
     "buyPrice": 0,
     "sellPrice": 0,
     "statBonus": {},
-    "rare": true,
     "seed": {
       "def": 2
-    }
+    },
+    "rare": true
   },
   {
     "id": "wind_seed",
@@ -192,10 +198,10 @@
     "buyPrice": 0,
     "sellPrice": 0,
     "statBonus": {},
-    "rare": true,
     "seed": {
       "agi": 2
-    }
+    },
+    "rare": true
   },
   {
     "id": "power_ring",
@@ -245,8 +251,8 @@
     "buyPrice": 0,
     "sellPrice": 0,
     "statBonus": {},
-    "rare": true,
-    "dodge": 10
+    "dodge": 10,
+    "rare": true
   },
   {
     "id": "traveler_ring",
@@ -255,8 +261,8 @@
     "buyPrice": 0,
     "sellPrice": 0,
     "statBonus": {},
-    "rare": true,
-    "mov": 1
+    "mov": 1,
+    "rare": true
   },
   {
     "id": "apprentice_staff",
@@ -268,8 +274,8 @@
       "att": 4,
       "mp": 5
     },
-    "weaponKind": "staff",
-    "casters": true
+    "casters": true,
+    "weaponKind": "staff"
   },
   {
     "id": "ember_staff",
@@ -280,9 +286,9 @@
     "statBonus": {
       "att": 7
     },
-    "weaponKind": "staff",
     "casts": "blaze_1",
-    "casters": true
+    "casters": true,
+    "weaponKind": "staff"
   },
   {
     "id": "frost_staff",
@@ -293,9 +299,9 @@
     "statBonus": {
       "att": 7
     },
-    "weaponKind": "staff",
     "casts": "blizzard_1",
-    "casters": true
+    "casters": true,
+    "weaponKind": "staff"
   },
   {
     "id": "storm_staff",
@@ -306,9 +312,9 @@
     "statBonus": {
       "att": 7
     },
-    "weaponKind": "staff",
     "casts": "shock_1",
-    "casters": true
+    "casters": true,
+    "weaponKind": "staff"
   },
   {
     "id": "mercy_staff",
@@ -319,9 +325,9 @@
     "statBonus": {
       "att": 7
     },
-    "weaponKind": "staff",
     "casts": "heal_1",
-    "casters": true
+    "casters": true,
+    "weaponKind": "staff"
   },
   {
     "id": "blazing_axe",
@@ -332,9 +338,9 @@
     "statBonus": {
       "att": 18
     },
+    "casts": "blaze_2",
     "rare": true,
-    "weaponKind": "axe",
-    "casts": "blaze_2"
+    "weaponKind": "axe"
   },
   {
     "id": "blood_ring",
@@ -345,8 +351,8 @@
     "statBonus": {
       "att": 12
     },
-    "rare": true,
-    "hurts": 10
+    "hurts": 10,
+    "rare": true
   },
   {
     "id": "dead_king_ring",
@@ -357,7 +363,7 @@
     "statBonus": {
       "def": 12
     },
-    "rare": true,
-    "mov": -2
+    "mov": -2,
+    "rare": true
   }
 ]

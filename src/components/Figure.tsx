@@ -214,8 +214,9 @@ export function BattlePicture({ look, assets, weapon: holds, hero, pose = 'ready
         g.translate(edge + spot.x * size, edge + spot.y * size);
         g.rotate(((turn + by.angle) * Math.PI) / 180);
         // The hand sits at 0, 0, with the blade above it.
-        if (part) { g.beginPath(); g.rect(-64, part === 'front' ? -64 : 0, 128, 64); g.clip(); }
-        g.drawImage(thing, -by.x * 64, -by.y * 64, 64, 64);
+        if (part) { g.beginPath(); g.rect(-128, part === 'front' ? -128 : 0, 256, 128); g.clip(); }
+        const [w, h] = thing === parts.shield ? [64, 64] : [thing.width, thing.height];
+        g.drawImage(thing, -by.x * w, -by.y * h, w, h);
         g.restore();
       };
       const hand = (part?: 'front' | 'heel') => put(parts.held, mark, grip, mark?.angle ?? 0, part);

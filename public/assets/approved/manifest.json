@@ -1267,5 +1267,65 @@
     "width": 480,
     "height": 640,
     "createdAt": "2026-12-29T04:03:09.000Z"
+  },
+  {
+    "id": "set__nyala__front_my87i3dv0",
+    "category": "characters",
+    "file": "/assets/approved/characters/set__nyala__front_my87i3dv0.png",
+    "width": 128,
+    "height": 128,
+    "prompt": "",
+    "createdAt": "2026-12-29T04:29:00.458Z",
+    "tags": [],
+    "usageCount": 0,
+    "styleVersion": 2
+  },
+  {
+    "id": "set__nyala__back_my87j50m0",
+    "category": "characters",
+    "file": "/assets/approved/characters/set__nyala__back_my87j50m0.png",
+    "width": 128,
+    "height": 128,
+    "prompt": "",
+    "createdAt": "2026-12-29T04:29:49.234Z",
+    "tags": [],
+    "usageCount": 0,
+    "styleVersion": 2
+  },
+  {
+    "id": "set__nyala__map_my87kwvn0",
+    "category": "characters",
+    "file": "/assets/approved/characters/set__nyala__map_my87kwvn0.png",
+    "width": 192,
+    "height": 192,
+    "prompt": "",
+    "createdAt": "2026-12-29T04:31:11.997Z",
+    "tags": [],
+    "usageCount": 0,
+    "styleVersion": 2
+  },
+  {
+    "id": "set__nyala__battle_my87m18h0",
+    "category": "characters",
+    "file": "/assets/approved/characters/set__nyala__battle_my87m18h0.png",
+    "width": 896,
+    "height": 256,
+    "prompt": "",
+    "createdAt": "2026-12-29T04:32:04.314Z",
+    "tags": [],
+    "usageCount": 0,
+    "styleVersion": 2
+  },
+  {
+    "id": "set__wooden_staff__held_my87qvy70",
+    "category": "items",
+    "file": "/assets/approved/items/set__wooden_staff__held_my87qvy70.png",
+    "width": 96,
+    "height": 96,
+    "prompt": "Curled wooden staff, shaft made longer",
+    "createdAt": "2026-12-29T04:35:50.724Z",
+    "tags": [],
+    "usageCount": 0,
+    "styleVersion": 2
   }
 ]

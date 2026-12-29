@@ -1,5 +1,91 @@
 [
   {
+    "id": "amos",
+    "name": "Amos",
+    "faction": "player",
+    "isLeader": true,
+    "isBoss": false,
+    "level": 1,
+    "disciplines": [],
+    "kit": {
+      "className": "Mouse Fighter",
+      "weapons": [
+        "sword"
+      ],
+      "skills": [
+        {
+          "skillId": "cleave",
+          "level": 1
+        },
+        {
+          "skillId": "charge",
+          "level": 1,
+          "promoted": true
+        },
+        {
+          "skillId": "trample",
+          "level": 20,
+          "promoted": true
+        },
+        {
+          "skillId": "rally",
+          "level": 36,
+          "promoted": true
+        }
+      ],
+      "passives": [
+        {
+          "name": "Inspiring Leader",
+          "level": 7
+        }
+      ],
+      "growth": {
+        "hp": [
+          0.15,
+          0.5,
+          0.35,
+          0
+        ],
+        "mp": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "att": [
+          0.25,
+          0.6,
+          0.15,
+          0
+        ],
+        "def": [
+          0.4,
+          0.5,
+          0.1,
+          0
+        ],
+        "agi": [
+          0.25,
+          0.6,
+          0.15,
+          0
+        ]
+      },
+      "favorite": "att"
+    },
+    "movementClass": "foot",
+    "weaponRange": [
+      1,
+      1
+    ],
+    "stats": {
+      "hp": 16,
+      "mp": 0,
+      "att": 6,
+      "def": 5,
+      "agi": 6,
+      "mov": 6
+    },
     "spritePalette": {
       "primary": "#38589e",
       "secondary": "#9e6a3b",
@@ -7,6 +93,8 @@
       "accent": "#f0c44d"
     },
     "portraitMood": "hero",
+    "assetId": "set__kael__map_my6kjo190",
+    "portraitAssetId": "set__kael__face_my6j41hn0",
     "joins": "start",
     "minBond": 0,
     "startBond": 0,
@@ -18,8 +106,20 @@
         "healing_seed"
       ]
     },
-    "assetId": "set__kael__map_my6kjo190",
-    "portraitAssetId": "set__kael__face_my6j41hn0",
+    "promotions": [
+      {
+        "disciplineId": "promoted",
+        "name": "Mouse Knight",
+        "look": "colors",
+        "palette": {
+          "primary": "#563dd2",
+          "secondary": "#9e6a3b",
+          "cape": "#c92e3a",
+          "accent": "#ffc93c"
+        },
+        "portraitAssetId": "portrait_amos_promoted"
+      }
+    ],
     "battleArt": {
       "assetId": "set__kael__battle_my6kkvqq0",
       "marks": [
@@ -200,123 +300,9 @@
     },
     "frontAssetId": "set__kael__front_my6kh1ww0",
     "backAssetId": "set__kael__back_my6ki09b0",
-    "picturesLocked": true,
-    "id": "amos",
-    "name": "Amos",
-    "faction": "player",
-    "isLeader": true,
-    "isBoss": false,
-    "level": 1,
-    "disciplines": [],
-    "kit": {
-      "className": "Mouse Fighter",
-      "weapons": [
-        "sword"
-      ],
-      "skills": [
-        {
-          "skillId": "cleave",
-          "level": 1
-        },
-        {
-          "skillId": "charge",
-          "level": 1,
-          "promoted": true
-        },
-        {
-          "skillId": "trample",
-          "level": 20,
-          "promoted": true
-        },
-        {
-          "skillId": "rally",
-          "level": 36,
-          "promoted": true
-        }
-      ],
-      "passives": [
-        {
-          "name": "Inspiring Leader",
-          "level": 7
-        }
-      ],
-      "growth": {
-        "hp": [
-          0.15,
-          0.5,
-          0.35,
-          0.0
-        ],
-        "mp": [
-          1.0,
-          0.0,
-          0.0,
-          0.0
-        ],
-        "att": [
-          0.25,
-          0.6,
-          0.15,
-          0.0
-        ],
-        "def": [
-          0.4,
-          0.5,
-          0.1,
-          0.0
-        ],
-        "agi": [
-          0.25,
-          0.6,
-          0.15,
-          0.0
-        ]
-      },
-      "favorite": "att"
-    },
-    "movementClass": "foot",
-    "weaponRange": [
-      1,
-      1
-    ],
-    "stats": {
-      "hp": 16,
-      "mp": 0,
-      "att": 6,
-      "def": 5,
-      "agi": 6,
-      "mov": 6
-    },
-    "promotions": [
-      {
-        "look": "colors",
-        "palette": {
-          "primary": "#563dd2",
-          "secondary": "#9e6a3b",
-          "cape": "#c92e3a",
-          "accent": "#ffc93c"
-        },
-        "disciplineId": "promoted",
-        "name": "Mouse Knight",
-        "portraitAssetId": "portrait_amos_promoted"
-      }
-    ]
+    "picturesLocked": true
   },
   {
-    "spritePalette": {
-      "primary": "#6c0c24",
-      "secondary": "#6e4624",
-      "cape": "#e4843c",
-      "accent": "#b45424"
-    },
-    "portraitMood": "mage",
-    "joins": "ask",
-    "minBond": 0,
-    "startBond": 0,
-    "quote": "",
-    "gear": {
-      "weaponId": "wooden_staff"
-    },
     "id": "tristran",
     "name": "Tristran",
     "faction": "player",
@@ -378,7 +364,7 @@
           0.35,
           0.5,
           0.15,
-          0.0
+          0
         ],
         "mp": [
           0.05,
@@ -389,20 +375,20 @@
         "att": [
           0.8,
           0.2,
-          0.0,
-          0.0
+          0,
+          0
         ],
         "def": [
           0.6,
           0.4,
-          0.0,
-          0.0
+          0,
+          0
         ],
         "agi": [
           0.4,
           0.5,
           0.1,
-          0.0
+          0
         ]
       },
       "favorite": "mp"
@@ -420,9 +406,25 @@
       "agi": 5,
       "mov": 5
     },
+    "spritePalette": {
+      "primary": "#6c0c24",
+      "secondary": "#6e4624",
+      "cape": "#e4843c",
+      "accent": "#b45424"
+    },
+    "portraitMood": "mage",
     "portraitAssetId": "portrait_tristran",
+    "joins": "ask",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "wooden_staff"
+    },
     "promotions": [
       {
+        "disciplineId": "promoted",
+        "name": "Wizard",
         "look": "colors",
         "palette": {
           "primary": "#942503",
@@ -430,30 +432,11 @@
           "cape": "#e4843c",
           "accent": "#ffc93c"
         },
-        "disciplineId": "promoted",
-        "name": "Wizard",
         "portraitAssetId": "portrait_tristran_promoted"
       }
     ]
   },
   {
-    "spritePalette": {
-      "primary": "#242454",
-      "secondary": "#6e4624",
-      "cape": "#3c6c9c",
-      "accent": "#cccccc"
-    },
-    "portraitMood": "mage",
-    "joins": "start",
-    "minBond": 0,
-    "startBond": 0,
-    "quote": "",
-    "gear": {
-      "weaponId": "wooden_staff",
-      "itemIds": [
-        "herb"
-      ]
-    },
     "id": "nyala",
     "name": "Nyala",
     "faction": "player",
@@ -519,7 +502,7 @@
           0.35,
           0.5,
           0.15,
-          0.0
+          0
         ],
         "mp": [
           0.05,
@@ -530,20 +513,20 @@
         "att": [
           0.8,
           0.2,
-          0.0,
-          0.0
+          0,
+          0
         ],
         "def": [
           0.6,
           0.4,
-          0.0,
-          0.0
+          0,
+          0
         ],
         "agi": [
           0.25,
           0.6,
           0.15,
-          0.0
+          0
         ]
       },
       "favorite": "agi"
@@ -561,9 +544,28 @@
       "agi": 7,
       "mov": 5
     },
+    "spritePalette": {
+      "primary": "#2d4578",
+      "cape": "#c25a72",
+      "accent": "#a8b4cc",
+      "secondary": "#47301e"
+    },
+    "portraitMood": "mage",
     "portraitAssetId": "portrait_nyala",
+    "joins": "start",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "wooden_staff",
+      "itemIds": [
+        "herb"
+      ]
+    },
     "promotions": [
       {
+        "disciplineId": "promoted",
+        "name": "Wizard",
         "look": "colors",
         "palette": {
           "primary": "#4f2c76",
@@ -571,27 +573,146 @@
           "cape": "#3c6c9c",
           "accent": "#ffc93c"
         },
-        "disciplineId": "promoted",
-        "name": "Wizard",
         "portraitAssetId": "portrait_nyala_promoted"
       }
-    ]
+    ],
+    "frontAssetId": "set__nyala__front_my87i3dv0",
+    "backAssetId": "set__nyala__back_my87j50m0",
+    "assetId": "set__nyala__map_my87kwvn0",
+    "battleArt": {
+      "assetId": "set__nyala__battle_my87m18h0",
+      "marks": [
+        {
+          "x": 0.236,
+          "y": 0.451,
+          "angle": -35,
+          "shield": {
+            "x": 0.635,
+            "y": 0.512
+          }
+        },
+        {
+          "x": 0.223,
+          "y": 0.52,
+          "angle": -35,
+          "shield": {
+            "x": 0.616,
+            "y": 0.592
+          }
+        },
+        {
+          "x": 0.239,
+          "y": 0.69,
+          "angle": -160,
+          "shield": {
+            "x": 0.726,
+            "y": 0.362
+          }
+        },
+        {
+          "x": 0.296875,
+          "y": 0.1328125,
+          "angle": 15,
+          "shield": {
+            "x": 0.479,
+            "y": 0.327
+          }
+        },
+        {
+          "x": 0.061,
+          "y": 0.43,
+          "angle": -90,
+          "shield": {
+            "x": 0.558,
+            "y": 0.443
+          }
+        },
+        {
+          "x": 0.172,
+          "y": 0.791,
+          "angle": -130,
+          "shield": {
+            "x": 0.6875,
+            "y": 0.559375
+          }
+        },
+        {
+          "x": 0.289,
+          "y": 0.358,
+          "angle": -12,
+          "shield": {
+            "x": 0.577,
+            "y": 0.516
+          }
+        },
+        {
+          "x": 0.28125,
+          "y": 0.109375,
+          "angle": -12,
+          "shield": {
+            "x": 0.647,
+            "y": 0.599
+          }
+        },
+        {
+          "x": 0.103,
+          "y": 0.395,
+          "angle": -12,
+          "shield": {
+            "x": 0.734375,
+            "y": 0.621875
+          }
+        },
+        {
+          "x": 0.231,
+          "y": 0.369,
+          "angle": -12,
+          "shield": {
+            "x": 0.494,
+            "y": 0.461
+          }
+        },
+        {
+          "x": 0.274,
+          "y": 0.116,
+          "angle": -12,
+          "shield": {
+            "x": 0.61,
+            "y": 0.611
+          }
+        },
+        {
+          "x": 0.314,
+          "y": 0.065,
+          "angle": -12,
+          "shield": {
+            "x": 0.645,
+            "y": 0.56
+          }
+        },
+        {
+          "x": 0.226,
+          "y": 0.507,
+          "angle": -150,
+          "shield": {
+            "x": 0.735,
+            "y": 0.642
+          }
+        },
+        {
+          "x": 0.234375,
+          "y": 0.90625,
+          "angle": -90,
+          "shield": {
+            "x": 0.513,
+            "y": 0.766
+          }
+        }
+      ]
+    },
+    "picturesLocked": true
   },
   {
-    "spritePalette": {
-      "primary": "#24246c",
-      "secondary": "#6e4624",
-      "cape": "#843c3c",
-      "accent": "#cc8424"
-    },
-    "portraitMood": "mage",
-    "joins": "ask",
-    "minBond": 0,
-    "startBond": 0,
-    "quote": "",
-    "gear": {
-      "weaponId": "wooden_staff"
-    },
     "id": "fenn",
     "name": "Fenn",
     "faction": "player",
@@ -652,10 +773,10 @@
           0.35,
           0.5,
           0.15,
-          0.0
+          0
         ],
         "mp": [
-          0.0,
+          0,
           0.25,
           0.5,
           0.25
@@ -663,20 +784,20 @@
         "att": [
           0.8,
           0.2,
-          0.0,
-          0.0
+          0,
+          0
         ],
         "def": [
           0.6,
           0.4,
-          0.0,
-          0.0
+          0,
+          0
         ],
         "agi": [
           0.4,
           0.5,
           0.1,
-          0.0
+          0
         ]
       },
       "favorite": "mp"
@@ -694,30 +815,14 @@
       "agi": 6,
       "mov": 5
     },
-    "portraitAssetId": "portrait_fenn",
-    "promotions": [
-      {
-        "look": "colors",
-        "palette": {
-          "primary": "#5b2794",
-          "secondary": "#6e4624",
-          "cape": "#843c3c",
-          "accent": "#ffc93c"
-        },
-        "disciplineId": "promoted",
-        "name": "Wizard",
-        "portraitAssetId": "portrait_fenn_promoted"
-      }
-    ]
-  },
-  {
     "spritePalette": {
-      "primary": "#242454",
+      "primary": "#24246c",
       "secondary": "#6e4624",
-      "cape": "#0c8484",
-      "accent": "#54240c"
+      "cape": "#843c3c",
+      "accent": "#cc8424"
     },
     "portraitMood": "mage",
+    "portraitAssetId": "portrait_fenn",
     "joins": "ask",
     "minBond": 0,
     "startBond": 0,
@@ -725,6 +830,22 @@
     "gear": {
       "weaponId": "wooden_staff"
     },
+    "promotions": [
+      {
+        "disciplineId": "promoted",
+        "name": "Wizard",
+        "look": "colors",
+        "palette": {
+          "primary": "#5b2794",
+          "secondary": "#6e4624",
+          "cape": "#843c3c",
+          "accent": "#ffc93c"
+        },
+        "portraitAssetId": "portrait_fenn_promoted"
+      }
+    ]
+  },
+  {
     "id": "merril",
     "name": "Merril",
     "faction": "player",
@@ -782,7 +903,7 @@
           0.35,
           0.5,
           0.15,
-          0.0
+          0
         ],
         "mp": [
           0.05,
@@ -793,20 +914,20 @@
         "att": [
           0.8,
           0.2,
-          0.0,
-          0.0
+          0,
+          0
         ],
         "def": [
           0.6,
           0.4,
-          0.0,
-          0.0
+          0,
+          0
         ],
         "agi": [
           0.6,
           0.4,
-          0.0,
-          0.0
+          0,
+          0
         ]
       },
       "favorite": "mp"
@@ -824,30 +945,14 @@
       "agi": 4,
       "mov": 5
     },
-    "portraitAssetId": "portrait_merril",
-    "promotions": [
-      {
-        "look": "colors",
-        "palette": {
-          "primary": "#4f2c76",
-          "secondary": "#6e4624",
-          "cape": "#0c8484",
-          "accent": "#ffc93c"
-        },
-        "disciplineId": "promoted",
-        "name": "Wizard",
-        "portraitAssetId": "portrait_merril_promoted"
-      }
-    ]
-  },
-  {
     "spritePalette": {
-      "primary": "#846c9c",
+      "primary": "#242454",
       "secondary": "#6e4624",
-      "cape": "#3c243c",
-      "accent": "#54546c"
+      "cape": "#0c8484",
+      "accent": "#54240c"
     },
     "portraitMood": "mage",
+    "portraitAssetId": "portrait_merril",
     "joins": "ask",
     "minBond": 0,
     "startBond": 0,
@@ -855,6 +960,22 @@
     "gear": {
       "weaponId": "wooden_staff"
     },
+    "promotions": [
+      {
+        "disciplineId": "promoted",
+        "name": "Wizard",
+        "look": "colors",
+        "palette": {
+          "primary": "#4f2c76",
+          "secondary": "#6e4624",
+          "cape": "#0c8484",
+          "accent": "#ffc93c"
+        },
+        "portraitAssetId": "portrait_merril_promoted"
+      }
+    ]
+  },
+  {
     "id": "elara",
     "name": "Elara",
     "faction": "player",
@@ -920,10 +1041,10 @@
           0.35,
           0.5,
           0.15,
-          0.0
+          0
         ],
         "mp": [
-          0.0,
+          0,
           0.25,
           0.5,
           0.25
@@ -931,20 +1052,20 @@
         "att": [
           0.6,
           0.4,
-          0.0,
-          0.0
+          0,
+          0
         ],
         "def": [
           0.6,
           0.4,
-          0.0,
-          0.0
+          0,
+          0
         ],
         "agi": [
           0.4,
           0.5,
           0.1,
-          0.0
+          0
         ]
       },
       "favorite": "mp"
@@ -962,30 +1083,14 @@
       "agi": 6,
       "mov": 5
     },
-    "portraitAssetId": "portrait_elara",
-    "promotions": [
-      {
-        "look": "colors",
-        "palette": {
-          "primary": "#ce89d0",
-          "secondary": "#6e4624",
-          "cape": "#3c243c",
-          "accent": "#ffc93c"
-        },
-        "disciplineId": "promoted",
-        "name": "Dark Mistress",
-        "portraitAssetId": "portrait_elara_promoted"
-      }
-    ]
-  },
-  {
     "spritePalette": {
-      "primary": "#543c54",
+      "primary": "#846c9c",
       "secondary": "#6e4624",
-      "cape": "#cc843c",
-      "accent": "#845424"
+      "cape": "#3c243c",
+      "accent": "#54546c"
     },
     "portraitMood": "mage",
+    "portraitAssetId": "portrait_elara",
     "joins": "ask",
     "minBond": 0,
     "startBond": 0,
@@ -993,6 +1098,22 @@
     "gear": {
       "weaponId": "wooden_staff"
     },
+    "promotions": [
+      {
+        "disciplineId": "promoted",
+        "name": "Dark Mistress",
+        "look": "colors",
+        "palette": {
+          "primary": "#ce89d0",
+          "secondary": "#6e4624",
+          "cape": "#3c243c",
+          "accent": "#ffc93c"
+        },
+        "portraitAssetId": "portrait_elara_promoted"
+      }
+    ]
+  },
+  {
     "id": "teodor",
     "name": "Teodor",
     "faction": "player",
@@ -1063,10 +1184,10 @@
           0.35,
           0.5,
           0.15,
-          0.0
+          0
         ],
         "mp": [
-          0.0,
+          0,
           0.25,
           0.5,
           0.25
@@ -1074,20 +1195,20 @@
         "att": [
           0.8,
           0.2,
-          0.0,
-          0.0
+          0,
+          0
         ],
         "def": [
           0.6,
           0.4,
-          0.0,
-          0.0
+          0,
+          0
         ],
         "agi": [
           0.8,
           0.2,
-          0.0,
-          0.0
+          0,
+          0
         ]
       },
       "favorite": "mp",
@@ -1106,27 +1227,23 @@
       "agi": 7,
       "mov": 4
     },
-    "portraitAssetId": "portrait_teodor"
-  },
-  {
     "spritePalette": {
-      "primary": "#b46c3c",
+      "primary": "#543c54",
       "secondary": "#6e4624",
-      "cape": "#6c3c24",
-      "accent": "#fcb454"
+      "cape": "#cc843c",
+      "accent": "#845424"
     },
-    "portraitMood": "healer",
-    "joins": "start",
+    "portraitMood": "mage",
+    "portraitAssetId": "portrait_teodor",
+    "joins": "ask",
     "minBond": 0,
     "startBond": 0,
     "quote": "",
     "gear": {
-      "weaponId": "wooden_staff",
-      "itemIds": [
-        "herb",
-        "antidote"
-      ]
-    },
+      "weaponId": "wooden_staff"
+    }
+  },
+  {
     "id": "kel",
     "name": "Kel",
     "faction": "player",
@@ -1188,10 +1305,10 @@
           0.35,
           0.5,
           0.15,
-          0.0
+          0
         ],
         "mp": [
-          0.0,
+          0,
           0.25,
           0.5,
           0.25
@@ -1199,20 +1316,20 @@
         "att": [
           0.8,
           0.2,
-          0.0,
-          0.0
+          0,
+          0
         ],
         "def": [
           0.6,
           0.4,
-          0.0,
-          0.0
+          0,
+          0
         ],
         "agi": [
           0.4,
           0.5,
           0.1,
-          0.0
+          0
         ]
       },
       "favorite": "mp"
@@ -1230,9 +1347,29 @@
       "agi": 5,
       "mov": 5
     },
+    "spritePalette": {
+      "primary": "#b46c3c",
+      "secondary": "#6e4624",
+      "cape": "#6c3c24",
+      "accent": "#fcb454"
+    },
+    "portraitMood": "healer",
     "portraitAssetId": "portrait_kel",
+    "joins": "start",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "wooden_staff",
+      "itemIds": [
+        "herb",
+        "antidote"
+      ]
+    },
     "promotions": [
       {
+        "disciplineId": "promoted",
+        "name": "Priest",
         "look": "colors",
         "palette": {
           "primary": "#eed93f",
@@ -1240,27 +1377,11 @@
           "cape": "#6c3c24",
           "accent": "#ffc93c"
         },
-        "disciplineId": "promoted",
-        "name": "Priest",
         "portraitAssetId": "portrait_kel_promoted"
       }
     ]
   },
   {
-    "spritePalette": {
-      "primary": "#fc9c84",
-      "secondary": "#6e4624",
-      "cape": "#cc6c6c",
-      "accent": "#fce4cc"
-    },
-    "portraitMood": "healer",
-    "joins": "ask",
-    "minBond": 0,
-    "startBond": 0,
-    "quote": "",
-    "gear": {
-      "weaponId": "wooden_staff"
-    },
     "id": "truffles",
     "name": "Truffles",
     "faction": "player",
@@ -1318,31 +1439,31 @@
           0.15,
           0.5,
           0.35,
-          0.0
+          0
         ],
         "mp": [
           0.15,
           0.5,
           0.35,
-          0.0
+          0
         ],
         "att": [
           0.6,
           0.4,
-          0.0,
-          0.0
+          0,
+          0
         ],
         "def": [
           0.6,
           0.4,
-          0.0,
-          0.0
+          0,
+          0
         ],
         "agi": [
           0.6,
           0.4,
-          0.0,
-          0.0
+          0,
+          0
         ]
       },
       "favorite": "hp"
@@ -1360,30 +1481,14 @@
       "agi": 4,
       "mov": 5
     },
-    "portraitAssetId": "portrait_truffles",
-    "promotions": [
-      {
-        "look": "colors",
-        "palette": {
-          "primary": "#ffd479",
-          "secondary": "#6e4624",
-          "cape": "#cc6c6c",
-          "accent": "#ffc93c"
-        },
-        "disciplineId": "promoted",
-        "name": "Master Chef",
-        "portraitAssetId": "portrait_truffles_promoted"
-      }
-    ]
-  },
-  {
     "spritePalette": {
-      "primary": "#b42424",
+      "primary": "#fc9c84",
       "secondary": "#6e4624",
-      "cape": "#243c6c",
-      "accent": "#2484b4"
+      "cape": "#cc6c6c",
+      "accent": "#fce4cc"
     },
     "portraitMood": "healer",
+    "portraitAssetId": "portrait_truffles",
     "joins": "ask",
     "minBond": 0,
     "startBond": 0,
@@ -1391,6 +1496,22 @@
     "gear": {
       "weaponId": "wooden_staff"
     },
+    "promotions": [
+      {
+        "disciplineId": "promoted",
+        "name": "Master Chef",
+        "look": "colors",
+        "palette": {
+          "primary": "#ffd479",
+          "secondary": "#6e4624",
+          "cape": "#cc6c6c",
+          "accent": "#ffc93c"
+        },
+        "portraitAssetId": "portrait_truffles_promoted"
+      }
+    ]
+  },
+  {
     "id": "nahuato",
     "name": "Nahuato",
     "faction": "player",
@@ -1454,20 +1575,20 @@
         "att": [
           0.6,
           0.4,
-          0.0,
-          0.0
+          0,
+          0
         ],
         "def": [
           0.4,
           0.5,
           0.1,
-          0.0
+          0
         ],
         "agi": [
           0.25,
           0.6,
           0.15,
-          0.0
+          0
         ]
       },
       "favorite": "hp"
@@ -1485,30 +1606,14 @@
       "agi": 7,
       "mov": 7
     },
-    "portraitAssetId": "portrait_nahuato",
-    "promotions": [
-      {
-        "look": "colors",
-        "palette": {
-          "primary": "#ee811d",
-          "secondary": "#6e4624",
-          "cape": "#243c6c",
-          "accent": "#ffc93c"
-        },
-        "disciplineId": "promoted",
-        "name": "Shaman",
-        "portraitAssetId": "portrait_nahuato_promoted"
-      }
-    ]
-  },
-  {
     "spritePalette": {
-      "primary": "#6c2424",
+      "primary": "#b42424",
       "secondary": "#6e4624",
-      "cape": "#cc843c",
-      "accent": "#fcb454"
+      "cape": "#243c6c",
+      "accent": "#2484b4"
     },
     "portraitMood": "healer",
+    "portraitAssetId": "portrait_nahuato",
     "joins": "ask",
     "minBond": 0,
     "startBond": 0,
@@ -1516,6 +1621,22 @@
     "gear": {
       "weaponId": "wooden_staff"
     },
+    "promotions": [
+      {
+        "disciplineId": "promoted",
+        "name": "Shaman",
+        "look": "colors",
+        "palette": {
+          "primary": "#ee811d",
+          "secondary": "#6e4624",
+          "cape": "#243c6c",
+          "accent": "#ffc93c"
+        },
+        "portraitAssetId": "portrait_nahuato_promoted"
+      }
+    ]
+  },
+  {
     "id": "lucien",
     "name": "Lucien",
     "faction": "player",
@@ -1566,31 +1687,31 @@
           0.15,
           0.5,
           0.35,
-          0.0
+          0
         ],
         "mp": [
           0.15,
           0.5,
           0.35,
-          0.0
+          0
         ],
         "att": [
           0.25,
           0.6,
           0.15,
-          0.0
+          0
         ],
         "def": [
           0.4,
           0.5,
           0.1,
-          0.0
+          0
         ],
         "agi": [
           0.4,
           0.5,
           0.1,
-          0.0
+          0
         ]
       },
       "favorite": "att"
@@ -1608,9 +1729,25 @@
       "agi": 6,
       "mov": 6
     },
+    "spritePalette": {
+      "primary": "#6c2424",
+      "secondary": "#6e4624",
+      "cape": "#cc843c",
+      "accent": "#fcb454"
+    },
+    "portraitMood": "healer",
     "portraitAssetId": "portrait_lucien",
+    "joins": "ask",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "wooden_staff"
+    },
     "promotions": [
       {
+        "disciplineId": "promoted",
+        "name": "Chakra Master",
         "look": "colors",
         "palette": {
           "primary": "#945b27",
@@ -1618,30 +1755,11 @@
           "cape": "#cc843c",
           "accent": "#ffc93c"
         },
-        "disciplineId": "promoted",
-        "name": "Chakra Master",
         "portraitAssetId": "portrait_lucien_promoted"
       }
     ]
   },
   {
-    "spritePalette": {
-      "primary": "#242454",
-      "secondary": "#6e4624",
-      "cape": "#6c3c3c",
-      "accent": "#9c8484"
-    },
-    "portraitMood": "hero",
-    "joins": "start",
-    "minBond": 0,
-    "startBond": 0,
-    "quote": "",
-    "gear": {
-      "weaponId": "short_bow",
-      "itemIds": [
-        "herb"
-      ]
-    },
     "id": "aldric",
     "name": "Aldric",
     "faction": "player",
@@ -1682,31 +1800,31 @@
           0.15,
           0.5,
           0.35,
-          0.0
+          0
         ],
         "mp": [
-          1.0,
-          0.0,
-          0.0,
-          0.0
+          1,
+          0,
+          0,
+          0
         ],
         "att": [
           0.25,
           0.6,
           0.15,
-          0.0
+          0
         ],
         "def": [
           0.4,
           0.5,
           0.1,
-          0.0
+          0
         ],
         "agi": [
           0.4,
           0.5,
           0.1,
-          0.0
+          0
         ]
       },
       "favorite": "att"
@@ -1724,9 +1842,28 @@
       "agi": 5,
       "mov": 5
     },
+    "spritePalette": {
+      "primary": "#242454",
+      "secondary": "#6e4624",
+      "cape": "#6c3c3c",
+      "accent": "#9c8484"
+    },
+    "portraitMood": "hero",
     "portraitAssetId": "portrait_aldric",
+    "joins": "start",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "short_bow",
+      "itemIds": [
+        "herb"
+      ]
+    },
     "promotions": [
       {
+        "disciplineId": "promoted",
+        "name": "Royal Archer",
         "look": "colors",
         "palette": {
           "primary": "#4f2c76",
@@ -1734,27 +1871,11 @@
           "cape": "#6c3c3c",
           "accent": "#ffc93c"
         },
-        "disciplineId": "promoted",
-        "name": "Royal Archer",
         "portraitAssetId": "portrait_aldric_promoted"
       }
     ]
   },
   {
-    "spritePalette": {
-      "primary": "#6c9ccc",
-      "secondary": "#6e4624",
-      "cape": "#542424",
-      "accent": "#243c54"
-    },
-    "portraitMood": "hero",
-    "joins": "ask",
-    "minBond": 0,
-    "startBond": 0,
-    "quote": "",
-    "gear": {
-      "weaponId": "short_bow"
-    },
     "id": "rook",
     "name": "Rook",
     "faction": "player",
@@ -1793,31 +1914,31 @@
           0.35,
           0.5,
           0.15,
-          0.0
+          0
         ],
         "mp": [
-          1.0,
-          0.0,
-          0.0,
-          0.0
+          1,
+          0,
+          0,
+          0
         ],
         "att": [
           0.15,
           0.6,
           0.25,
-          0.0
+          0
         ],
         "def": [
           0.6,
           0.4,
-          0.0,
-          0.0
+          0,
+          0
         ],
         "agi": [
           0.15,
           0.6,
           0.25,
-          0.0
+          0
         ]
       },
       "favorite": "att"
@@ -1835,9 +1956,25 @@
       "agi": 8,
       "mov": 7
     },
+    "spritePalette": {
+      "primary": "#6c9ccc",
+      "secondary": "#6e4624",
+      "cape": "#542424",
+      "accent": "#243c54"
+    },
+    "portraitMood": "hero",
     "portraitAssetId": "portrait_rook",
+    "joins": "ask",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "short_bow"
+    },
     "promotions": [
       {
+        "disciplineId": "promoted",
+        "name": "Deadshot",
         "look": "colors",
         "palette": {
           "primary": "#7b7eff",
@@ -1845,27 +1982,11 @@
           "cape": "#542424",
           "accent": "#ffc93c"
         },
-        "disciplineId": "promoted",
-        "name": "Deadshot",
         "portraitAssetId": "portrait_rook_promoted"
       }
     ]
   },
   {
-    "spritePalette": {
-      "primary": "#542424",
-      "secondary": "#6e4624",
-      "cape": "#b46c24",
-      "accent": "#e49c3c"
-    },
-    "portraitMood": "hero",
-    "joins": "ask",
-    "minBond": 0,
-    "startBond": 0,
-    "quote": "",
-    "gear": {
-      "weaponId": "blunderbuss"
-    },
     "id": "fizzle",
     "name": "Fizzle",
     "faction": "player",
@@ -1908,31 +2029,31 @@
           0.35,
           0.5,
           0.15,
-          0.0
+          0
         ],
         "mp": [
-          1.0,
-          0.0,
-          0.0,
-          0.0
+          1,
+          0,
+          0,
+          0
         ],
         "att": [
           0.25,
           0.6,
           0.15,
-          0.0
+          0
         ],
         "def": [
           0.6,
           0.4,
-          0.0,
-          0.0
+          0,
+          0
         ],
         "agi": [
           0.6,
           0.4,
-          0.0,
-          0.0
+          0,
+          0
         ]
       },
       "favorite": "att"
@@ -1950,9 +2071,25 @@
       "agi": 4,
       "mov": 5
     },
+    "spritePalette": {
+      "primary": "#542424",
+      "secondary": "#6e4624",
+      "cape": "#b46c24",
+      "accent": "#e49c3c"
+    },
+    "portraitMood": "hero",
     "portraitAssetId": "portrait_fizzle",
+    "joins": "ask",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "blunderbuss"
+    },
     "promotions": [
       {
+        "disciplineId": "promoted",
+        "name": "Master Artificer",
         "look": "colors",
         "palette": {
           "primary": "#764f2c",
@@ -1960,27 +2097,11 @@
           "cape": "#b46c24",
           "accent": "#ffc93c"
         },
-        "disciplineId": "promoted",
-        "name": "Master Artificer",
         "portraitAssetId": "portrait_fizzle_promoted"
       }
     ]
   },
   {
-    "spritePalette": {
-      "primary": "#3c3c54",
-      "secondary": "#6e4624",
-      "cape": "#e49c84",
-      "accent": "#546c84"
-    },
-    "portraitMood": "hero",
-    "joins": "ask",
-    "minBond": 0,
-    "startBond": 0,
-    "quote": "",
-    "gear": {
-      "weaponId": "dagger"
-    },
     "id": "imara",
     "name": "Imara",
     "faction": "player",
@@ -2023,31 +2144,31 @@
           0.35,
           0.5,
           0.15,
-          0.0
+          0
         ],
         "mp": [
-          1.0,
-          0.0,
-          0.0,
-          0.0
+          1,
+          0,
+          0,
+          0
         ],
         "att": [
           0.4,
           0.5,
           0.1,
-          0.0
+          0
         ],
         "def": [
           0.6,
           0.4,
-          0.0,
-          0.0
+          0,
+          0
         ],
         "agi": [
           0.15,
           0.6,
           0.25,
-          0.0
+          0
         ]
       },
       "favorite": "agi"
@@ -2065,30 +2186,14 @@
       "agi": 9,
       "mov": 6
     },
-    "portraitAssetId": "portrait_imara",
-    "promotions": [
-      {
-        "look": "colors",
-        "palette": {
-          "primary": "#635176",
-          "secondary": "#6e4624",
-          "cape": "#e49c84",
-          "accent": "#ffc93c"
-        },
-        "disciplineId": "promoted",
-        "name": "Shadowblade",
-        "portraitAssetId": "portrait_imara_promoted"
-      }
-    ]
-  },
-  {
     "spritePalette": {
       "primary": "#3c3c54",
       "secondary": "#6e4624",
-      "cape": "#b46c54",
-      "accent": "#e4ccb4"
+      "cape": "#e49c84",
+      "accent": "#546c84"
     },
     "portraitMood": "hero",
+    "portraitAssetId": "portrait_imara",
     "joins": "ask",
     "minBond": 0,
     "startBond": 0,
@@ -2096,6 +2201,22 @@
     "gear": {
       "weaponId": "dagger"
     },
+    "promotions": [
+      {
+        "disciplineId": "promoted",
+        "name": "Shadowblade",
+        "look": "colors",
+        "palette": {
+          "primary": "#635176",
+          "secondary": "#6e4624",
+          "cape": "#e49c84",
+          "accent": "#ffc93c"
+        },
+        "portraitAssetId": "portrait_imara_promoted"
+      }
+    ]
+  },
+  {
     "id": "sylia",
     "name": "Sylia",
     "faction": "player",
@@ -2143,31 +2264,31 @@
           0.35,
           0.5,
           0.15,
-          0.0
+          0
         ],
         "mp": [
-          1.0,
-          0.0,
-          0.0,
-          0.0
+          1,
+          0,
+          0,
+          0
         ],
         "att": [
           0.25,
           0.6,
           0.15,
-          0.0
+          0
         ],
         "def": [
           0.6,
           0.4,
-          0.0,
-          0.0
+          0,
+          0
         ],
         "agi": [
           0.15,
           0.6,
           0.25,
-          0.0
+          0
         ]
       },
       "favorite": "att"
@@ -2185,9 +2306,25 @@
       "agi": 8,
       "mov": 6
     },
+    "spritePalette": {
+      "primary": "#3c3c54",
+      "secondary": "#6e4624",
+      "cape": "#b46c54",
+      "accent": "#e4ccb4"
+    },
+    "portraitMood": "hero",
     "portraitAssetId": "portrait_sylia",
+    "joins": "ask",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "dagger"
+    },
     "promotions": [
       {
+        "disciplineId": "promoted",
+        "name": "Blade Dancer",
         "look": "colors",
         "palette": {
           "primary": "#635176",
@@ -2195,27 +2332,11 @@
           "cape": "#b46c54",
           "accent": "#ffc93c"
         },
-        "disciplineId": "promoted",
-        "name": "Blade Dancer",
         "portraitAssetId": "portrait_sylia_promoted"
       }
     ]
   },
   {
-    "spritePalette": {
-      "primary": "#542424",
-      "secondary": "#6e4624",
-      "cape": "#cc843c",
-      "accent": "#3c3c6c"
-    },
-    "portraitMood": "hero",
-    "joins": "ask",
-    "minBond": 0,
-    "startBond": 0,
-    "quote": "",
-    "gear": {
-      "weaponId": "short_sword"
-    },
     "id": "alzabree",
     "name": "Alzabree",
     "faction": "player",
@@ -2263,31 +2384,31 @@
           0.15,
           0.5,
           0.35,
-          0.0
+          0
         ],
         "mp": [
-          1.0,
-          0.0,
-          0.0,
-          0.0
+          1,
+          0,
+          0,
+          0
         ],
         "att": [
           0.4,
           0.5,
           0.1,
-          0.0
+          0
         ],
         "def": [
           0.4,
           0.5,
           0.1,
-          0.0
+          0
         ],
         "agi": [
           0.25,
           0.6,
           0.15,
-          0.0
+          0
         ]
       },
       "favorite": "agi"
@@ -2305,30 +2426,14 @@
       "agi": 7,
       "mov": 6
     },
-    "portraitAssetId": "portrait_alzabree",
-    "promotions": [
-      {
-        "look": "colors",
-        "palette": {
-          "primary": "#764f2c",
-          "secondary": "#6e4624",
-          "cape": "#cc843c",
-          "accent": "#ffc93c"
-        },
-        "disciplineId": "promoted",
-        "name": "Dervish",
-        "portraitAssetId": "portrait_alzabree_promoted"
-      }
-    ]
-  },
-  {
     "spritePalette": {
-      "primary": "#9c2454",
+      "primary": "#542424",
       "secondary": "#6e4624",
-      "cape": "#fc8424",
-      "accent": "#540c24"
+      "cape": "#cc843c",
+      "accent": "#3c3c6c"
     },
     "portraitMood": "hero",
+    "portraitAssetId": "portrait_alzabree",
     "joins": "ask",
     "minBond": 0,
     "startBond": 0,
@@ -2336,6 +2441,22 @@
     "gear": {
       "weaponId": "short_sword"
     },
+    "promotions": [
+      {
+        "disciplineId": "promoted",
+        "name": "Dervish",
+        "look": "colors",
+        "palette": {
+          "primary": "#764f2c",
+          "secondary": "#6e4624",
+          "cape": "#cc843c",
+          "accent": "#ffc93c"
+        },
+        "portraitAssetId": "portrait_alzabree_promoted"
+      }
+    ]
+  },
+  {
     "id": "jaxwin",
     "name": "Jaxwin",
     "faction": "player",
@@ -2392,31 +2513,31 @@
           0.35,
           0.5,
           0.15,
-          0.0
+          0
         ],
         "mp": [
           0.15,
           0.5,
           0.35,
-          0.0
+          0
         ],
         "att": [
           0.6,
           0.4,
-          0.0,
-          0.0
+          0,
+          0
         ],
         "def": [
           0.6,
           0.4,
-          0.0,
-          0.0
+          0,
+          0
         ],
         "agi": [
           0.4,
           0.5,
           0.1,
-          0.0
+          0
         ]
       },
       "favorite": "mp"
@@ -2434,9 +2555,25 @@
       "agi": 5,
       "mov": 5
     },
+    "spritePalette": {
+      "primary": "#9c2454",
+      "secondary": "#6e4624",
+      "cape": "#fc8424",
+      "accent": "#540c24"
+    },
+    "portraitMood": "hero",
     "portraitAssetId": "portrait_jaxwin",
+    "joins": "ask",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "short_sword"
+    },
     "promotions": [
       {
+        "disciplineId": "promoted",
+        "name": "Bard",
         "look": "colors",
         "palette": {
           "primary": "#d02e20",
@@ -2444,13 +2581,97 @@
           "cape": "#fc8424",
           "accent": "#ffc93c"
         },
-        "disciplineId": "promoted",
-        "name": "Bard",
         "portraitAssetId": "portrait_jaxwin_promoted"
       }
     ]
   },
   {
+    "id": "thane",
+    "name": "Thane",
+    "faction": "player",
+    "isLeader": false,
+    "isBoss": false,
+    "level": 1,
+    "disciplines": [],
+    "kit": {
+      "className": "Warrior",
+      "weapons": [
+        "sword"
+      ],
+      "skills": [
+        {
+          "skillId": "taunt",
+          "level": 1
+        },
+        {
+          "skillId": "shield_1",
+          "level": 1,
+          "promoted": true
+        },
+        {
+          "skillId": "shield_2",
+          "level": 22,
+          "promoted": true
+        }
+      ],
+      "passives": [
+        {
+          "name": "Immovable",
+          "level": 8
+        },
+        {
+          "name": "Last Stand",
+          "level": 36,
+          "promoted": true
+        }
+      ],
+      "growth": {
+        "hp": [
+          0,
+          0.25,
+          0.5,
+          0.25
+        ],
+        "mp": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "att": [
+          0.25,
+          0.6,
+          0.15,
+          0
+        ],
+        "def": [
+          0.25,
+          0.6,
+          0.15,
+          0
+        ],
+        "agi": [
+          0.8,
+          0.2,
+          0,
+          0
+        ]
+      },
+      "favorite": "hp"
+    },
+    "movementClass": "foot",
+    "weaponRange": [
+      1,
+      1
+    ],
+    "stats": {
+      "hp": 18,
+      "mp": 0,
+      "att": 7,
+      "def": 6,
+      "agi": 3,
+      "mov": 4
+    },
     "spritePalette": {
       "primary": "#5a1420",
       "secondary": "#6e4624",
@@ -2458,6 +2679,8 @@
       "accent": "#f0c44d"
     },
     "portraitMood": "hero",
+    "assetId": "set__toren__map_my6myrcy0",
+    "portraitAssetId": "set__toren__face_my6mvuqg0",
     "joins": "start",
     "minBond": 0,
     "startBond": 0,
@@ -2469,8 +2692,20 @@
         "healing_seed"
       ]
     },
-    "assetId": "set__toren__map_my6myrcy0",
-    "portraitAssetId": "set__toren__face_my6mvuqg0",
+    "promotions": [
+      {
+        "disciplineId": "promoted",
+        "name": "Battlemaster",
+        "look": "colors",
+        "palette": {
+          "primary": "#7d3312",
+          "secondary": "#6e4624",
+          "cape": "#2d4578",
+          "accent": "#ffc93c"
+        },
+        "portraitAssetId": "portrait_thane_promoted"
+      }
+    ],
     "battleArt": {
       "assetId": "set__toren__battle_my6n34it0",
       "marks": [
@@ -2652,120 +2887,9 @@
       }
     },
     "frontAssetId": "set__toren__front_my6mx2hz3",
-    "backAssetId": "set__toren__back_my6mxqcn0",
-    "id": "thane",
-    "name": "Thane",
-    "faction": "player",
-    "isLeader": false,
-    "isBoss": false,
-    "level": 1,
-    "disciplines": [],
-    "kit": {
-      "className": "Warrior",
-      "weapons": [
-        "sword"
-      ],
-      "skills": [
-        {
-          "skillId": "taunt",
-          "level": 1
-        },
-        {
-          "skillId": "shield_1",
-          "level": 1,
-          "promoted": true
-        },
-        {
-          "skillId": "shield_2",
-          "level": 22,
-          "promoted": true
-        }
-      ],
-      "passives": [
-        {
-          "name": "Immovable",
-          "level": 8
-        },
-        {
-          "name": "Last Stand",
-          "level": 36,
-          "promoted": true
-        }
-      ],
-      "growth": {
-        "hp": [
-          0.0,
-          0.25,
-          0.5,
-          0.25
-        ],
-        "mp": [
-          1.0,
-          0.0,
-          0.0,
-          0.0
-        ],
-        "att": [
-          0.25,
-          0.6,
-          0.15,
-          0.0
-        ],
-        "def": [
-          0.25,
-          0.6,
-          0.15,
-          0.0
-        ],
-        "agi": [
-          0.8,
-          0.2,
-          0.0,
-          0.0
-        ]
-      },
-      "favorite": "hp"
-    },
-    "movementClass": "foot",
-    "weaponRange": [
-      1,
-      1
-    ],
-    "stats": {
-      "hp": 18,
-      "mp": 0,
-      "att": 7,
-      "def": 6,
-      "agi": 3,
-      "mov": 4
-    },
-    "promotions": [
-      {
-        "look": "colors",
-        "palette": {
-          "primary": "#7d3312",
-          "secondary": "#6e4624",
-          "cape": "#2d4578",
-          "accent": "#ffc93c"
-        },
-        "disciplineId": "promoted",
-        "name": "Battlemaster",
-        "portraitAssetId": "portrait_thane_promoted"
-      }
-    ]
+    "backAssetId": "set__toren__back_my6mxqcn0"
   },
   {
-    "spritePalette": {
-      "primary": "#6c3c24",
-      "secondary": "#6e4624",
-      "cape": "#e48424",
-      "accent": "#fccc9c"
-    },
-    "portraitMood": "hero",
-    "joins": "ask",
-    "minBond": 0,
-    "startBond": 0,
-    "quote": "",
     "id": "rikki_tikki",
     "name": "Rikki Tikki",
     "faction": "player",
@@ -2809,31 +2933,31 @@
           0.15,
           0.5,
           0.35,
-          0.0
+          0
         ],
         "mp": [
-          1.0,
-          0.0,
-          0.0,
-          0.0
+          1,
+          0,
+          0,
+          0
         ],
         "att": [
           0.4,
           0.5,
           0.1,
-          0.0
+          0
         ],
         "def": [
           0.6,
           0.4,
-          0.0,
-          0.0
+          0,
+          0
         ],
         "agi": [
           0.15,
           0.6,
           0.25,
-          0.0
+          0
         ]
       },
       "favorite": "agi",
@@ -2856,9 +2980,22 @@
       "agi": 9,
       "mov": 7
     },
+    "spritePalette": {
+      "primary": "#6c3c24",
+      "secondary": "#6e4624",
+      "cape": "#e48424",
+      "accent": "#fccc9c"
+    },
+    "portraitMood": "hero",
     "portraitAssetId": "portrait_rikki_tikki",
+    "joins": "ask",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
     "promotions": [
       {
+        "disciplineId": "promoted",
+        "name": "Chakra Master",
         "look": "colors",
         "palette": {
           "primary": "#948027",
@@ -2866,27 +3003,11 @@
           "cape": "#e48424",
           "accent": "#ffc93c"
         },
-        "disciplineId": "promoted",
-        "name": "Chakra Master",
         "portraitAssetId": "portrait_rikki_tikki_promoted"
       }
     ]
   },
   {
-    "spritePalette": {
-      "primary": "#3c3c54",
-      "secondary": "#6e4624",
-      "cape": "#6c5484",
-      "accent": "#9c6cb4"
-    },
-    "portraitMood": "hero",
-    "joins": "ask",
-    "minBond": 0,
-    "startBond": 0,
-    "quote": "",
-    "gear": {
-      "weaponId": "short_sword"
-    },
     "id": "bastion",
     "name": "Bastion",
     "faction": "player",
@@ -2923,34 +3044,34 @@
       ],
       "growth": {
         "hp": [
-          0.0,
+          0,
           0.25,
           0.5,
           0.25
         ],
         "mp": [
-          1.0,
-          0.0,
-          0.0,
-          0.0
+          1,
+          0,
+          0,
+          0
         ],
         "att": [
           0.4,
           0.5,
           0.1,
-          0.0
+          0
         ],
         "def": [
           0.15,
           0.6,
           0.25,
-          0.0
+          0
         ],
         "agi": [
           0.6,
           0.4,
-          0.0,
-          0.0
+          0,
+          0
         ]
       },
       "favorite": "def",
@@ -2969,23 +3090,23 @@
       "agi": 8,
       "mov": 5
     },
-    "portraitAssetId": "portrait_bastion"
-  },
-  {
     "spritePalette": {
-      "primary": "#9c543c",
+      "primary": "#3c3c54",
       "secondary": "#6e4624",
-      "cape": "#fc6c24",
-      "accent": "#542424"
+      "cape": "#6c5484",
+      "accent": "#9c6cb4"
     },
     "portraitMood": "hero",
+    "portraitAssetId": "portrait_bastion",
     "joins": "ask",
     "minBond": 0,
     "startBond": 0,
     "quote": "",
     "gear": {
-      "weaponId": "short_spear"
-    },
+      "weaponId": "short_sword"
+    }
+  },
+  {
     "id": "almund",
     "name": "Almund",
     "faction": "player",
@@ -3032,28 +3153,28 @@
           0.1
         ],
         "mp": [
-          1.0,
-          0.0,
-          0.0,
-          0.0
+          1,
+          0,
+          0,
+          0
         ],
         "att": [
           0.4,
           0.5,
           0.1,
-          0.0
+          0
         ],
         "def": [
           0.15,
           0.6,
           0.25,
-          0.0
+          0
         ],
         "agi": [
           0.8,
           0.2,
-          0.0,
-          0.0
+          0,
+          0
         ]
       },
       "favorite": "def"
@@ -3071,9 +3192,25 @@
       "agi": 2,
       "mov": 4
     },
+    "spritePalette": {
+      "primary": "#9c543c",
+      "secondary": "#6e4624",
+      "cape": "#fc6c24",
+      "accent": "#542424"
+    },
+    "portraitMood": "hero",
     "portraitAssetId": "portrait_almund",
+    "joins": "ask",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "short_spear"
+    },
     "promotions": [
       {
+        "disciplineId": "promoted",
+        "name": "Tortoise Knight",
         "look": "colors",
         "palette": {
           "primary": "#d0aa43",
@@ -3081,27 +3218,11 @@
           "cape": "#fc6c24",
           "accent": "#ffc93c"
         },
-        "disciplineId": "promoted",
-        "name": "Tortoise Knight",
         "portraitAssetId": "portrait_almund_promoted"
       }
     ]
   },
   {
-    "spritePalette": {
-      "primary": "#543c3c",
-      "secondary": "#6e4624",
-      "cape": "#b46c24",
-      "accent": "#e49c3c"
-    },
-    "portraitMood": "hero",
-    "joins": "ask",
-    "minBond": 0,
-    "startBond": 0,
-    "quote": "",
-    "gear": {
-      "weaponId": "iron_axe"
-    },
     "id": "grum",
     "name": "Grum",
     "faction": "player",
@@ -3134,28 +3255,28 @@
           0.1
         ],
         "mp": [
-          1.0,
-          0.0,
-          0.0,
-          0.0
+          1,
+          0,
+          0,
+          0
         ],
         "att": [
           0.15,
           0.6,
           0.25,
-          0.0
+          0
         ],
         "def": [
           0.4,
           0.5,
           0.1,
-          0.0
+          0
         ],
         "agi": [
           0.8,
           0.2,
-          0.0,
-          0.0
+          0,
+          0
         ]
       },
       "favorite": "att"
@@ -3173,30 +3294,14 @@
       "agi": 3,
       "mov": 4
     },
-    "portraitAssetId": "portrait_grum",
-    "promotions": [
-      {
-        "look": "colors",
-        "palette": {
-          "primary": "#766351",
-          "secondary": "#6e4624",
-          "cape": "#b46c24",
-          "accent": "#ffc93c"
-        },
-        "disciplineId": "promoted",
-        "name": "Battlemaster",
-        "portraitAssetId": "portrait_grum_promoted"
-      }
-    ]
-  },
-  {
     "spritePalette": {
-      "primary": "#9c543c",
+      "primary": "#543c3c",
       "secondary": "#6e4624",
-      "cape": "#542424",
-      "accent": "#e48454"
+      "cape": "#b46c24",
+      "accent": "#e49c3c"
     },
     "portraitMood": "hero",
+    "portraitAssetId": "portrait_grum",
     "joins": "ask",
     "minBond": 0,
     "startBond": 0,
@@ -3204,6 +3309,22 @@
     "gear": {
       "weaponId": "iron_axe"
     },
+    "promotions": [
+      {
+        "disciplineId": "promoted",
+        "name": "Battlemaster",
+        "look": "colors",
+        "palette": {
+          "primary": "#766351",
+          "secondary": "#6e4624",
+          "cape": "#b46c24",
+          "accent": "#ffc93c"
+        },
+        "portraitAssetId": "portrait_grum_promoted"
+      }
+    ]
+  },
+  {
     "id": "rodigar",
     "name": "Rodigar",
     "faction": "player",
@@ -3235,34 +3356,34 @@
       ],
       "growth": {
         "hp": [
-          0.0,
+          0,
           0.25,
           0.5,
           0.25
         ],
         "mp": [
-          1.0,
-          0.0,
-          0.0,
-          0.0
+          1,
+          0,
+          0,
+          0
         ],
         "att": [
           0.15,
           0.6,
           0.25,
-          0.0
+          0
         ],
         "def": [
           0.8,
           0.2,
-          0.0,
-          0.0
+          0,
+          0
         ],
         "agi": [
           0.4,
           0.5,
           0.1,
-          0.0
+          0
         ]
       },
       "favorite": "hp"
@@ -3280,30 +3401,14 @@
       "agi": 5,
       "mov": 5
     },
-    "portraitAssetId": "portrait_rodigar",
-    "promotions": [
-      {
-        "look": "colors",
-        "palette": {
-          "primary": "#d0aa43",
-          "secondary": "#6e4624",
-          "cape": "#542424",
-          "accent": "#ffc93c"
-        },
-        "disciplineId": "promoted",
-        "name": "Battlemaster",
-        "portraitAssetId": "portrait_rodigar_promoted"
-      }
-    ]
-  },
-  {
     "spritePalette": {
-      "primary": "#543c3c",
+      "primary": "#9c543c",
       "secondary": "#6e4624",
-      "cape": "#9c6c3c",
-      "accent": "#ccb49c"
+      "cape": "#542424",
+      "accent": "#e48454"
     },
     "portraitMood": "hero",
+    "portraitAssetId": "portrait_rodigar",
     "joins": "ask",
     "minBond": 0,
     "startBond": 0,
@@ -3311,6 +3416,22 @@
     "gear": {
       "weaponId": "iron_axe"
     },
+    "promotions": [
+      {
+        "disciplineId": "promoted",
+        "name": "Battlemaster",
+        "look": "colors",
+        "palette": {
+          "primary": "#d0aa43",
+          "secondary": "#6e4624",
+          "cape": "#542424",
+          "accent": "#ffc93c"
+        },
+        "portraitAssetId": "portrait_rodigar_promoted"
+      }
+    ]
+  },
+  {
     "id": "jabari",
     "name": "Jabari",
     "faction": "player",
@@ -3348,28 +3469,28 @@
           0.1
         ],
         "mp": [
-          1.0,
-          0.0,
-          0.0,
-          0.0
+          1,
+          0,
+          0,
+          0
         ],
         "att": [
           0.25,
           0.6,
           0.15,
-          0.0
+          0
         ],
         "def": [
           0.4,
           0.5,
           0.1,
-          0.0
+          0
         ],
         "agi": [
           0.4,
           0.5,
           0.1,
-          0.0
+          0
         ]
       },
       "favorite": "att"
@@ -3387,9 +3508,25 @@
       "agi": 5,
       "mov": 5
     },
+    "spritePalette": {
+      "primary": "#543c3c",
+      "secondary": "#6e4624",
+      "cape": "#9c6c3c",
+      "accent": "#ccb49c"
+    },
+    "portraitMood": "hero",
     "portraitAssetId": "portrait_jabari",
+    "joins": "ask",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "iron_axe"
+    },
     "promotions": [
       {
+        "disciplineId": "promoted",
+        "name": "Headhunter",
         "look": "colors",
         "palette": {
           "primary": "#766351",
@@ -3397,25 +3534,11 @@
           "cape": "#9c6c3c",
           "accent": "#ffc93c"
         },
-        "disciplineId": "promoted",
-        "name": "Headhunter",
         "portraitAssetId": "portrait_jabari_promoted"
       }
     ]
   },
   {
-    "spritePalette": {
-      "primary": "#b45454",
-      "secondary": "#6e4624",
-      "cape": "#54546c",
-      "accent": "#e4ccb4"
-    },
-    "portraitMood": "hero",
-    "joins": "ask",
-    "minBond": 0,
-    "startBond": 0,
-    "quote": "",
-    "hitLook": "bite",
     "id": "kados",
     "name": "Kados",
     "faction": "player",
@@ -3452,34 +3575,34 @@
       ],
       "growth": {
         "hp": [
-          0.0,
+          0,
           0.25,
           0.5,
           0.25
         ],
         "mp": [
-          1.0,
-          0.0,
-          0.0,
-          0.0
+          1,
+          0,
+          0,
+          0
         ],
         "att": [
           0.15,
           0.6,
           0.25,
-          0.0
+          0
         ],
         "def": [
           0.6,
           0.4,
-          0.0,
-          0.0
+          0,
+          0
         ],
         "agi": [
           0.4,
           0.5,
           0.1,
-          0.0
+          0
         ]
       },
       "favorite": "att",
@@ -3503,23 +3626,21 @@
       "agi": 12,
       "mov": 6
     },
-    "portraitAssetId": "portrait_kados"
-  },
-  {
     "spritePalette": {
-      "primary": "#fc5424",
+      "primary": "#b45454",
       "secondary": "#6e4624",
-      "cape": "#cc2454",
-      "accent": "#fccc9c"
+      "cape": "#54546c",
+      "accent": "#e4ccb4"
     },
     "portraitMood": "hero",
+    "portraitAssetId": "portrait_kados",
     "joins": "ask",
     "minBond": 0,
     "startBond": 0,
     "quote": "",
-    "creature": true,
-    "hitLook": "sting",
-    "travel": "charge",
+    "hitLook": "bite"
+  },
+  {
     "id": "puff",
     "name": "Puff",
     "faction": "player",
@@ -3558,31 +3679,31 @@
           0.15,
           0.5,
           0.35,
-          0.0
+          0
         ],
         "mp": [
-          1.0,
-          0.0,
-          0.0,
-          0.0
+          1,
+          0,
+          0,
+          0
         ],
         "att": [
           0.4,
           0.5,
           0.1,
-          0.0
+          0
         ],
         "def": [
           0.15,
           0.6,
           0.25,
-          0.0
+          0
         ],
         "agi": [
           0.6,
           0.4,
-          0.0,
-          0.0
+          0,
+          0
         ]
       },
       "favorite": "def",
@@ -3605,9 +3726,22 @@
       "agi": 5,
       "mov": 5
     },
+    "spritePalette": {
+      "primary": "#fc5424",
+      "secondary": "#6e4624",
+      "cape": "#cc2454",
+      "accent": "#fccc9c"
+    },
+    "portraitMood": "hero",
     "portraitAssetId": "portrait_puff",
+    "joins": "ask",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
     "promotions": [
       {
+        "disciplineId": "promoted",
+        "name": "DreadSpike",
         "look": "colors",
         "palette": {
           "primary": "#ffb70f",
@@ -3615,30 +3749,14 @@
           "cape": "#cc2454",
           "accent": "#ffc93c"
         },
-        "disciplineId": "promoted",
-        "name": "DreadSpike",
         "portraitAssetId": "portrait_puff_promoted"
       }
-    ]
+    ],
+    "creature": true,
+    "travel": "charge",
+    "hitLook": "sting"
   },
   {
-    "spritePalette": {
-      "primary": "#545454",
-      "secondary": "#6e4624",
-      "cape": "#848484",
-      "accent": "#e4b484"
-    },
-    "portraitMood": "hero",
-    "joins": "start",
-    "minBond": 0,
-    "startBond": 0,
-    "quote": "",
-    "gear": {
-      "weaponId": "short_spear",
-      "itemIds": [
-        "herb"
-      ]
-    },
     "id": "pheodon",
     "name": "Pheodon",
     "faction": "player",
@@ -3677,28 +3795,28 @@
           0.1
         ],
         "mp": [
-          1.0,
-          0.0,
-          0.0,
-          0.0
+          1,
+          0,
+          0,
+          0
         ],
         "att": [
           0.25,
           0.6,
           0.15,
-          0.0
+          0
         ],
         "def": [
           0.25,
           0.6,
           0.15,
-          0.0
+          0
         ],
         "agi": [
           0.4,
           0.5,
           0.1,
-          0.0
+          0
         ]
       },
       "favorite": "def"
@@ -3716,9 +3834,28 @@
       "agi": 5,
       "mov": 6
     },
+    "spritePalette": {
+      "primary": "#545454",
+      "secondary": "#6e4624",
+      "cape": "#848484",
+      "accent": "#e4b484"
+    },
+    "portraitMood": "hero",
     "portraitAssetId": "portrait_pheodon",
+    "joins": "start",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "short_spear",
+      "itemIds": [
+        "herb"
+      ]
+    },
     "promotions": [
       {
+        "disciplineId": "promoted",
+        "name": "Knight",
         "look": "colors",
         "palette": {
           "primary": "#767676",
@@ -3726,27 +3863,11 @@
           "cape": "#848484",
           "accent": "#ffc93c"
         },
-        "disciplineId": "promoted",
-        "name": "Knight",
         "portraitAssetId": "portrait_pheodon_promoted"
       }
     ]
   },
   {
-    "spritePalette": {
-      "primary": "#84243c",
-      "secondary": "#6e4624",
-      "cape": "#e4cccc",
-      "accent": "#3c0c24"
-    },
-    "portraitMood": "hero",
-    "joins": "ask",
-    "minBond": 0,
-    "startBond": 0,
-    "quote": "",
-    "gear": {
-      "weaponId": "short_spear"
-    },
     "id": "seraph",
     "name": "Seraph",
     "faction": "player",
@@ -3805,28 +3926,28 @@
           0.1
         ],
         "mp": [
-          1.0,
-          0.0,
-          0.0,
-          0.0
+          1,
+          0,
+          0,
+          0
         ],
         "att": [
           0.6,
           0.4,
-          0.0,
-          0.0
+          0,
+          0
         ],
         "def": [
           0.25,
           0.6,
           0.15,
-          0.0
+          0
         ],
         "agi": [
           0.4,
           0.5,
           0.1,
-          0.0
+          0
         ]
       },
       "favorite": "def"
@@ -3844,30 +3965,14 @@
       "agi": 5,
       "mov": 6
     },
-    "portraitAssetId": "portrait_seraph",
-    "promotions": [
-      {
-        "look": "colors",
-        "palette": {
-          "primary": "#b24424",
-          "secondary": "#6e4624",
-          "cape": "#e4cccc",
-          "accent": "#ffc93c"
-        },
-        "disciplineId": "promoted",
-        "name": "Bird Paladin",
-        "portraitAssetId": "portrait_seraph_promoted"
-      }
-    ]
-  },
-  {
     "spritePalette": {
-      "primary": "#842424",
+      "primary": "#84243c",
       "secondary": "#6e4624",
-      "cape": "#b46c3c",
-      "accent": "#3c2454"
+      "cape": "#e4cccc",
+      "accent": "#3c0c24"
     },
     "portraitMood": "hero",
+    "portraitAssetId": "portrait_seraph",
     "joins": "ask",
     "minBond": 0,
     "startBond": 0,
@@ -3875,6 +3980,22 @@
     "gear": {
       "weaponId": "short_spear"
     },
+    "promotions": [
+      {
+        "disciplineId": "promoted",
+        "name": "Bird Paladin",
+        "look": "colors",
+        "palette": {
+          "primary": "#b24424",
+          "secondary": "#6e4624",
+          "cape": "#e4cccc",
+          "accent": "#ffc93c"
+        },
+        "portraitAssetId": "portrait_seraph_promoted"
+      }
+    ]
+  },
+  {
     "id": "zath",
     "name": "Zath",
     "faction": "player",
@@ -3925,28 +4046,28 @@
           0.1
         ],
         "mp": [
-          1.0,
-          0.0,
-          0.0,
-          0.0
+          1,
+          0,
+          0,
+          0
         ],
         "att": [
           0.15,
           0.6,
           0.25,
-          0.0
+          0
         ],
         "def": [
           0.4,
           0.5,
           0.1,
-          0.0
+          0
         ],
         "agi": [
           0.25,
           0.6,
           0.15,
-          0.0
+          0
         ]
       },
       "favorite": "att",
@@ -3965,7 +4086,21 @@
       "agi": 23,
       "mov": 7
     },
-    "portraitAssetId": "portrait_zath"
+    "spritePalette": {
+      "primary": "#842424",
+      "secondary": "#6e4624",
+      "cape": "#b46c3c",
+      "accent": "#3c2454"
+    },
+    "portraitMood": "hero",
+    "portraitAssetId": "portrait_zath",
+    "joins": "ask",
+    "minBond": 0,
+    "startBond": 0,
+    "quote": "",
+    "gear": {
+      "weaponId": "short_spear"
+    }
   },
   {
     "id": "boss_varn",
@@ -3993,16 +4128,13 @@
     "aiProfile": "guard_zone",
     "spritePalette": {
       "primary": "#8c3350",
+      "secondary": "#47301e",
       "cape": "#2d4578",
-      "accent": "#f0c44d",
-      "secondary": "#47301e"
+      "accent": "#f0c44d"
     },
     "portraitMood": "boss",
-    "artWords": "A horned tiefling general with a really bad disposition",
-    "portraitAssetId": "set__boss_varn__face_my6onjze0",
-    "frontAssetId": "set__boss_varn__front_my6op1yi2",
-    "backAssetId": "set__boss_varn__back_my6opwqq0",
     "assetId": "set__boss_varn__map_my6ornqf0",
+    "portraitAssetId": "set__boss_varn__face_my6onjze0",
     "battleArt": {
       "assetId": "set__boss_varn__battle_my6ot37g0",
       "marks": [
@@ -4176,7 +4308,10 @@
           ]
         }
       }
-    }
+    },
+    "frontAssetId": "set__boss_varn__front_my6op1yi2",
+    "backAssetId": "set__boss_varn__back_my6opwqq0",
+    "artWords": "A horned tiefling general with a really bad disposition"
   },
   {
     "id": "goblin_raider",
@@ -4204,16 +4339,13 @@
     "aiProfile": "aggressive",
     "spritePalette": {
       "primary": "#8c3350",
+      "secondary": "#47301e",
       "cape": "#8ccf6a",
-      "accent": "#2f8548",
-      "secondary": "#47301e"
+      "accent": "#2f8548"
     },
     "portraitMood": "goblin",
-    "artWords": "an ugly ferocious goblin that is here for cannon fodder",
-    "portraitAssetId": "set__goblin_raider__face_my6oyhme2",
-    "frontAssetId": "set__goblin_raider__front_my6p0eo10",
-    "backAssetId": "set__goblin_raider__back_my6p19w03",
     "assetId": "set__goblin_raider__map_my6p38vf0",
+    "portraitAssetId": "set__goblin_raider__face_my6oyhme2",
     "battleArt": {
       "assetId": "set__goblin_raider__battle_my6p43vc0",
       "marks": [
@@ -4388,7 +4520,10 @@
           ]
         }
       }
-    }
+    },
+    "frontAssetId": "set__goblin_raider__front_my6p0eo10",
+    "backAssetId": "set__goblin_raider__back_my6p19w03",
+    "artWords": "an ugly ferocious goblin that is here for cannon fodder"
   },
   {
     "id": "goblin_shaman",
@@ -4416,16 +4551,13 @@
     "aiProfile": "support_caster",
     "spritePalette": {
       "primary": "#5a1420",
+      "secondary": "#47301e",
       "cape": "#1f5c32",
-      "accent": "#347d43",
-      "secondary": "#47301e"
+      "accent": "#347d43"
     },
     "portraitMood": "goblin",
-    "artWords": "a goblin shaman with a staff with skulls on it and war paint",
-    "portraitAssetId": "set__goblin_shaman__face_my6p53zi3",
-    "frontAssetId": "set__goblin_shaman__front_my6p6ifr0",
-    "backAssetId": "set__goblin_shaman__back_my6p7nh30",
     "assetId": "set__goblin_shaman__map_my6p9dfe0",
+    "portraitAssetId": "set__goblin_shaman__face_my6p53zi3",
     "battleArt": {
       "assetId": "set__goblin_shaman__battle_my6pav3x0",
       "marks": [
@@ -4599,6 +4731,9 @@
           ]
         }
       }
-    }
+    },
+    "frontAssetId": "set__goblin_shaman__front_my6p6ifr0",
+    "backAssetId": "set__goblin_shaman__back_my6p7nh30",
+    "artWords": "a goblin shaman with a staff with skulls on it and war paint"
   }
 ]

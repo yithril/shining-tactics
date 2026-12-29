@@ -204,9 +204,10 @@ export class BattleFigure {
       key = `weapon_${weapon.kind}`;
       if (!scene.textures.exists(key)) canvasTexture(scene, key, 64, 64, (g) => drawWeapon(g, weapon.kind));
     }
-    this.weapon = key ? scene.add.image(0, 0, key).setDisplaySize(64, 64).setOrigin(this.held.x, this.held.y) : null;
+    // Drawn at its own size, so a long staff is a taller picture.
+    this.weapon = key ? scene.add.image(0, 0, key).setOrigin(this.held.x, this.held.y) : null;
     if (key && this.weapon && splitAtHand(weapon.kind)) {
-      this.heel = scene.add.image(0, 0, key).setDisplaySize(64, 64).setOrigin(this.held.x, this.held.y);
+      this.heel = scene.add.image(0, 0, key).setOrigin(this.held.x, this.held.y);
       const { width, height } = this.weapon.frame;
       const grip = height * this.held.y;
       this.weapon.setCrop(0, 0, width, grip);

@@ -469,9 +469,9 @@ function InTheHand({ item, set }: { item: ItemDef; set: (p: Partial<ItemDef>) =>
         <div className="stack">
           {!shield && <Pick label="How it is used" value={item.weaponKind ?? 'sword'} groups={WEAPON_KINDS} onChange={(v) => set({ weaponKind: v as WeaponKind })} />}
           <PictureMaker
-            title="Its picture" tip="64 by 64, upright. Until there is one, a simple drawing is used."
+            title="Its picture" tip={`64 by 64, upright.${shield ? '' : ' A longer weapon can be up to 128 by 128.'} Until there is one, a simple drawing is used.`}
             owner={item.id} slot="held" category="items" prompt={words}
-            fits={(w, h) => (w === h && w <= 128 ? null : 'Use a square picture, 64 by 64.')}
+            fits={(w, h) => (w === h && w <= 128 ? null : `Use a square picture, 64 by 64${shield ? '' : ', or up to 128 by 128 for a long weapon'}.`)}
             actions={[{
               label: 'Make its picture', main: true, off: !s.gameStyle.locked, run: async (say) => {
                 const { body } = buildArtRequest({ ...s.gameStyle, angle: 'tilted' }, 'props', words, { palette: palettePng(s.gameStyle.palette) }, Math.floor(Math.random() * 1e9));
