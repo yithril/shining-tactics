@@ -314,6 +314,11 @@ function Details({ c, onGone }: { c: CharacterDef; onGone: () => void }) {
           </div>
           {foe && <label className="check"><input type="checkbox" checked={c.isBoss} onChange={(e) => set({ isBoss: e.target.checked })} /> Boss (plays the boss music)</label>}
           {foe && <label className="check" title="Hurt by Smite Undead."><input type="checkbox" checked={Boolean(c.undead)} onChange={(e) => set({ undead: e.target.checked || undefined })} /> Undead</label>}
+          <div className="fields three">
+            <Pick label="May answer a hit with" value={c.answer?.skillId ?? ''} groups={[{ options: [{ value: '', label: 'Nothing' }, ...toOptions(s.skills.filter((k) => k.effects.includes('damage') && k.element !== 'none'))] }]} onChange={(skillId) => set({ answer: skillId ? { chance: 50, ...c.answer, skillId } : undefined })} />
+            {c.answer && <NumberField label="How often (out of 100)" min={1} max={100} value={c.answer.chance} onCommit={(chance) => set({ answer: { ...c.answer!, chance } })} />}
+            {c.answer && <TextField label="Its name when they do it" value={c.answer.name ?? ''} placeholder={s.skills.find((k) => k.id === c.answer!.skillId)?.name} onCommit={(name) => set({ answer: { ...c.answer!, name: name || undefined } })} />}
+          </div>
         </div>
       </details>
       {!foe && <details><summary>Promotions</summary><Promotions c={c} /></details>}

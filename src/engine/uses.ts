@@ -37,6 +37,7 @@ export function usesOf(d: Omit<GameData, 'gameStyle'>, kind: UseKind, id: string
     uses = [
       ...d.disciplines.flatMap((x) => x.unlocks.filter((u) => u.skillId === id).map((u) => `${x.name}, level ${u.level}`)),
       ...d.characters.flatMap((c) => (c.kit?.skills ?? []).filter((k) => k.skillId === id).map((k) => `${c.name}, level ${k.level}${k.promoted ? ', once promoted' : ''}`)),
+      ...d.characters.filter((c) => c.answer?.skillId === id).map((c) => `${c.name} answers a hit with it`),
       ...d.characters.filter((c) => c.signature?.when === id).map((c) => `${c.name}'s signature move`),
     ];
   } else if (kind === 'disciplines') {

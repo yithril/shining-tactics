@@ -120,6 +120,7 @@ export function validateProjectIds(project: ValidatableProject): IdValidationRep
       }
     }
     if (!c.kit && !c.disciplines.length) errors.push(`Character "${c.id}" has no class.`);
+    if (c.answer && !skillIds.has(c.answer.skillId)) errors.push(`Character "${c.id}" answers with missing skillId "${c.answer.skillId}"`);
     for (const k of c.kit?.skills ?? []) if (!skillIds.has(k.skillId)) errors.push(`Character "${c.id}" learns missing skillId "${k.skillId}".`);
     if (c.assetId && !assetIds.has(c.assetId)) {
       errors.push(`Character "${c.id}" references missing assetId "${c.assetId}".`);

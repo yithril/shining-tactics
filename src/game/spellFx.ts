@@ -34,9 +34,33 @@ function ball(scene: Phaser.Scene, color: number, r: number) {
   g.fillStyle(WHITE, 0.75).fillCircle(-r * 0.2, -r * 0.2, r * 0.5);
   return g;
 }
-/** What flies: a crystal when no colour is given, or a ball of that colour. */
-export interface Missile { spot: SpellSpot; color?: number }
-const shape = (scene: Phaser.Scene, m: Missile, long: number, thick: number) => (m.color === undefined ? crystal(scene, long, thick) : ball(scene, m.color, thick * 0.8));
+const FLAMES = [0x8f2413, 0xe04a1c, 0xff8a3c, 0xffd75e, 0xfff6cf];
+/** A ball of living fire: tongues lick upward and change all the time. */
+function fireball(scene: Phaser.Scene, r: number) {
+  const g = scene.add.graphics().setDepth(FRONT);
+  let next = 0;
+  const paint = (time: number) => {
+    if (time < next) return;
+    next = time + 55;
+    g.clear().fillStyle(FLAMES[2], 0.14).fillCircle(0, 0, r * 2.4).fillStyle(FLAMES[2], 0.2).fillCircle(0, 0, r * 1.7);
+    FLAMES.forEach((color, i) => {
+      const size = r * (1.3 - i * 0.25);
+      g.fillStyle(color, 1).fillCircle(0, size * 0.1 + i, size);
+      for (let k = -2; k <= 2; k++) {
+        const x = k * size * 0.4;
+        const tall = size * (1.75 - Math.abs(k) * 0.3) * Phaser.Math.FloatBetween(0.75, 1.25);
+        g.fillTriangle(x - size * 0.36, 0, x + size * 0.36, 0, x + Phaser.Math.FloatBetween(-0.25, 0.25) * size, -tall);
+      }
+    });
+  };
+  paint(0);
+  scene.events.on('update', paint);
+  g.once('destroy', () => scene.events.off('update', paint));
+  return g;
+}
+/** What flies: a crystal when no colour is given, fire, or a ball of that colour. */
+export interface Missile { spot: SpellSpot; color?: number; fire?: boolean }
+const shape = (scene: Phaser.Scene, m: Missile, long: number, thick: number) => (m.fire ? fireball(scene, thick * 0.8) : m.color === undefined ? crystal(scene, long, thick) : ball(scene, m.color, thick * 0.8));
 
 /** Where magic takes shape around the one casting it. */
 export function spotAt(at: Spot & { scale: number }, dir: number, spot: SpellSpot): Spot {
@@ -50,7 +74,7 @@ export function spotAt(at: Spot & { scale: number }, dir: number, spot: SpellSpo
 export async function formBolt(scene: Phaser.Scene, at: Spot & { scale: number }, dir: number, ms: number, m: Missile) {
   const to = spotAt(at, dir, m.spot);
   const upright = m.spot === 'ground' || m.spot === 'sky';
-  const bolt = shape(scene, m, 58, 18).setPosition(to.x, to.y).setScale(0).setRotation(upright ? -Math.PI / 2 : dir > 0 ? 0 : Math.PI);
+  const bolt = shape(scene, m, 58, 18).setPosition(to.x, to.y).setScale(0).setRotation(m.fire ? 0 : upright ? -Math.PI / 2 : dir > 0 ? 0 : Math.PI);
   for (let i = 0; i < 22; i++) {
     const angle = i * 2.4;
     const far = 46 + (i % 4) * 11;
@@ -63,8 +87,10 @@ export async function formBolt(scene: Phaser.Scene, at: Spot & { scale: number }
 
 /** Leaves small bits hanging in the air behind something flying. */
 function trail(scene: Phaser.Scene, bolt: Spot, m: Missile) {
-  const bit = scene.add.rectangle(bolt.x + Phaser.Math.Between(-8, 8), bolt.y + Phaser.Math.Between(-7, 7), 4, 4, m.color ?? (Math.random() < 0.5 ? PALE : ICE)).setDepth(FRONT);
-  scene.tweens.add({ targets: bit, y: bit.y + 12, alpha: 0, duration: 320, onComplete: () => bit.destroy() });
+  const side = m.fire ? Phaser.Math.Between(4, 9) : 4;
+  const bit = scene.add.rectangle(bolt.x + Phaser.Math.Between(-8, 8), bolt.y + Phaser.Math.Between(-7, 7), side, side, m.fire ? Phaser.Math.RND.pick(FLAMES) : (m.color ?? (Math.random() < 0.5 ? PALE : ICE))).setDepth(FRONT);
+  // Embers rise, everything else falls.
+  scene.tweens.add({ targets: bit, y: bit.y + (m.fire ? -18 : 12), alpha: 0, scale: m.fire ? 0.3 : 1, duration: 320, onComplete: () => bit.destroy() });
 }
 
 /** Leaves the caster: across the screen, up into the sky, or down into the ground. */
@@ -74,11 +100,18 @@ export async function throwBolt(scene: Phaser.Scene, bolt: Phaser.GameObjects.Gr
   bolt.destroy();
 }
 
+/** Straight from one to the other, when both can be seen. Resolves as it hits. */
+export async function hurlBolt(scene: Phaser.Scene, bolt: Phaser.GameObjects.Graphics, at: Spot, ms: number, m: Missile) {
+  bolt.setRotation(m.color === undefined ? Math.atan2(at.y - bolt.y, at.x - bolt.x) : 0);
+  await run(scene, bolt, ms, { x: at.x, y: at.y - 6, scale: 1.5, ease: 'Quad.easeIn', onUpdate: () => { trail(scene, bolt, m); trail(scene, bolt, m); } });
+  bolt.destroy();
+}
+
 /** Into the target, from wherever it was sent. Resolves as it hits. */
 export async function landBolt(scene: Phaser.Scene, at: Spot & { scale: number }, dir: number, ms: number, m: Missile) {
   const to = { x: at.x - dir * 18, y: at.y - 6 };
   const from = m.spot === 'sky' ? { x: at.x - dir * 36, y: -60 } : m.spot === 'ground' ? { x: at.x, y: at.y + 78 * at.scale } : { x: dir > 0 ? -60 : 540, y: at.y - (m.spot === 'head' ? 96 : 58) };
-  const bolt = shape(scene, m, 66, 20).setPosition(from.x, from.y).setRotation(Math.atan2(to.y - from.y, to.x - from.x));
+  const bolt = shape(scene, m, 66, 20).setPosition(from.x, from.y).setRotation(m.fire ? 0 : Math.atan2(to.y - from.y, to.x - from.x));
   await run(scene, bolt, ms, { ...to, onUpdate: () => trail(scene, bolt, m) });
   bolt.destroy();
 }
@@ -90,6 +123,23 @@ export function pour(scene: Phaser.Scene, at: Spot & { scale: number }, color: n
     const [from, to] = down ? [-10, at.y + 40 * at.scale] : [at.y + 58 * at.scale, at.y - 74 * at.scale];
     const bit = scene.add.rectangle(x, from, 3, down ? 16 : 9, i % 3 ? color : WHITE).setDepth(FRONT).setAlpha(0);
     scene.tweens.add({ targets: bit, y: to, alpha: { from: 1, to: 0.15 }, delay: (i / 30) * ms * 0.5, duration: Math.max(1, ms * 0.5), onComplete: () => bit.destroy() });
+  }
+}
+
+/** Fire flares up around someone, behind and in front of them, and dies down again. */
+export function blazeUp(scene: Phaser.Scene, at: Spot & { scale: number }, ms: number) {
+  const spots = [[-26, 34, 9], [22, 30, 10], [-8, 26, 13], [32, 44, 8], [-34, 48, 8], [8, 48, 12], [-18, 52, 10], [20, 54, 9]];
+  spots.forEach(([x, y, r], i) => {
+    const flame = fireball(scene, r).setPosition(at.x + x * at.scale, at.y + y * at.scale).setDepth(i < 3 ? 0 : FRONT).setScale(0);
+    scene.tweens.chain({ targets: flame, onComplete: () => flame.destroy(), tweens: [
+      { scaleX: 1, scaleY: 1.7, delay: i * 35, duration: ms * 0.25, ease: 'Back.easeOut' },
+      { scale: 0, y: flame.y - 34 * at.scale, delay: ms * 0.25, duration: ms * 0.45, ease: 'Sine.easeIn' },
+    ] });
+  });
+  for (let i = 0; i < 30; i++) {
+    const side = Phaser.Math.Between(3, 6);
+    const ember = scene.add.rectangle(at.x + Phaser.Math.Between(-36, 36), at.y + Phaser.Math.Between(-10, 46), side, side, Phaser.Math.RND.pick(FLAMES.slice(1))).setDepth(FRONT).setAlpha(0);
+    scene.tweens.add({ targets: ember, alpha: { from: 1, to: 0 }, y: ember.y - Phaser.Math.Between(50, 120), x: ember.x + Phaser.Math.Between(-16, 16), delay: Math.random() * ms * 0.6, duration: ms * 0.6, onComplete: () => ember.destroy() });
   }
 }
 

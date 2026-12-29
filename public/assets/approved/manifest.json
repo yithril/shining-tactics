@@ -1735,5 +1735,77 @@
     "width": 64,
     "height": 64,
     "createdAt": "2026-12-29T05:32:22.000Z"
+  },
+  {
+    "id": "set__boss_varn__front_my8ai65y3",
+    "category": "characters",
+    "file": "/assets/approved/characters/set__boss_varn__front_my8ai65y3.png",
+    "width": 128,
+    "height": 128,
+    "prompt": "A tall, proud general with two big curved ribbed black horns, long wavy black hair past the shoulders, pointed ears and pale rosy skin. Dark steel plate armor edged in gold, a high purple collar, a gold horned clasp at the throat, and a long black cloak lined with deep purple",
+    "createdAt": "2026-12-29T05:53:02.959Z",
+    "tags": [],
+    "usageCount": 0,
+    "styleVersion": 2
+  },
+  {
+    "id": "set__boss_varn__back_my8aj4ij3",
+    "category": "characters",
+    "file": "/assets/approved/characters/set__boss_varn__back_my8aj4ij3.png",
+    "width": 128,
+    "height": 128,
+    "prompt": "A tall, proud general with two big curved ribbed black horns, long wavy black hair past the shoulders, pointed ears and pale rosy skin. Dark steel plate armor edged in gold, a high purple collar, a gold horned clasp at the throat, and a long black cloak lined with deep purple",
+    "createdAt": "2026-12-29T05:53:47.477Z",
+    "tags": [],
+    "usageCount": 0,
+    "styleVersion": 2
+  },
+  {
+    "id": "set__boss_varn__map_my8aktxs0",
+    "category": "characters",
+    "file": "/assets/approved/characters/set__boss_varn__map_my8aktxs0.png",
+    "width": 192,
+    "height": 192,
+    "prompt": "A tall, proud general with two big curved ribbed black horns, long wavy black hair past the shoulders, pointed ears and pale rosy skin. Dark steel plate armor edged in gold, a high purple collar, a gold horned clasp at the throat, and a long black cloak lined with deep purple",
+    "createdAt": "2026-12-29T05:55:07.032Z",
+    "tags": [],
+    "usageCount": 0,
+    "styleVersion": 2
+  },
+  {
+    "id": "set__boss_varn__battle_my8alodw0",
+    "category": "characters",
+    "file": "/assets/approved/characters/set__boss_varn__battle_my8alodw0.png",
+    "width": 896,
+    "height": 256,
+    "prompt": "A tall, proud general with two big curved ribbed black horns, long wavy black hair past the shoulders, pointed ears and pale rosy skin. Dark steel plate armor edged in gold, a high purple collar, a gold horned clasp at the throat, and a long black cloak lined with deep purple",
+    "createdAt": "2026-12-29T05:55:46.503Z",
+    "tags": [],
+    "usageCount": 0,
+    "styleVersion": 2
+  },
+  {
+    "id": "bridge_rail_far_drawn",
+    "category": "tiles",
+    "file": "/assets/approved/tiles/bridge_rail_far_drawn.png",
+    "prompt": "one side of a wide wooden bridge with a railing [stands on water]",
+    "tags": [],
+    "usageCount": 0,
+    "styleVersion": 2,
+    "width": 64,
+    "height": 64,
+    "createdAt": "2026-12-29T05:32:22.000Z"
+  },
+  {
+    "id": "bridge_rail_near_drawn",
+    "category": "tiles",
+    "file": "/assets/approved/tiles/bridge_rail_near_drawn.png",
+    "prompt": "one side of a wide wooden bridge with a railing [stands on water]",
+    "tags": [],
+    "usageCount": 0,
+    "styleVersion": 2,
+    "width": 64,
+    "height": 64,
+    "createdAt": "2026-12-29T05:32:22.000Z"
   }
 ]

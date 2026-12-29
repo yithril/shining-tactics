@@ -81,6 +81,7 @@ export type SfxKind =
   | 'earth'
   | 'holy'
   | 'fairy'
+  | 'snap'
   | 'lightning'
   | 'item'
   | 'victory'
@@ -405,6 +406,9 @@ export class GameAudioManager {
         noise(0, 0.42, 380, 2400, 0.1);
         noise(0.3, 0.5, 2400, 520, 0.13);
         [2637, 3136, 2093, 2794, 3520, 2349, 3136].forEach((f, i) => schedule(f, 0.12 + i * 0.085, 0.24, 'sine', 0.026));
+        break;
+      case 'snap':
+        noise(0, 0.03, 2600, 1400, 0.3);
         break;
       case 'lightning':
         noise(0, 0.08, 4000, 4000, 0.25);

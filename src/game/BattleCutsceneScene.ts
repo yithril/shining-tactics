@@ -9,7 +9,7 @@ import type { AssetManifestEntry, CutsceneTiming, ElementType, HitLook, OwnMove,
 import { BACKDROP, placePicture, type FightPlace } from '../engine/backdrop';
 import { drawBackdrop } from './backdropArt';
 import { assetKey, BattleFigure, loadPictures, lookPictures } from './figures';
-import { blizzard, FRONT, formBolt, landBolt, pour, shatter, spotAt, throwBolt, healingLight, missileOf, raiseLight, sendLight } from './spellFx';
+import { blazeUp, blizzard, FRONT, formBolt, hurlBolt, landBolt, pour, shatter, spotAt, throwBolt, healingLight, missileOf, raiseLight, sendLight } from './spellFx';
 
 export interface CutsceneInitData {
   payload: BattleCutscenePayload;
@@ -47,6 +47,8 @@ const FEET = 58;
 /** How long each way of getting there takes, next to a leap. */
 const PACE: Record<Travel, number> = { leap: 1, swoop: 1.3, glide: 2, charge: 1, stay: 1.2 };
 const CLOSING_MS = 2600;
+/** Going between the map and a fight: down to black, and up again. */
+export const FADE_MS = 320;
 /** The last one a spell touched stays in view at least this long before the picture goes back to the caster. */
 const LAST_LOOK_MS = 1800;
 
@@ -74,6 +76,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
   private place?: FightPlace;
   private onCompleteCb!: () => void;
   private finished = false;
+  private leaving = false;
   private failsafeTimer: number | null = null;
   private gamepadLock = 250;
   private leftBox!: StatusBox;
@@ -98,6 +101,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
     this.place = data.place;
     this.onCompleteCb = data.onComplete;
     this.finished = false;
+    this.leaving = false;
     this.gamepadLock = 250;
     this.textSpeed = data.textSpeed;
     this.assets = data.assets ?? [];
@@ -116,6 +120,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
 
   create() {
     useFullDetail(this);
+    this.cameras.main.fadeIn(FADE_MS, 0, 0, 0);
     this.drawBackground();
     this.leftBox = this.createStatusBox(10, '#ff9ca3');
     this.rightBox = this.createStatusBox(296, '#9ec0ff');
@@ -133,7 +138,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
       if (ev.repeat || !['Enter', ' ', 'z', 'Z', 'Escape'].includes(ev.key)) return;
       ev.preventDefault();
       // Escape skips the whole thing.
-      if (ev.key === 'Escape') this.finish();
+      if (ev.key === 'Escape') this.leave();
       else this.hurry();
     };
     const skipZone = this.add.zone(240, 135, 480, 270).setInteractive({ useHandCursor: true });
@@ -155,7 +160,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
     // Finishing kills all tweens and timers, so a skipped sequence simply never resumes.
     const run = this.payload.kind === 'attack' ? this.playAttack(this.payload) : this.payload.kind === 'steal' ? this.playSteal(this.payload) : this.playCast(this.payload);
     // Stay on the result for a moment before going back to the map. A press skips it.
-    void run.then(() => this.pause(CLOSING_MS)).then(() => this.finish());
+    void run.then(() => this.pause(CLOSING_MS)).then(() => this.leave());
   }
 
   update(_time: number, delta: number) {
@@ -170,7 +175,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
     const pad = this.input.gamepad?.getPad(0);
     if (pad && (pad.A || pad.B)) {
       this.gamepadLock = 250;
-      if (pad.B) this.finish();
+      if (pad.B) this.leave();
       else this.hurry();
     }
   }
@@ -283,8 +288,56 @@ export class BattleCutsceneScene extends Phaser.Scene {
     for (const line of p.after) await this.sayAndPause(line);
   }
 
+  /** They were hit, and take their time to answer: the light fades, power gathers in a raised hand, a snap of the fingers, and it flies. */
+  private async answerWith(b: SuddenBlow, spell: NonNullable<SuddenBlow['spell']>, mover: Actor, victim: Actor, way: number) {
+    const t = this.timing;
+    const fx = ELEMENT_FX[spell.element];
+    const missile = { spot: 'hand' as const, color: spell.element === 'ice' ? undefined : fx.color, fire: spell.element === 'fire' };
+    const theirs = way < 0 ? this.leftBox : this.rightBox;
+    victim.figure.pose('ready');
+    const dark = this.add.rectangle(240, 135, 480, 270, 0x05060f, 1).setAlpha(0);
+    // Just in front of the background, behind everyone.
+    this.children.moveTo(dark, 1);
+    void this.tween(dark, 500, { alpha: 0.62 });
+    this.children.bringToTop(mover.body);
+    await this.say(`${b.by.name} will not let that go...`);
+    await this.wait(380);
+    mover.figure.pose('cast', 0);
+    this.sfx('cast');
+    const bolt = await formBolt(this, mover, way, 1150, missile);
+    // Held for a breath, then the snap.
+    await this.wait(320);
+    this.sfx('snap');
+    mover.figure.pose('cast', 1);
+    this.cameras.main.flash(130, (fx.color >> 16) & 255, (fx.color >> 8) & 255, fx.color & 255);
+    await this.tween(bolt, 260, { scale: 1.6, ease: 'Back.easeOut' });
+    const shout = this.say(`${spell.name}!`);
+    await this.wait(300);
+    mover.figure.pose('cast', 2);
+    this.sfx('swing');
+    await hurlBolt(this, bolt, victim, 420, missile);
+    await shout;
+    const dealt = b.strikes[0].damage;
+    this.sfx(fx.sfx);
+    victim.figure.pose('hurt');
+    this.cameras.main.shake(Math.min(500, t.impactMs), 0.018);
+    if (missile.fire) blazeUp(this, victim, t.impactMs + 400);
+    else this.burst(victim, fx.color, t.impactMs + 300, false);
+    this.floatText(victim, `${dealt}`, '#ffffff', t.impactMs);
+    theirs.setHp(b.hpBefore - dealt, t.impactMs * 0.6);
+    void this.tween(dark, 700, { alpha: 0 }).then(() => dark.destroy());
+    const words = this.say(dealt ? `${b.onName} takes ${dealt} damage.` : `${b.onName} is not hurt.`);
+    await this.wait(t.impactMs);
+    if (!b.ko) victim.figure.pose('ready');
+    this.settle(mover);
+    await words;
+    await this.pause();
+    if (b.ko) await this.fall(victim, b.onName);
+  }
+
   /** Someone hits back, or bursts in from the side of the picture to help a friend. */
   private async suddenBlow(b: SuddenBlow, attacker: Actor, defender: Actor, dir: number) {
+    if (b.kind === 'answer' && b.spell) return this.answerWith(b, b.spell, defender, attacker, -dir);
     const t = this.timing;
     const back = b.kind === 'riposte';
     const hero = back ? dir > 0 : dir < 0;
@@ -383,7 +436,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
     const icy = p.kind === 'spell' && p.element === 'ice';
     const spot = p.spot ?? 'hand';
     /** A spell that hurts is thrown; one that only slows or helps just gathers. Ice is a crystal, anything else a ball of light. */
-    const missile = { spot, color: icy ? undefined : fx.color };
+    const missile = { spot, color: icy ? undefined : fx.color, fire: p.element === 'fire' };
     const bolt = p.kind === 'spell' && !p.physical && (p.targets.some((x) => x.hp < x.hpBefore) || !p.targets.length);
     /** Healing is a golden ball that goes up from the healer and comes down on whoever needs it. */
     const heals = !p.physical && p.targets.some((x) => x.hp > x.hpBefore) && p.targets.every((x) => x.hp >= x.hpBefore);
@@ -450,7 +503,8 @@ export class BattleCutsceneScene extends Phaser.Scene {
         if (damaging) shatter(this, shown, FEET * shown.scale, t.impactMs + 500);
         // Keeps blowing while the words are read.
         blizzard(this, shown, t.impactMs + 900);
-      } else if (!heals) this.burst(shown, fx.color, t.impactMs, damaging);
+      } else if (missile.fire && damaging) blazeUp(this, shown, t.impactMs + 400);
+      else if (!heals) this.burst(shown, fx.color, t.impactMs, damaging);
       if (damaging) {
         shown.figure.pose('hurt');
         this.cameras.main.shake(Math.min(400, t.impactMs), 0.012);
@@ -751,6 +805,14 @@ export class BattleCutsceneScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(5);
     void this.tween(text, ms, { y: text.y - 10, ease: 'Sine.easeOut' }).then(() => text.destroy());
+  }
+
+  /** Fades to black, then hands back to the map, which fades in again. */
+  private leave() {
+    if (this.leaving || this.finished) return;
+    this.leaving = true;
+    this.cameras.main.once('camerafadeoutcomplete', () => this.finish());
+    this.cameras.main.fadeOut(FADE_MS, 0, 0, 0);
   }
 
   private finish() {

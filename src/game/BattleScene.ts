@@ -12,6 +12,7 @@ import { getSkillAffectedTiles, getSkillAimTiles, getWeaponTargetTiles } from '.
 import { HEALTH } from '../engine/looks';
 import { followOnMap, useFullDetail, viewCentre, SHARP_TEXT } from './artStyleConfig';
 import { fallDown, spinAndBurst, splash } from './defeatFx';
+import { FADE_MS } from './BattleCutsceneScene';
 import { TileArt } from './tileArt';
 import { loadPictures, type MapFigure } from './figures';
 import { createPerson } from './thingArt';
@@ -724,21 +725,25 @@ export class BattleScene extends Phaser.Scene {
     const { engine } = this.cfg;
     const [from, to] = payload.kind === 'attack' ? [payload.attacker, payload.defender] : payload.kind === 'steal' ? [payload.thief, payload.victim] : [payload.caster, payload.targets[0] ?? payload.caster];
     const at = (id: string) => engine.units.find((u) => u.id === id) ?? engine.getActiveUnit();
-    this.scene.launch('BattleCutsceneScene', {
-      payload,
-      place: fightPlace(engine.map, [...engine.tileRegistry.values()], at(from.id), at(to.id), (sq) => engine.getTileDefAt(sq.col, sq.row)),
-      textSpeed: this.cfg.settings.textSpeed,
-      timing: resolveCutsceneTiming(payload, this.cfg.cutsceneConfig, this.cfg.engine.skillRegistry),
-      onComplete: () => {
-        audioManager.stopOverlayBgm();
-        if (this.isDestroyed) return;
-        this.syncUnitSprites();
-        this.redrawTiles();
-        this.cfg.bus.emit('state:changed', undefined);
-        this.finishUnitTurn();
-      },
+    this.cameras.main.once('camerafadeoutcomplete', () => {
+      this.scene.launch('BattleCutsceneScene', {
+        payload,
+        place: fightPlace(engine.map, [...engine.tileRegistry.values()], at(from.id), at(to.id), (sq) => engine.getTileDefAt(sq.col, sq.row)),
+        textSpeed: this.cfg.settings.textSpeed,
+        timing: resolveCutsceneTiming(payload, this.cfg.cutsceneConfig, this.cfg.engine.skillRegistry),
+        onComplete: () => {
+          audioManager.stopOverlayBgm();
+          if (this.isDestroyed) return;
+          this.cameras.main.fadeIn(FADE_MS, 0, 0, 0);
+          this.syncUnitSprites();
+          this.redrawTiles();
+          this.cfg.bus.emit('state:changed', undefined);
+          this.finishUnitTurn();
+        },
+      });
+      this.scene.bringToTop('BattleCutsceneScene');
     });
-    this.scene.bringToTop('BattleCutsceneScene');
+    this.cameras.main.fadeOut(FADE_MS, 0, 0, 0);
   }
 
   private executeTargetAt(col: number, row: number) {

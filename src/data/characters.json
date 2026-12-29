@@ -4609,12 +4609,12 @@
     "movementClass": "foot",
     "weaponRange": [
       1,
-      2
+      1
     ],
     "stats": {
       "hp": 18,
       "mp": 6,
-      "att": 12,
+      "att": 4,
       "def": 4,
       "agi": 8,
       "mov": 5
@@ -4622,190 +4622,157 @@
     "aiProfile": "guard_zone",
     "spritePalette": {
       "primary": "#8c3350",
-      "secondary": "#47301e",
       "cape": "#2d4578",
-      "accent": "#f0c44d"
+      "accent": "#3a435c",
+      "secondary": "#9e6a3b"
     },
     "portraitMood": "boss",
-    "assetId": "set__boss_varn__map_my6ornqf0",
     "portraitAssetId": "portrait_boss_varn",
+    "gear": {
+      "weaponId": "short_sword",
+      "itemIds": []
+    },
+    "artWords": "A tall, proud general with two big curved ribbed black horns, long wavy black hair past the shoulders, pointed ears and pale rosy skin. Dark steel plate armor edged in gold, a high crimson collar, a gold horned clasp at the throat, and a long black cloak lined with crimson",
+    "picturesLocked": true,
+    "frontAssetId": "set__boss_varn__front_my8ai65y3",
+    "backAssetId": "set__boss_varn__back_my8aj4ij3",
+    "assetId": "set__boss_varn__map_my8aktxs0",
     "battleArt": {
-      "assetId": "set__boss_varn__battle_my6ot37g0",
+      "assetId": "set__boss_varn__battle_my8alodw0",
       "marks": [
         {
-          "x": 0.823,
-          "y": 0.489,
+          "x": 0.813,
+          "y": 0.5,
           "angle": 35,
           "shield": {
-            "x": 0.419,
-            "y": 0.48
+            "x": 0.387,
+            "y": 0.531
           }
         },
         {
-          "x": 0.811,
-          "y": 0.57,
+          "x": 0.789,
+          "y": 0.657,
           "angle": 35,
           "shield": {
+            "x": 0.351,
+            "y": 0.603
+          }
+        },
+        {
+          "x": 0.836,
+          "y": 0.369,
+          "angle": -25,
+          "shield": {
+            "x": 0.354,
+            "y": 0.54
+          }
+        },
+        {
+          "x": 0.725,
+          "y": 0.059,
+          "angle": -15,
+          "shield": {
+            "x": 0.297,
+            "y": 0.448
+          }
+        },
+        {
+          "x": 0.944,
+          "y": 0.473,
+          "angle": 90,
+          "shield": {
+            "x": 0.407,
+            "y": 0.543
+          }
+        },
+        {
+          "x": 0.875,
+          "y": 0.611,
+          "angle": 130,
+          "shield": {
+            "x": 0.3125,
+            "y": 0.559375
+          }
+        },
+        {
+          "x": 0.491,
+          "y": 0.615,
+          "angle": -145,
+          "shield": {
+            "x": 0.389,
+            "y": 0.58
+          }
+        },
+        {
+          "x": 0.329,
+          "y": 0.682,
+          "angle": -145,
+          "shield": {
+            "x": 0.323,
+            "y": 0.564
+          }
+        },
+        {
+          "x": 0.487,
+          "y": 0.516,
+          "angle": -145,
+          "shield": {
             "x": 0.384,
-            "y": 0.562
+            "y": 0.524
+          }
+        },
+        {
+          "x": 0.523,
+          "y": 0.588,
+          "angle": -145,
+          "shield": {
+            "x": 0.416,
+            "y": 0.561
           }
         },
         {
           "x": 0.352,
-          "y": 0.2,
-          "angle": -45,
-          "shield": {
-            "x": 0.714,
-            "y": 0.501
-          }
-        },
-        {
-          "x": 0.733,
-          "y": 0.064,
-          "angle": -15,
-          "shield": {
-            "x": 0.313,
-            "y": 0.411
-          }
-        },
-        {
-          "x": 0.965,
-          "y": 0.374,
-          "angle": 90,
-          "shield": {
-            "x": 0.443,
-            "y": 0.457
-          }
-        },
-        {
-          "x": 0.823,
-          "y": 0.785,
-          "angle": 130,
-          "shield": {
-            "x": 0.47,
-            "y": 0.558
-          }
-        },
-        {
-          "x": 0.34,
-          "y": 0.605,
+          "y": 0.696,
           "angle": -145,
           "shield": {
-            "x": 0.358,
-            "y": 0.487
+            "x": 0.35,
+            "y": 0.575
           }
         },
         {
-          "x": 0.311,
-          "y": 0.605,
+          "x": 0.312,
+          "y": 0.693,
           "angle": -145,
           "shield": {
-            "x": 0.325,
-            "y": 0.484
+            "x": 0.322,
+            "y": 0.576
           }
         },
         {
-          "x": 0.458,
-          "y": 0.535,
-          "angle": -145,
-          "shield": {
-            "x": 0.389,
-            "y": 0.466
-          }
-        },
-        {
-          "x": 0.559,
-          "y": 0.414,
-          "angle": -145,
-          "shield": {
-            "x": 0.452,
-            "y": 0.437
-          }
-        },
-        {
-          "x": 0.331,
-          "y": 0.623,
-          "angle": -145,
-          "shield": {
-            "x": 0.341,
-            "y": 0.5
-          }
-        },
-        {
-          "x": 0.29,
-          "y": 0.618,
-          "angle": -145,
-          "shield": {
-            "x": 0.303,
-            "y": 0.502
-          }
-        },
-        {
-          "x": 0.764,
-          "y": 0.638,
+          "x": 0.805,
+          "y": 0.472,
           "angle": 150,
           "shield": {
-            "x": 0.34,
-            "y": 0.445
+            "x": 0.328,
+            "y": 0.599
           }
         },
         {
-          "x": 0.834,
-          "y": 0.772,
-          "angle": 90,
+          "x": 0.3,
+          "y": 0.985,
+          "angle": -90,
           "shield": {
-            "x": 0.603,
-            "y": 0.818
+            "x": 0.579,
+            "y": 0.921
           }
         }
-      ],
-      "attacks": {
-        "bare": {
-          "assetId": "set__boss_varn__bare_my6oqqh10",
-          "marks": [
-            {
-              "x": 0.447,
-              "y": 0.325,
-              "angle": 0,
-              "shield": {
-                "x": 0.748,
-                "y": 0.53
-              }
-            },
-            {
-              "x": 0.428,
-              "y": 0.16,
-              "angle": 0,
-              "shield": {
-                "x": 0.701,
-                "y": 0.469
-              }
-            },
-            {
-              "x": 0.929,
-              "y": 0.391,
-              "angle": 0,
-              "shield": {
-                "x": 0.616,
-                "y": 0.484
-              }
-            },
-            {
-              "x": 0.745,
-              "y": 0.519,
-              "angle": 0,
-              "shield": {
-                "x": 0.411,
-                "y": 0.422
-              }
-            }
-          ]
-        }
-      }
+      ]
     },
-    "frontAssetId": "set__boss_varn__front_my6op1yi2",
-    "backAssetId": "set__boss_varn__back_my6opwqq0",
-    "artWords": "A horned tiefling general with a really bad disposition"
+    "answer": {
+      "skillId": "blaze_1",
+      "chance": 50,
+      "name": "Cinder Snap"
+    }
   },
   {
     "id": "goblin_raider",

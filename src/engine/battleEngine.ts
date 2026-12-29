@@ -69,6 +69,8 @@ export interface BattleUnitState {
   /** What is on them for a while. */
   conditions: Condition[];
   undead: boolean;
+  /** The spell they may throw back when hit. */
+  answer?: CharacterDef['answer'];
   /** Skills that can only be used once, and were. */
   spent: string[];
   /** What they carry to use. Left out, they share the bag. */
@@ -102,7 +104,9 @@ export interface Loot { item: ItemDef; odds: number }
 
 /** Nobody chose this: someone hit back, or a friend burst in. */
 export interface SuddenBlow {
-  kind: 'riposte' | 'cheap_shot';
+  kind: 'riposte' | 'cheap_shot' | 'answer';
+  /** The spell of an answer. Its element decides what is thrown. */
+  spell?: { name: string; element: ElementType };
   by: CutsceneUnit;
   on: string;
   onName: string;
@@ -408,6 +412,7 @@ export class BattleEngine {
       initiative: this.dice ? this.dice() * INITIATIVE_DIE : 0,
       conditions: [],
       undead: Boolean(def.undead),
+      answer: def.answer,
       spent: [],
       charms: def.charms,
       herbsLeft: def.faction === 'player' ? this.freeHerbs : 0,
@@ -1040,7 +1045,7 @@ export class BattleEngine {
     };
   }
 
-  /** After an attack: whoever was missed may hit back, and a duelist close by may join in. */
+  /** After an attack: whoever was missed may hit back, whoever was hit may answer with a spell, and a duelist close by may join in. */
   private suddenly(attacker: BattleUnitState, defender: BattleUnitState, strikes: readonly StrikeResult[], dist: number, rng: RngFn): { blows: SuddenBlow[]; after: string[] } {
     const blows: SuddenBlow[] = [];
     const after: string[] = [];
@@ -1058,7 +1063,16 @@ export class BattleEngine {
     };
     const free = (u: BattleUnitState) => u.alive && !heldBy(u) && !playsItselfNow(u);
     if (dist === 1 && defender.faction !== attacker.faction && free(defender) && strikes.some((s) => !s.hit) && rngBelow(rng, riposteOdds(defender))) blow('riposte', defender, attacker, 100);
-    const helper = defender.faction === attacker.faction ? undefined : this.units.find((u) => u !== attacker && free(u) && u.faction === attacker.faction && manhattan(u, defender) <= CHEAP_SHOT_REACH && rngBelow(rng, cheapShotOdds(u)));
+    const spell = this.skillRegistry.get(defender.answer?.skillId ?? '');
+    if (spell && defender.faction !== attacker.faction && free(defender) && strikes.some((s) => s.hit) && dist <= spell.range[1] && rngBelow(rng, defender.answer!.chance)) {
+      const by = toCutsceneUnit(defender);
+      const { who, before, dealt } = this.hurt(attacker, spell.power, spell.element, true);
+      const name = defender.answer!.name || spell.name;
+      this.pushLog(`${defender.name} answers with ${name} for ${dealt} dmg.`);
+      blows.push({ kind: 'answer', spell: { name, element: spell.element }, by, on: who.id, onName: who.name, strikes: [{ hit: true, crit: false, damage: dealt }], hpBefore: before, ko: !who.alive });
+      after.push(...this.reward(defender, [{ unit: who, dealt }], 0, rng));
+    }
+    const helper = !attacker.alive || defender.faction === attacker.faction ? undefined : this.units.find((u) => u !== attacker && free(u) && u.faction === attacker.faction && manhattan(u, defender) <= CHEAP_SHOT_REACH && rngBelow(rng, cheapShotOdds(u)));
     if (helper && defender.alive) blow('cheap_shot', helper, defender, CHEAP_SHOT_PCT);
     return { blows, after };
   }

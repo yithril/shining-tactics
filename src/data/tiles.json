@@ -91,6 +91,28 @@
     "assetId": "bridge_lower_drawn"
   },
   {
+    "id": "bridge_rail_near",
+    "name": "Bridge railing, near side",
+    "code": "Q",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": 1,
+      "aquatic": 1
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#876240",
+      "accent": "#ab8156",
+      "highlight": "#cfd8e8"
+    },
+    "set": "Outdoors",
+    "stands": true,
+    "assetId": "bridge_rail_near_drawn"
+  },
+  {
     "id": "bridge_upper",
     "name": "Wide bridge, far side",
     "code": "X",
@@ -112,6 +134,28 @@
     "fightAssetId": "set__waterfall_bridge__fight_own",
     "stands": true,
     "assetId": "bridge_upper_drawn"
+  },
+  {
+    "id": "bridge_rail_far",
+    "name": "Bridge railing, far side",
+    "code": "K",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": 1,
+      "aquatic": 1
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#876240",
+      "accent": "#ab8156",
+      "highlight": "#cfd8e8"
+    },
+    "set": "Outdoors",
+    "stands": true,
+    "assetId": "bridge_rail_far_drawn"
   },
   {
     "id": "water",

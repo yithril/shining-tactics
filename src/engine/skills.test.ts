@@ -267,6 +267,20 @@ describe('passives', () => {
     expect(scene.then?.map((b) => b.kind)).toEqual(['riposte']);
     expect([me.hp, g.hp < 100]).toEqual([100, true]);
   });
+  it('anyone with an answer may throw a spell back when hit, but not when missed, out of reach or beaten', () => {
+    const answer = { skillId: 'blaze_1', chance: 50 };
+    const swing = (rolls: number[], hp = 100) => {
+      const { e, me, foes: [g] } = field([[4, 3]]);
+      Object.assign(g, { answer, hp });
+      return { me, scene: e.performBasicAttack(g.id, dice(...rolls))! };
+    };
+    const { me, scene } = swing([0.5, 0.5, 0.5, 0.1]);
+    expect(scene.then?.map((b) => [b.kind, b.on])).toEqual([['answer', me.id]]);
+    expect(me.hp).toBeLessThan(100);
+    expect(swing([0.5, 0.5, 0.5, 0.9]).scene.then).toBeUndefined();
+    expect(swing([0, 0.1]).scene.then).toBeUndefined();
+    expect(swing([0.5, 0.5, 0.5, 0.1], 1).scene.then).toBeUndefined();
+  });
   it('Cheap Shot joins any friend within two squares, and nobody further away', () => {
     for (const [friend, joins] of [[[4, 1], true], [[4, 0], false]] as const) {
       const { e, pal, foes: [g] } = field([[4, 3]], { friend: [...friend] });

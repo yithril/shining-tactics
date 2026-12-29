@@ -4,7 +4,7 @@ import type { SfxKind } from './audio';
 /** The sounds that come with the game, made by scripts/make_sounds.py. Until a file has arrived, or without one, a simple tone plays. */
 export const STARTER_SOUNDS = [
   'windup', 'swing', 'arrow', 'claw', 'bite', 'hit', 'crit', 'miss', 'ko', 'burst', 'steal',
-  'cast', 'ice', 'fire', 'earth', 'lightning', 'holy', 'fairy', 'item',
+  'cast', 'ice', 'fire', 'earth', 'lightning', 'holy', 'fairy', 'snap', 'item',
   'ui_move', 'ui_confirm', 'ui_cancel', 'ui_error', 'cursor_lock', 'victory', 'defeat',
   'step', 'portal', 'coin', 'crate_push', 'switch_click', 'forge_clang', 'recruit_fanfare', 'promote_fanfare',
 ] as const satisfies readonly SfxKind[];
@@ -47,6 +47,7 @@ export const SOUND_GROUPS: Array<{ name: string; sounds: SoundSpot[] }> = [
     { kind: 'lightning', name: 'Lightning', ask: 'A sharp crack of lightning with thunder' },
     { kind: 'holy', name: 'Healing', ask: 'Gentle warm chimes, healing light' },
     { kind: 'fairy', name: 'The healing light flies in', ask: 'A soft airy whoosh of a tiny fairy flying past, with sparkling bells', seconds: 1 },
+    { kind: 'snap', name: 'Fingers snapping', ask: 'One sharp snap of the fingers, echoing in a large hall', seconds: 1 },
     { kind: 'item', name: 'Using an item', ask: 'A small glass bottle opening and a sip' },
   ] },
   { name: 'Menus', sounds: [

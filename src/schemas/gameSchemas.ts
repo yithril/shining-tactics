@@ -361,6 +361,8 @@ export const CharacterDefSchema = z.object({
   moves: z.object({ rest: OwnMoveSchema, attack: OwnMoveSchema, cast: OwnMoveSchema, hurt: OwnMoveSchema, fallen: OwnMoveSchema }).partial().optional(),
   travel: TravelSchema.optional(),
   hitLook: HitLookSchema.optional(),
+  /** Hit by a weapon, they may answer at once with this spell, for free. `chance` is out of 100. `name` is what they call it, if not by the spell's own name. */
+  answer: z.object({ skillId: z.string().min(1), chance: z.number().int().min(1).max(100), name: z.string().optional() }).optional(),
   /** Spells that appear somewhere else when this one casts them, by spell id. */
   spellSpots: z.record(z.string(), SpellSpotSchema).optional(),
 });
