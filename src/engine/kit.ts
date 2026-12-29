@@ -48,7 +48,8 @@ export function rollKitLevel(kit: Kit, levels: number, soFar: Gains, rng: RngFn)
 }
 
 const RANGES: Record<WeaponKind, [number, number]> = { none: [1, 1], sword: [1, 1], axe: [1, 1], staff: [1, 1], dagger: [1, 1], spear: [1, 2], bow: [2, 3], gun: [1, 2] };
-export const rangeOf = (kind: WeaponKind): [number, number] => [...RANGES[kind]];
+/** The nearest and farthest square a weapon hits. One of its own `reach` changes the farthest. */
+export const rangeOf = (kind: WeaponKind, reach?: number): [number, number] => [RANGES[kind][0], Math.max(RANGES[kind][0], reach ?? RANGES[kind][1])];
 
 /** Bare fists get stronger with their owner, since there is nothing better to buy. */
 export function fistsOf(kit: Kit, level: number): number {

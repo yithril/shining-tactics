@@ -537,6 +537,8 @@ export const ItemDefSchema = z.object({
     .optional(),
   assetId: z.string().optional(),
   weaponKind: WeaponKindSchema.optional(),
+  /** How many squares this weapon reaches, when it is not the usual for its kind. */
+  reach: z.number().int().min(1).max(9).optional(),
   heldPicture: HeldPictureSchema.optional(),
   /** Classes that may wear it; empty or missing means everyone. */
   usableBy: z.array(z.string()).optional(),

@@ -48,8 +48,9 @@ describe('The heroes from the spreadsheet', () => {
   });
 
   it('shoot from where their weapon reaches', () => {
-    const range = (id: string) => heroesAt(data, [id], 1)[0].weaponRange;
+    const range = (id: string, reach?: number) => heroesAt({ ...data, items: data.items.map((i) => ({ ...i, reach })) }, [id], 1)[0].weaponRange;
     expect(range('rook')).toEqual([2, 3]);
+    expect(range('rook', 2)).toEqual([2, 2]);
     expect(range('fizzle')).toEqual([1, 2]);
     expect(range('thane')).toEqual([1, 1]);
   });

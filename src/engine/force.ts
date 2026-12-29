@@ -73,7 +73,7 @@ export function buildForce(
         look: lookOf(c, promotion),
         weapon,
         ...(charms.dodge || charms.hurts || charms.casts.length ? { charms } : {}),
-        ...(c.kit ? { weaponRange: rangeOf(weapon.kind), promoted: Boolean(promotion), grown: { levels: level - c.level, gains } } : { disciplines: getMemberDisciplines(roster, c.id) }),
+        ...(c.kit ? { weaponRange: rangeOf(weapon.kind, worn('weapon')?.reach), promoted: Boolean(promotion), grown: { levels: level - c.level, gains } } : { disciplines: getMemberDisciplines(roster, c.id) }),
         stats: {
           ...c.stats,
           mov: Math.max(1, c.stats.mov + sum('mov')),

@@ -65,6 +65,7 @@
       "att": 6
     },
     "weaponKind": "bow",
+    "reach": 2,
     "heldPicture": {
       "assetId": "set__short_bow__held_my88iyov0",
       "gripX": 0.73,

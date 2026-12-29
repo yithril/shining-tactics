@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { rangeOf } from '../../engine/kit';
 import { setOf, tileSets } from '../../engine/layers';
 import { changesGround, isFixed, isSpell, SPELL_EFFECTS, type SpellEffect } from '../../engine/spells';
 import { usesOf } from '../../engine/uses';
@@ -469,6 +470,7 @@ function InTheHand({ item, set }: { item: ItemDef; set: (p: Partial<ItemDef>) =>
         <div className="pose-stage" style={{ width: 200 }}><BattlePicture look={lookOf(holder)} assets={s.approvedAssets} weapon={shield ? weaponOf(s.items.find((i) => i.kind === 'weapon' && (i.weaponKind ?? 'sword') === 'sword'), item) : weaponOf(item)} hero size={200} pose="ready" frame={0} /></div>
         <div className="stack">
           {!shield && <Pick label="How it is used" value={item.weaponKind ?? 'sword'} groups={WEAPON_KINDS} onChange={(v) => set({ weaponKind: v as WeaponKind })} />}
+          {!shield && <NumberField label="Reaches (squares)" min={rangeOf(item.weaponKind ?? 'sword')[0]} max={9} value={rangeOf(item.weaponKind ?? 'sword', item.reach)[1]} onCommit={(n) => set({ reach: n === rangeOf(item.weaponKind ?? 'sword')[1] ? undefined : n })} />}
           <PictureMaker
             title="Its picture" tip={`64 by 64, upright.${shield ? '' : ' A longer weapon can be up to 128 by 128.'} Until there is one, a simple drawing is used.`}
             owner={item.id} slot="held" category="items" prompt={words}
