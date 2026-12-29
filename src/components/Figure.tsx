@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { cutBehind } from '../engine/portraitCut';
-import { FIST, splitAtHand } from '../engine/grip';
+import { ARROW_COLOUR, bowTips, FIST, PULLED, pullTo, splitAtHand, STRING_COLOUR, stringOf, turnedRound } from '../engine/grip';
 import { MOVE_SIZE, QUIET_BEAT, shownIn } from '../engine/signature';
 import { BATTLE_COLS, BATTLE_SIZE, hover, IDLE_MS, MAP_SIZE, motionOf, POSES, recolor, stepShifts, walkFrame, walkSheet, type Facing, type Look, type Pose, type Weapon } from '../engine/looks';
 import { resolveAssetUrl } from '../engine/publish';
@@ -194,6 +194,8 @@ export function BattlePicture({ look, assets, weapon: holds, hero, pose = 'ready
     const grip = weapon.picture ? { x: weapon.picture.gripX, y: weapon.picture.gripY, angle: weapon.picture.angle } : { ...STAND_IN_GRIP, angle: 0 };
     const own = weapon.shield?.picture;
     const strap = own ? { x: own.gripX, y: own.gripY, angle: own.angle } : { ...SHIELD_GRIP, angle: 0 };
+    const bow = weapon.kind === 'bow' && weapon.picture ? parts.held : null;
+    const tips = bow && bowTips(canvas(bow.width, bow.height, (g) => g.drawImage(bow, 0, 0)).getContext('2d')!.getImageData(0, 0, bow.width, bow.height).data, bow.width, bow.height);
     setPaint(() => (g: CanvasRenderingContext2D, now: number) => {
       g.save();
       if (look.flies && frame === undefined && pose !== 'fallen') g.translate(0, hover(now, 14, 3));
@@ -213,6 +215,7 @@ export function BattlePicture({ look, assets, weapon: holds, hero, pose = 'ready
         g.save();
         g.translate(edge + spot.x * size, edge + spot.y * size);
         g.rotate(((turn + by.angle) * Math.PI) / 180);
+        if (thing === parts.held && turnedRound(weapon.kind, hero)) g.scale(-1, 1);
         // The hand sits at 0, 0, with the blade above it.
         if (part) { g.beginPath(); g.rect(-128, part === 'front' ? -128 : 0, 256, 128); g.clip(); }
         const [w, h] = thing === parts.shield ? [64, 64] : [thing.width, thing.height];
@@ -230,7 +233,22 @@ export function BattlePicture({ look, assets, weapon: holds, hero, pose = 'ready
         body();
         g.restore();
       };
-      if (mark?.behind) { hand(); body(); } else if (splitAtHand(weapon.kind)) { hand('heel'); body(); hand('front'); fist(); } else { body(); hand(); fist(); }
+      const pull = own && at === PULLED && mark ? pullTo(mark, size) : undefined;
+      /** The string, and the arrow on it while it is pulled. */
+      const string = () => {
+        if (!tips || !bow || !mark) return;
+        const lines = stringOf(tips, grip, { w: bow.width, h: bow.height }, mark.angle + grip.angle, turnedRound(weapon.kind, hero), pull);
+        const draw = (points: ReadonlyArray<{ x: number; y: number }>, colour: number, width: number) => {
+          g.strokeStyle = `#${colour.toString(16).padStart(6, '0')}`;
+          g.lineWidth = width;
+          g.beginPath();
+          points.forEach((p) => g.lineTo(edge + mark.x * size + p.x, edge + mark.y * size + p.y));
+          g.stroke();
+        };
+        draw(lines.string, STRING_COLOUR, 1);
+        if (lines.arrow) draw(lines.arrow, ARROW_COLOUR, 2);
+      };
+      if (mark?.behind) { string(); hand(); body(); } else if (splitAtHand(weapon.kind)) { hand('heel'); body(); hand('front'); fist(); } else { if (pull) string(); body(); hand(); if (!pull) string(); fist(); }
       put(parts.shield, mark?.shield, strap, 0);
       g.restore();
       const dot = showMark === 'shield' ? mark?.shield : showMark && mark;
@@ -239,7 +257,7 @@ export function BattlePicture({ look, assets, weapon: holds, hero, pose = 'ready
         g.fillRect(32 + dot.x * BATTLE_SIZE - 4, 32 + dot.y * BATTLE_SIZE - 4, 8, 8);
       }
     });
-  }, [parts, pose, frame, shownMarks, showMark, weapon.kind, weapon.picture, weapon.shield, look.flies, look.moves?.rest]);
+  }, [parts, pose, frame, shownMarks, showMark, weapon.kind, weapon.picture, weapon.shield, hero, look.flies, look.moves?.rest]);
   const ref = useCanvas(paint, frame !== undefined, look.flies || look.moves?.rest ? QUIET_BEAT / 2 : undefined);
   // The canvas has room around the body so a long weapon is not cut off.
   return <canvas ref={ref} width={BATTLE_SIZE + 64} height={BATTLE_SIZE + 64} className="wb-pixel" style={{ width: size, height: size }} aria-hidden="true" />;

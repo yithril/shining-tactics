@@ -10,6 +10,40 @@ export interface Hands { lead: Spot; trail: Spot }
 export const FIST = 6;
 /** What sticks out behind the hand goes behind the arm and body, or it shows through them. A bow is held in front, whole. */
 export const splitAtHand = (kind: string) => kind !== 'bow';
+/** Bows are drawn for someone facing right. Heroes face left, so theirs is turned round, with the string toward them. */
+export const turnedRound = (kind: string, hero: boolean) => hero && kind === 'bow';
+
+/** Both ends of a bow, 0 to 1 across its picture. The game ties the string between them, so the picture has none. */
+export function bowTips(px: ArrayLike<number>, w: number, h: number): [Spot, Spot] | null {
+  const row = (y: number) => Array.from({ length: w }, (_, x) => x).filter((x) => px[(y * w + x) * 4 + 3] >= 128);
+  const rows = Array.from({ length: h }, (_, y) => y).filter((y) => row(y).length);
+  if (rows.length < 2) return null;
+  const at = (y: number): Spot => { const xs = row(y); return { x: (xs.reduce((a, b) => a + b, 0) / xs.length + 0.5) / w, y: (y + 0.5) / h }; };
+  return [at(rows[0]), at(rows[rows.length - 1])];
+}
+/** The shooting picture where the string is pulled back. */
+export const PULLED = 1;
+export const STRING_COLOUR = 0xe8d8b4;
+export const ARROW_COLOUR = 0x9e6a3b;
+
+/**
+ * The lines of the string, and of the arrow while it is pulled, in pixels from the hand that holds the bow.
+ * `pull` is where the other hand is, from the same spot.
+ */
+export function stringOf(tips: readonly [Spot, Spot], grip: Spot, size: { w: number; h: number }, angle: number, round: boolean, pull?: Spot) {
+  const turn = (angle * Math.PI) / 180;
+  const [top, bottom] = tips.map((t) => {
+    const x = (t.x - grip.x) * size.w * (round ? -1 : 1);
+    const y = (t.y - grip.y) * size.h;
+    return { x: x * Math.cos(turn) - y * Math.sin(turn), y: x * Math.sin(turn) + y * Math.cos(turn) };
+  });
+  if (!pull) return { string: [top, bottom], arrow: null };
+  const far = Math.hypot(pull.x, pull.y) || 1;
+  // The point sticks out a little past the bow.
+  return { string: [top, pull, bottom], arrow: [pull, { x: (-pull.x / far) * 8, y: (-pull.y / far) * 8 }] };
+}
+/** From the bow hand to the other one. The shield mark sits just above that hand. */
+export const pullTo = (mark: HandMark, size: number): Spot | undefined => mark.shield && { x: (mark.shield.x - mark.x) * size, y: (mark.shield.y + 0.05 - mark.y) * size };
 /** From the wrist, which is what PixelLab finds, to the middle of the fist. */
 const TO_FIST = 5 / 128;
 /** Further than this from where the pose put it, a hand is more likely a mistake. */

@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { FIST, splitAtHand } from '../engine/grip';
+import { ARROW_COLOUR, bowTips, FIST, PULLED, pullTo, splitAtHand, STRING_COLOUR, stringOf, turnedRound } from '../engine/grip';
 import { MOVE_SIZE, QUIET_BEAT, shownIn } from '../engine/signature';
 import { BATTLE_COLS, BATTLE_SIZE, hover, MAP_SIZE, motionOf, POSES, recolor, stepShifts, walkFrame, walkSheet, type AttackMotion, type Facing, type Look, type Pose, type Weapon } from '../engine/looks';
 import { resolveAssetUrl } from '../engine/publish';
@@ -68,6 +68,19 @@ function shiftsOf(scene: Phaser.Scene, key: string, rows: 1 | 3): number[] {
   const size = width / 3;
   known.shifts = stepShifts(g.getImageData(0, 0, width, height).data, width, size, rows).map((s) => s / size);
   return known.shifts;
+}
+
+/** Where the string of a bow is tied. Worked out once per picture. */
+function tipsOf(scene: Phaser.Scene, key: string) {
+  const texture = scene.textures.get(key);
+  const known = texture.customData as { tips?: ReturnType<typeof bowTips> };
+  if (known.tips !== undefined) return known.tips;
+  const source = texture.getSourceImage() as HTMLImageElement;
+  const { width, height } = source;
+  const g = Object.assign(document.createElement('canvas'), { width, height }).getContext('2d')!;
+  g.drawImage(source, 0, 0);
+  known.tips = bowTips(g.getImageData(0, 0, width, height).data, width, height);
+  return known.tips;
 }
 
 /** Someone on a map: steps in place, walks, and turns. */
@@ -168,6 +181,10 @@ export class BattleFigure {
   /** The same picture as the body, showing only the hand, so fingers close over the handle. */
   private readonly fist: Phaser.GameObjects.Image;
   private readonly shield: Phaser.GameObjects.Image | null;
+  /** The string of a bow, and the arrow on it. */
+  private readonly string: Phaser.GameObjects.Graphics | null = null;
+  private readonly tips: ReturnType<typeof bowTips> = null;
+  private readonly round: boolean;
   private readonly shieldTurn: number;
   private readonly base: { key: string; marks: HandMark[] };
   private readonly attack: { key: string; marks: HandMark[] } | null;
@@ -205,7 +222,13 @@ export class BattleFigure {
       if (!scene.textures.exists(key)) canvasTexture(scene, key, 64, 64, (g) => drawWeapon(g, weapon.kind));
     }
     // Drawn at its own size, so a long staff is a taller picture.
-    this.weapon = key ? scene.add.image(0, 0, key).setOrigin(this.held.x, this.held.y) : null;
+    const round = turnedRound(weapon.kind, hero);
+    this.round = round;
+    if (art && key && weapon.kind === 'bow') {
+      this.tips = tipsOf(scene, key);
+      this.string = scene.add.graphics();
+    }
+    this.weapon = key ? scene.add.image(0, 0, key).setFlipX(round).setOrigin(round ? 1 - this.held.x : this.held.x, this.held.y) : null;
     if (key && this.weapon && splitAtHand(weapon.kind)) {
       this.heel = scene.add.image(0, 0, key).setOrigin(this.held.x, this.held.y);
       const { width, height } = this.weapon.frame;
@@ -219,7 +242,7 @@ export class BattleFigure {
       ? scene.add.image(0, 0, shieldArt ? assetKey(shieldArt.assetId) : 'shield').setDisplaySize(64, 64).setOrigin(shieldArt?.gripX ?? SHIELD_GRIP.x, shieldArt?.gripY ?? SHIELD_GRIP.y)
       : null;
     this.shieldTurn = shieldArt?.angle ?? 0;
-    this.inner = scene.add.container(0, 0, [this.heel, this.image, this.weapon, this.fist, this.shield].filter((i) => i !== null));
+    this.inner = scene.add.container(0, 0, [this.heel, this.image, this.weapon, this.string, this.fist, this.shield].filter((i) => i !== null));
     this.body = scene.add.container(x, y, [this.inner]);
     const tick = () => this.tick();
     scene.events.on('update', tick);
@@ -296,6 +319,18 @@ export class BattleFigure {
     this.show(p.row, p.list[at]);
   }
 
+  /** Ties the string to the bow. Pulled, it runs behind the body to the other hand. */
+  private tie(pull: { x: number; y: number } | undefined, behind: boolean) {
+    const { string, tips, weapon } = this;
+    if (!string || !tips || !weapon) return;
+    const lines = stringOf(tips, this.held, { w: weapon.width, h: weapon.height }, weapon.angle, this.round, pull);
+    string.clear().setPosition(weapon.x, weapon.y);
+    string.lineStyle(1, STRING_COLOUR).strokePoints(lines.string as Phaser.Math.Vector2[]);
+    if (lines.arrow) string.lineStyle(2, ARROW_COLOUR).strokePoints(lines.arrow as Phaser.Math.Vector2[]);
+    if (pull || behind) this.inner.sendToBack(string);
+    else this.inner.bringToTop(string).bringToTop(this.fist);
+  }
+
   private show(sheet: Row, frame: number) {
     const size = sheet.size ?? BATTLE_SIZE;
     this.image.setTexture(sheet.key, String(frame)).setDisplaySize(size, size);
@@ -306,6 +341,7 @@ export class BattleFigure {
     this.fist.setVisible(Boolean(this.weapon && holds && !mark?.behind));
     this.weapon?.setVisible(holds);
     this.heel?.setVisible(holds);
+    this.string?.setVisible(holds);
     if (!this.weapon || !mark || !holds) return;
     this.weapon.setPosition((mark.x - 0.5) * size, (mark.y - 0.5) * size).setAngle(mark.angle + this.held.angle);
     this.heel?.setPosition(this.weapon.x, this.weapon.y).setAngle(this.weapon.angle);
@@ -316,6 +352,7 @@ export class BattleFigure {
       this.fist.setCrop((mark.x * size - FIST) * k, (mark.y * size - FIST) * k, FIST * 2 * k, FIST * 2 * k);
       this.inner.bringToTop(this.weapon).bringToTop(this.fist);
     }
+    this.tie(sheet === this.attack && frame === PULLED ? pullTo(mark, size) : undefined, Boolean(mark.behind));
     if (this.shield) this.inner.bringToTop(this.shield);
   }
 }

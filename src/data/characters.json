@@ -1514,9 +1514,9 @@
     },
     "frontAssetId": "set__kel__front_my8864cw0",
     "backAssetId": "set__kel__back_my880ijv0",
+    "picturesLocked": true,
     "castWords": "A quiet, heartfelt prayer: head bowed, both hands pressed closely together, one just above the other",
-    "castPose": "pray",
-    "picturesLocked": true
+    "castPose": "pray"
   },
   {
     "id": "truffles",
@@ -1980,12 +1980,13 @@
       "mov": 5
     },
     "spritePalette": {
-      "primary": "#242454",
-      "secondary": "#6e4624",
-      "cape": "#6c3c3c",
-      "accent": "#9c8484"
+      "primary": "#38589e",
+      "secondary": "#47301e",
+      "cape": "#8f3926",
+      "accent": "#f4f7ff"
     },
     "portraitMood": "hero",
+    "assetId": "set__aldric__map_my88dmqo0",
     "portraitAssetId": "portrait_aldric",
     "joins": "start",
     "minBond": 0,
@@ -2010,7 +2011,190 @@
         },
         "portraitAssetId": "portrait_aldric_promoted"
       }
-    ]
+    ],
+    "battleArt": {
+      "assetId": "set__aldric__battle_my88gjcq0",
+      "marks": [
+        {
+          "x": 0.216,
+          "y": 0.467,
+          "angle": -35,
+          "shield": {
+            "x": 0.544,
+            "y": 0.516
+          }
+        },
+        {
+          "x": 0.217,
+          "y": 0.532,
+          "angle": -35,
+          "shield": {
+            "x": 0.526,
+            "y": 0.56
+          }
+        },
+        {
+          "x": 0.261,
+          "y": 0.72,
+          "angle": -160,
+          "shield": {
+            "x": 0.638,
+            "y": 0.325
+          }
+        },
+        {
+          "x": 0.334,
+          "y": 0.058,
+          "angle": 15,
+          "shield": {
+            "x": 0.683,
+            "y": 0.428
+          }
+        },
+        {
+          "x": 0.086,
+          "y": 0.408,
+          "angle": -90,
+          "shield": {
+            "x": 0.648,
+            "y": 0.497
+          }
+        },
+        {
+          "x": 0.181,
+          "y": 0.779,
+          "angle": -130,
+          "shield": {
+            "x": 0.592,
+            "y": 0.517
+          }
+        },
+        {
+          "x": 0.475,
+          "y": 0.542,
+          "angle": 145,
+          "behind": true,
+          "shield": {
+            "x": 0.562,
+            "y": 0.514
+          }
+        },
+        {
+          "x": 0.598,
+          "y": 0.639,
+          "angle": 145,
+          "behind": true,
+          "shield": {
+            "x": 0.629,
+            "y": 0.556
+          }
+        },
+        {
+          "x": 0.547,
+          "y": 0.629,
+          "angle": 145,
+          "behind": true,
+          "shield": {
+            "x": 0.583,
+            "y": 0.54
+          }
+        },
+        {
+          "x": 0.485,
+          "y": 0.609,
+          "angle": 145,
+          "behind": true,
+          "shield": {
+            "x": 0.557,
+            "y": 0.531
+          }
+        },
+        {
+          "x": 0.585,
+          "y": 0.617,
+          "angle": 145,
+          "behind": true,
+          "shield": {
+            "x": 0.616,
+            "y": 0.536
+          }
+        },
+        {
+          "x": 0.553,
+          "y": 0.59,
+          "angle": 145,
+          "behind": true,
+          "shield": {
+            "x": 0.597,
+            "y": 0.516
+          }
+        },
+        {
+          "x": 0.264,
+          "y": 0.508,
+          "angle": -150,
+          "shield": {
+            "x": 0.688,
+            "y": 0.554
+          }
+        },
+        {
+          "x": 0.5,
+          "y": 1,
+          "angle": -90,
+          "shield": {
+            "x": 0.448,
+            "y": 0.864
+          }
+        }
+      ],
+      "attacks": {
+        "shoot": {
+          "assetId": "set__aldric__shoot_my88dtd40",
+          "marks": [
+            {
+              "x": 0.14,
+              "y": 0.31,
+              "angle": 0,
+              "shield": {
+                "x": 0.62,
+                "y": 0.475
+              }
+            },
+            {
+              "x": 0.112,
+              "y": 0.31,
+              "angle": 0,
+              "shield": {
+                "x": 0.605,
+                "y": 0.175
+              }
+            },
+            {
+              "x": 0.066,
+              "y": 0.317,
+              "angle": 0,
+              "shield": {
+                "x": 0.704,
+                "y": 0.241
+              }
+            },
+            {
+              "x": 0.291,
+              "y": 0.626,
+              "angle": -15,
+              "shield": {
+                "x": 0.649,
+                "y": 0.523
+              }
+            }
+          ]
+        }
+      }
+    },
+    "frontAssetId": "set__aldric__front_my88boh91",
+    "backAssetId": "set__aldric__back_my88ctdy0",
+    "picturesLocked": true
   },
   {
     "id": "rook",

@@ -1375,5 +1375,77 @@
     "tags": [],
     "usageCount": 0,
     "styleVersion": 2
+  },
+  {
+    "id": "set__aldric__front_my88boh91",
+    "category": "characters",
+    "file": "/assets/approved/characters/set__aldric__front_my88boh91.png",
+    "width": 128,
+    "height": 128,
+    "prompt": "",
+    "createdAt": "2026-12-29T04:52:00.884Z",
+    "tags": [],
+    "usageCount": 0,
+    "styleVersion": 2
+  },
+  {
+    "id": "set__aldric__back_my88ctdy0",
+    "category": "characters",
+    "file": "/assets/approved/characters/set__aldric__back_my88ctdy0.png",
+    "width": 128,
+    "height": 128,
+    "prompt": "",
+    "createdAt": "2026-12-29T04:52:53.838Z",
+    "tags": [],
+    "usageCount": 0,
+    "styleVersion": 2
+  },
+  {
+    "id": "set__aldric__map_my88dmqo0",
+    "category": "characters",
+    "file": "/assets/approved/characters/set__aldric__map_my88dmqo0.png",
+    "width": 192,
+    "height": 192,
+    "prompt": "",
+    "createdAt": "2026-12-29T04:53:31.881Z",
+    "tags": [],
+    "usageCount": 0,
+    "styleVersion": 2
+  },
+  {
+    "id": "set__aldric__shoot_my88dtd40",
+    "category": "characters",
+    "file": "/assets/approved/characters/set__aldric__shoot_my88dtd40.png",
+    "width": 512,
+    "height": 128,
+    "prompt": "",
+    "createdAt": "2026-12-29T04:53:40.468Z",
+    "tags": [],
+    "usageCount": 0,
+    "styleVersion": 2
+  },
+  {
+    "id": "set__aldric__battle_my88gjcq0",
+    "category": "characters",
+    "file": "/assets/approved/characters/set__aldric__battle_my88gjcq0.png",
+    "width": 896,
+    "height": 256,
+    "prompt": "",
+    "createdAt": "2026-12-29T04:55:47.472Z",
+    "tags": [],
+    "usageCount": 0,
+    "styleVersion": 2
+  },
+  {
+    "id": "set__short_bow__held_my88iyov0",
+    "category": "items",
+    "file": "/assets/approved/items/set__short_bow__held_my88iyov0.png",
+    "width": 64,
+    "height": 64,
+    "prompt": "Curled wooden staff, shaft made longer",
+    "createdAt": "2026-12-29T04:57:40.643Z",
+    "tags": [],
+    "usageCount": 0,
+    "styleVersion": 2
   }
 ]
