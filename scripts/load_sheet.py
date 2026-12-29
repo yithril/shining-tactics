@@ -13,7 +13,7 @@ from PIL import Image
 from cut_portrait import finished
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SOURCE = os.path.join(ROOT, 'public/assets/portraits_to_process')
+SOURCE = os.path.join(ROOT, 'art-source/portraits')
 # One for each hero who promotes, named after them.
 PROMOTED = os.path.join(SOURCE, 'promoted_portrait')
 DATA = os.path.join(ROOT, 'src/data')
