@@ -1,10 +1,11 @@
 import type { MovementClass, TileDef } from '../schemas/gameSchemas';
 import { tileKey, type GridCoord } from './pathfinding';
+import { getTileMovementCost } from './tiles';
 
 /** How many squares someone who fell in can manage in one turn, climbing out included. */
 export const PADDLE = 2;
 
-export const holds = (tile: TileDef | undefined, mv: MovementClass) => Boolean(tile && tile.moveCosts[mv] !== null);
+export const holds = (tile: TileDef | undefined, mv: MovementClass) => Boolean(tile && getTileMovementCost(tile, mv) !== null);
 /** Water they cannot walk on or swim in. */
 export const isDeep = (tile: TileDef | undefined, mv: MovementClass) => tile?.revertHazard === 'swept' && !holds(tile, mv);
 

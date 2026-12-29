@@ -97,6 +97,36 @@
     }
   },
   {
+    "id": "campfire_stew",
+    "name": "Campfire Stew",
+    "kind": "consumable",
+    "buyPrice": 0,
+    "sellPrice": 0,
+    "statBonus": {
+      "healHp": 20
+    },
+    "rare": true,
+    "near": 2
+  },
+  {
+    "id": "antidote",
+    "name": "Antidote",
+    "kind": "consumable",
+    "buyPrice": 20,
+    "sellPrice": 10,
+    "statBonus": {},
+    "cures": true
+  },
+  {
+    "id": "homeward_bell",
+    "name": "Homeward Bell",
+    "kind": "consumable",
+    "buyPrice": 100,
+    "sellPrice": 50,
+    "statBonus": {},
+    "escapes": true
+  },
+  {
     "id": "moonwater",
     "name": "Moonwater",
     "kind": "consumable",
@@ -106,6 +136,66 @@
       "mp": 20
     },
     "rare": true
+  },
+  {
+    "id": "heart_seed",
+    "name": "Heart Seed",
+    "kind": "consumable",
+    "buyPrice": 0,
+    "sellPrice": 0,
+    "statBonus": {},
+    "rare": true,
+    "seed": {
+      "hp": 3
+    }
+  },
+  {
+    "id": "moon_seed",
+    "name": "Moon Seed",
+    "kind": "consumable",
+    "buyPrice": 0,
+    "sellPrice": 0,
+    "statBonus": {},
+    "rare": true,
+    "seed": {
+      "mp": 3
+    }
+  },
+  {
+    "id": "might_seed",
+    "name": "Might Seed",
+    "kind": "consumable",
+    "buyPrice": 0,
+    "sellPrice": 0,
+    "statBonus": {},
+    "rare": true,
+    "seed": {
+      "att": 2
+    }
+  },
+  {
+    "id": "stone_seed",
+    "name": "Stone Seed",
+    "kind": "consumable",
+    "buyPrice": 0,
+    "sellPrice": 0,
+    "statBonus": {},
+    "rare": true,
+    "seed": {
+      "def": 2
+    }
+  },
+  {
+    "id": "wind_seed",
+    "name": "Wind Seed",
+    "kind": "consumable",
+    "buyPrice": 0,
+    "sellPrice": 0,
+    "statBonus": {},
+    "rare": true,
+    "seed": {
+      "agi": 2
+    }
   },
   {
     "id": "power_ring",
@@ -145,7 +235,28 @@
     "sellPrice": 500,
     "statBonus": {
       "mp": 10
-    }
+    },
+    "casters": true
+  },
+  {
+    "id": "lucky_ring",
+    "name": "Lucky Ring",
+    "kind": "ring",
+    "buyPrice": 0,
+    "sellPrice": 0,
+    "statBonus": {},
+    "rare": true,
+    "dodge": 10
+  },
+  {
+    "id": "traveler_ring",
+    "name": "Traveler Ring",
+    "kind": "ring",
+    "buyPrice": 0,
+    "sellPrice": 0,
+    "statBonus": {},
+    "rare": true,
+    "mov": 1
   },
   {
     "id": "apprentice_staff",
@@ -157,6 +268,96 @@
       "att": 4,
       "mp": 5
     },
-    "weaponKind": "staff"
+    "weaponKind": "staff",
+    "casters": true
+  },
+  {
+    "id": "ember_staff",
+    "name": "Ember Staff",
+    "kind": "weapon",
+    "buyPrice": 900,
+    "sellPrice": 450,
+    "statBonus": {
+      "att": 7
+    },
+    "weaponKind": "staff",
+    "casts": "blaze_1",
+    "casters": true
+  },
+  {
+    "id": "frost_staff",
+    "name": "Frost Staff",
+    "kind": "weapon",
+    "buyPrice": 900,
+    "sellPrice": 450,
+    "statBonus": {
+      "att": 7
+    },
+    "weaponKind": "staff",
+    "casts": "blizzard_1",
+    "casters": true
+  },
+  {
+    "id": "storm_staff",
+    "name": "Storm Staff",
+    "kind": "weapon",
+    "buyPrice": 900,
+    "sellPrice": 450,
+    "statBonus": {
+      "att": 7
+    },
+    "weaponKind": "staff",
+    "casts": "shock_1",
+    "casters": true
+  },
+  {
+    "id": "mercy_staff",
+    "name": "Mercy Staff",
+    "kind": "weapon",
+    "buyPrice": 900,
+    "sellPrice": 450,
+    "statBonus": {
+      "att": 7
+    },
+    "weaponKind": "staff",
+    "casts": "heal_1",
+    "casters": true
+  },
+  {
+    "id": "blazing_axe",
+    "name": "Blazing Axe",
+    "kind": "weapon",
+    "buyPrice": 0,
+    "sellPrice": 0,
+    "statBonus": {
+      "att": 18
+    },
+    "rare": true,
+    "weaponKind": "axe",
+    "casts": "blaze_2"
+  },
+  {
+    "id": "blood_ring",
+    "name": "Blood Ring",
+    "kind": "ring",
+    "buyPrice": 0,
+    "sellPrice": 0,
+    "statBonus": {
+      "att": 12
+    },
+    "rare": true,
+    "hurts": 10
+  },
+  {
+    "id": "dead_king_ring",
+    "name": "Dead King Ring",
+    "kind": "ring",
+    "buyPrice": 0,
+    "sellPrice": 0,
+    "statBonus": {
+      "def": 12
+    },
+    "rare": true,
+    "mov": -2
   }
 ]

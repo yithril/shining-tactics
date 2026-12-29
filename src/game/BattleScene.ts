@@ -64,6 +64,8 @@ export class BattleScene extends Phaser.Scene {
 
   private phase: TurnPhase = 'move';
   private activeSkillId: string | null = null;
+  /** What is being handed to someone, while choosing who. */
+  private activeItemId: string | null = null;
   private walkable = new Map<string, number>();
   private targetTiles: GridCoord[] = [];
   private lockTargets: GridCoord[] = [];
@@ -236,7 +238,7 @@ export class BattleScene extends Phaser.Scene {
       if (cmd.type === 'mode_attack') this.enterAttackMode();
       else if (cmd.type === 'mode_skill' && cmd.skillId) this.enterSkillMode(cmd.skillId);
       else if (cmd.type === 'use_herb') this.useSomething(() => engine.performHerb());
-      else if (cmd.type === 'use_item' && cmd.itemId) this.useSomething(() => engine.performItem(cmd.itemId!));
+      else if (cmd.type === 'use_item' && cmd.itemId) this.chooseWho(cmd.itemId);
       else if (cmd.type === 'menu_hover') this.selectMenu(cmd.index ?? 0);
       else if (cmd.type === 'menu_pick') { this.selectMenu(cmd.index ?? 0); if ((this.spellIdx ?? this.menuIdx) === cmd.index) this.handleConfirm(); }
       else if (cmd.type === 'loot_hover') this.selectLoot(cmd.index ?? 0);
@@ -709,6 +711,11 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
+    if (this.phase === 'skill' && this.activeItemId && !this.activeSkillId) {
+      const [itemId, who] = [this.activeItemId, engine.getUnitAt(col, row)];
+      if (who && engine.itemTargets(itemId).includes(who)) this.useSomething(() => engine.performItem(itemId, who.id));
+      return;
+    }
     if (this.phase === 'skill' && this.activeSkillId) {
       const valid = this.targetTiles.some((t) => t.col === col && t.row === row);
       if (!valid) return;
@@ -891,6 +898,23 @@ export class BattleScene extends Phaser.Scene {
     );
     this.phase = 'skill';
     this.lockOn(lock);
+  }
+
+  /** An item is for themselves or a friend next to them. Asks only when there is a choice. */
+  private chooseWho(itemId: string) {
+    const { engine } = this.cfg;
+    const who = engine.canStopActiveUnitHere() ? engine.itemTargets(itemId) : [];
+    if (who.length < 2) {
+      this.useSomething(() => engine.performItem(itemId, who[0]?.id));
+      return;
+    }
+    audioManager.playSfx('ui_confirm');
+    this.closeMenu();
+    this.activeSkillId = null;
+    this.activeItemId = itemId;
+    this.targetTiles = who.map((u) => ({ col: u.col, row: u.row }));
+    this.phase = 'skill';
+    this.lockOn(this.targetTiles);
   }
 
   /** Uses a herb or something from the bag, if it would help. */
@@ -1076,7 +1100,7 @@ export class BattleScene extends Phaser.Scene {
     if (!this.showsItems) return this.spellChoices().map((s) => ({ label: `${s.name}  ${costWords(s, active)}`.trim(), kind: spellIcon(s), tooDear: !canPay(s, active), action: () => this.enterSkillMode(s.id) }));
     return [
       ...(active.herbsLeft > 0 ? [{ label: `Herb × ${active.herbsLeft}`, kind: 'heal' as const, action: () => this.useSomething(() => engine.performHerb()) }] : []),
-      ...engine.bagChoices().map(({ item, count }) => ({ label: `${item.name} × ${count}`, kind: itemIcon(item), action: () => this.useSomething(() => engine.performItem(item.id)) })),
+      ...engine.bagChoices().map(({ item, count }) => ({ label: `${item.name} × ${count}`, kind: itemIcon(item), action: () => this.chooseWho(item.id) })),
     ];
   }
 

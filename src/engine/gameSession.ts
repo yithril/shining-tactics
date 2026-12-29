@@ -4,7 +4,7 @@ import type { GameData } from '../data';
 import { sendsAway } from './storyCheck';
 import { audioManager } from './audio';
 import { BattleEngine } from './battleEngine';
-import { addItem, hasTheOnlyOne, createInitialEconomyState, giveStartingGear, type EconomyState } from './economy';
+import { addItem, hasTheOnlyOne, packOf, createInitialEconomyState, giveStartingGear, type EconomyState } from './economy';
 import { battleProblems, buildForce, toCandidates } from './force';
 import { filterCampaignForRelease } from './publish';
 import { addGains } from './growth';
@@ -212,6 +212,8 @@ export class GameSession {
         this.data.settings.freeHerbs,
       );
       this.battle.bag = this.economy.inventory.map((i) => i.itemId).filter((id) => this.data.items.find((i) => i.id === id)?.kind === 'consumable');
+      // Heroes with a kit of their own carry their own things.
+      for (const u of this.battle.units) if (u.faction === 'player' && u.kit) u.pack = packOf(this.economy, u.characterId).map((i) => i.itemId);
       this.battle.owned = this.economy.inventory.map((i) => i.itemId);
       this.battlesFought += 1;
       this.view = 'battle';
@@ -774,8 +776,10 @@ export class GameSession {
       if (item) this.economy = addItem(this.economy, item);
     }
     const inventory = [...this.economy.inventory];
-    for (const id of engine.usedUp) {
-      const at = inventory.findIndex((i) => i.itemId === id);
+    for (const [n, id] of engine.usedUp.entries()) {
+      const own = packOf(this.economy, engine.usedBy[n] ?? '').map((i) => i.instanceId);
+      const mine = inventory.findIndex((i) => i.itemId === id && own.includes(i.instanceId));
+      const at = mine >= 0 ? mine : inventory.findIndex((i) => i.itemId === id);
       if (at >= 0) inventory.splice(at, 1);
     }
     this.economy = { ...this.economy, gold: this.economy.gold + engine.goldFound, inventory };

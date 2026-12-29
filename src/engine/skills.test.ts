@@ -4,6 +4,9 @@ import { GameDataSchema, loadValidatedGameData } from '../data';
 import type { CharacterDef, ConditionId } from '../schemas/gameSchemas';
 import { BattleEngine, type BattleUnitState } from './battleEngine';
 import { has } from './conditions';
+import { addItem, createInitialEconomyState, packOf, roomFor, wearItem } from './economy';
+import { buildForce, toCandidates } from './force';
+import { createInitialRoster } from './roster';
 
 /** Every skill from the design sheet, used for real on a small field. */
 const real = (name: string) => JSON.parse(fs.readFileSync(`src/data/${name}.json`, 'utf8'));
@@ -329,3 +332,55 @@ describe('passives', () => {
   });
 });
 const skillPower = (id: string) => data.skills.find((s) => s.id === id)!.power;
+
+describe('items', () => {
+  const item = (id: string) => data.items.find((i) => i.id === id)!;
+  const kael = data.characters.find((c) => c.id === 'amos')!;
+
+  it('can be handed to a friend next to them, but not further away', () => {
+    for (const [friend, works] of [[[4, 5], true], [[4, 7], false]] as const) {
+      const { e, me, pal } = field([[9, 8]], { friend: [...friend] });
+      pal.hp = 50;
+      me.pack = ['herb'];
+      expect(Boolean(e.performItem('herb', pal.id))).toBe(works);
+      expect([pal.hp, me.pack.length]).toEqual(works ? [65, 0] : [50, 1]);
+    }
+  });
+  it('do what the sheet says', () => {
+    const { e, me, pal } = field([[9, 8]]);
+    me.pack = ['might_seed', 'antidote', 'campfire_stew', 'homeward_bell'];
+    e.performItem('might_seed');
+    expect([me.stats.att, me.gains.att]).toEqual([32, 2]);
+    me.conditions = [{ id: 'poisoned', left: null }];
+    e.performItem('antidote');
+    expect(me.conditions).toEqual([]);
+    [me.hp, pal.hp] = [50, 50];
+    e.performItem('campfire_stew');
+    expect([me.hp, pal.hp]).toEqual([70, 70]);
+    e.performItem('homeward_bell');
+    expect(e.outcome).toBe('egressed');
+  });
+  it('worn, they change what someone can do', () => {
+    let bag = createInitialEconomyState(data.items, [kael]);
+    const wear = (id: string) => {
+      bag = addItem(bag, item(id));
+      bag = wearItem(bag, 'amos', item(id).kind as 'weapon' | 'ring', bag.inventory[bag.inventory.length - 1].instanceId);
+      return buildForce(data.characters, createInitialRoster(toCandidates(data.characters)), bag, data.items).find((f) => f.id === 'amos')!;
+    };
+    expect(wear('traveler_ring').stats.mov).toBe(kael.stats.mov + 1);
+    expect(wear('blood_ring').charms?.hurts).toBe(10);
+    const { e, me, foes: [g] } = field([[4, 3]], { caster: { charms: wear('ember_staff').charms } as never });
+    expect(me.skills).toContain('blaze_1:free');
+    use(e, 'blaze_1:free', 4, 3);
+    expect([g.hp < 100, me.mp]).toEqual([true, 100]);
+    expect(e.performSkill('blaze_1:free', 4, 3).ok).toBe(false);
+  });
+  it('four places each, weapon and ring included', () => {
+    let bag = createInitialEconomyState(data.items, [kael]);
+    for (let i = 0; i < 5; i++) bag = addItem(bag, item('herb'));
+    expect([packOf(bag, 'amos').length, roomFor(bag, 'amos')]).toEqual([3, 0]);
+    bag = addItem(bag, item('power_ring'));
+    bag = wearItem(bag, 'amos', 'ring', bag.inventory[bag.inventory.length - 1].instanceId);
+    expect(packOf(bag, 'amos')).toHaveLength(2);
+  });
+});

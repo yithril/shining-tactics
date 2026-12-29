@@ -36,7 +36,8 @@ const EVASION = 0.15;
 const FLURRY = 0.15;
 const DEFLECT = 0.25;
 const RAGE_AT_MOST = 50;
-export const THROW_PCT = 75;
+/** Thrown, an axe does 85 where a swing does 125. */
+export const THROW_PCT = 68;
 export const BOW_ON_FLYER_PCT = 150;
 
 export const dodgeOf = (u: Holder, ranged: boolean) => (knows(u, 'Evasion') ? EVASION : 0) + (ranged && knows(u, 'Deflect Arrows') ? DEFLECT : 0) + luck(u, 'dodge');

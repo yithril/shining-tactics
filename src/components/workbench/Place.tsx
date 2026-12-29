@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { battleProblems } from '../../engine/force';
+import { getTileMovementCost } from '../../engine/tiles';
 import { makeUniqueId } from '../../engine/idRegistry';
 import { codeAt, EMPTY, rowsOf, setOf, tileSets, topAt, topsOf } from '../../engine/layers';
 import { MAP_LIMITS, resizeMap, type Edges } from '../../engine/resize';
@@ -174,7 +175,8 @@ function Place({ id }: { id: string }) {
     const way = what?.kind === 'foe' ? s.characters.find((c) => c.id === nowBattle().placements[what.at]?.characterId)?.movementClass
       : what?.kind === 'start' || what?.kind === 'exit' || what?.kind === 'player' ? 'foot' : undefined;
     if (!way) return true;
-    if (s.tiles.find((t) => t.code === codeAt(map, col, row))?.moveCosts[way] === null) return false;
+    const tile = s.tiles.find((t) => t.code === codeAt(map, col, row));
+    if (tile && getTileMovementCost(tile, way) === null) return false;
     const there = whatIsAt(col, row);
     return !(battle && (there?.kind === 'foe' || there?.kind === 'start'));
   };

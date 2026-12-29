@@ -35,6 +35,8 @@ export function getTileMovementCost(
   tileDef: TileDef,
   movementClass: MovementClass,
 ): number | null {
+  // A swimmer walks on land and is at home in water.
+  if (movementClass === 'swimmer') return tileDef.moveCosts.aquatic ?? tileDef.moveCosts.foot;
   return tileDef.moveCosts[movementClass];
 }
 

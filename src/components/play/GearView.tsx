@@ -1,5 +1,5 @@
 import { canWear } from '../../engine/force';
-import { wearerOf, wearItem, type EconomyState, type GearSlot } from '../../engine/economy';
+import { carryItem, packOf, roomFor, SLOTS_EACH, wearerOf, wearItem, type EconomyState, type GearSlot } from '../../engine/economy';
 import { getMemberDisciplines, type RosterState } from '../../engine/roster';
 import type { ItemDef } from '../../schemas/gameSchemas';
 import { gearBonus } from '../../engine/economy';
@@ -23,6 +23,10 @@ export function GearView({ roster, economy, items, onChange }: {
       {roster.activeIds.map((heroId) => {
         const disciplines = getMemberDisciplines(roster, heroId);
         const bonus = gearBonus(economy, heroId);
+        const loose = economy.inventory
+          .filter((i) => items.find((d) => d.id === i.itemId)?.kind === 'consumable')
+          .map((i) => ({ ...i, holder: roster.activeIds.find((id) => economy.packs?.[id]?.includes(i.instanceId)) }))
+          .filter((i) => i.holder !== heroId);
         return (
           <div key={heroId} className="wb-subcard gear-row">
             <strong>{nameOf(heroId)}</strong>
@@ -52,6 +56,18 @@ export function GearView({ roster, economy, items, onChange }: {
                 </select>
               </label>
             ))}
+            <div className="gear-pack" title={`Everyone has ${SLOTS_EACH} places, weapon and ring included.`}>
+              <span className="wb-label">Carries</span>
+              {packOf(economy, heroId).map((i) => (
+                <button key={i.instanceId} className="wb-btn" title="Put it back" onClick={() => onChange(carryItem(economy, null, i.instanceId))}>{i.name} ×</button>
+              ))}
+              {roomFor(economy, heroId) > 0 && loose.length > 0 && (
+                <select className="wb-select" value="" aria-label={`Give ${nameOf(heroId)} something`} onChange={(e) => onChange(carryItem(economy, heroId, e.target.value))}>
+                  <option value="">+ Give</option>
+                  {loose.map((i) => <option key={i.instanceId} value={i.instanceId}>{i.name}{i.holder ? `, ${nameOf(i.holder)} has it` : ''}</option>)}
+                </select>
+              )}
+            </div>
             <span className="wb-badge">Attack +{bonus.att} · Defense +{bonus.def}</span>
           </div>
         );

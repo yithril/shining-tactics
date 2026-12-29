@@ -1,6 +1,6 @@
 import EasyStar from 'easystarjs';
 import type { MovementClass, TileDef } from '../schemas/gameSchemas';
-import type { RuntimeTile } from './tiles';
+import { getTileMovementCost, type RuntimeTile } from './tiles';
 
 export interface GridCoord {
   col: number;
@@ -82,7 +82,7 @@ export function getReachableTiles(
       const def = rt ? tileRegistry.get(rt.currentTileId) : undefined;
       if (!def) continue;
 
-      const stepCost = def.moveCosts[movementClass];
+      const stepCost = getTileMovementCost(def, movementClass);
       if (stepCost === null) continue;
 
       const nextCost = curr.cost + stepCost;
@@ -135,7 +135,7 @@ export function findGridPath(
       }
       const rt = getRuntimeTileAt(runtimeTiles, cols, c, r);
       const def = rt ? tileRegistry.get(rt.currentTileId) : undefined;
-      const cost = def ? def.moveCosts[movementClass] : null;
+      const cost = def ? getTileMovementCost(def, movementClass) : null;
       if (cost === null) {
         rowArr.push(0);
       } else {

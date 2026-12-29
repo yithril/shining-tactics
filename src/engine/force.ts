@@ -2,6 +2,7 @@ import type { BattleMap, CharacterDef, ItemDef, Kit, TileDef } from '../schemas/
 import type { HeroProgress } from './growth';
 import { gearBonus, type EconomyState, type GearSlot } from './economy';
 import { codeAt } from './layers';
+import { getTileMovementCost } from './tiles';
 import { lookOf, weaponOf, type Look, type Weapon } from './looks';
 import { fistsOf, rangeOf } from './kit';
 import { isFallen, getMemberDisciplines, getMemberProgress, getMemberPromotion, type RecruitCandidate, type RosterState } from './roster';
@@ -13,6 +14,8 @@ export interface Fighter extends CharacterDef {
   look?: Look;
   weapon?: Weapon;
   promoted?: boolean;
+  /** What their gear does besides changing numbers. */
+  charms?: { dodge: number; hurts: number; casts: Array<{ skillId: string; by: string }> };
   grown?: { levels: number; gains: HeroProgress['gains'] };
 }
 
@@ -58,6 +61,9 @@ export function buildForce(
         const own = economy.inventory.find((i) => i.instanceId === economy.worn[c.id]?.[slot]);
         return items.find((i) => i.id === own?.itemId);
       };
+      const on = (['weapon', 'ring'] as const).flatMap((s) => worn(s) ?? []);
+      const sum = (k: 'mov' | 'dodge' | 'hurts') => on.reduce((n, i) => n + (i[k] ?? 0), 0);
+      const charms = { dodge: sum('dodge'), hurts: sum('hurts'), casts: on.flatMap((i) => (i.casts ? [{ skillId: i.casts, by: i.name }] : [])) };
       const weapon = weaponOf(worn('weapon'), worn('shield'));
       return {
         ...c,
@@ -66,9 +72,11 @@ export function buildForce(
         title: promotion?.name || undefined,
         look: lookOf(c, promotion),
         weapon,
+        ...(charms.dodge || charms.hurts || charms.casts.length ? { charms } : {}),
         ...(c.kit ? { weaponRange: rangeOf(weapon.kind), promoted: Boolean(promotion), grown: { levels: level - c.level, gains } } : { disciplines: getMemberDisciplines(roster, c.id) }),
         stats: {
           ...c.stats,
+          mov: Math.max(1, c.stats.mov + sum('mov')),
           hp: c.stats.hp + gains.hp,
           agi: c.stats.agi + gains.agi + gear.agi,
           att: c.stats.att + gains.att + gear.att + (c.kit && weapon.kind === 'none' ? fistsOf(c.kit, level) : 0),
@@ -82,6 +90,7 @@ export function buildForce(
 /** Heroes use the kinds of weapon in their kit. Everyone else goes by class. */
 export function canWear(item: ItemDef | undefined, disciplines: readonly string[], kit?: Kit): boolean {
   if (!item) return false;
+  if (kit && item.casters && !kit.growth.mp.slice(1).some((p) => p > 0)) return false;
   if (kit) return item.kind !== 'weapon' || kit.weapons.includes(item.weaponKind ?? 'sword');
   return !item.usableBy?.length || item.usableBy.some((d) => disciplines.includes(d));
 }
@@ -99,7 +108,7 @@ export function battleProblems(map: BattleMap, characters: readonly CharacterDef
   for (const p of map.placements) {
     const c = characters.find((x) => x.id === p.characterId);
     const tile = tileAt(p);
-    if (c && tile && tile.moveCosts[c.movementClass] === null) out.push(`${c.name} can't stand on ${tile.name}. Move them to another square.`);
+    if (c && tile && getTileMovementCost(tile, c.movementClass) === null) out.push(`${c.name} can't stand on ${tile.name}. Move them to another square.`);
   }
   if (map.startSquares.some((p) => tileAt(p)?.moveCosts.foot === null)) out.push('A hero starts on a square that blocks the way. Move it.');
   return out;

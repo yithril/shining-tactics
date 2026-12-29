@@ -19,7 +19,12 @@ export interface EconomyState {
   nextInstanceNum: number;
   /** What each hero is wearing: heroId -> slot -> instanceId. */
   worn: Record<string, Partial<Record<GearSlot, string>>>;
+  /** What each hero carries to use, by hero id. */
+  packs?: Record<string, string[]>;
 }
+
+/** Weapon and ring included. */
+export const SLOTS_EACH = 4;
 
 export type GearSlot = 'weapon' | 'shield' | 'ring';
 
@@ -42,10 +47,23 @@ export function createInitialEconomyState(
 /** There is only one, and the Force has it. */
 export const hasTheOnlyOne = (state: EconomyState, item: ItemDef) => Boolean(item.oneOfAKind) && state.inventory.some((i) => i.itemId === item.id);
 
-/** Puts an item in the bag. A second one of something that only exists once is never added. */
+/** What a hero carries to use in battle. */
+export const packOf = (state: EconomyState, heroId: string): InventoryItem[] =>
+  (state.packs?.[heroId] ?? []).flatMap((id) => state.inventory.find((i) => i.instanceId === id) ?? []);
+export const roomFor = (state: EconomyState, heroId: string) =>
+  SLOTS_EACH - Object.values(state.worn[heroId] ?? {}).filter(Boolean).length - packOf(state, heroId).length;
+/** Hands something to a hero, or back to the baggage with null. */
+export function carryItem(state: EconomyState, heroId: string | null, instanceId: string): EconomyState {
+  const packs = Object.fromEntries(Object.entries(state.packs ?? {}).map(([id, list]) => [id, list.filter((x) => x !== instanceId)]));
+  const next = { ...state, packs };
+  if (!heroId || roomFor(next, heroId) <= 0) return next;
+  return { ...next, packs: { ...packs, [heroId]: [...packOf(next, heroId).map((i) => i.instanceId), instanceId] } };
+}
+
+/** Something to use goes to the first hero with room for it. A second one of something that only exists once is never added. */
 export function addItem(state: EconomyState, itemDef: ItemDef): EconomyState {
   if (hasTheOnlyOne(state, itemDef)) return state;
-  return {
+  const next: EconomyState = {
     ...state,
     inventory: [
       ...state.inventory,
@@ -62,6 +80,8 @@ export function addItem(state: EconomyState, itemDef: ItemDef): EconomyState {
     ],
     nextInstanceNum: state.nextInstanceNum + 1,
   };
+  const taker = itemDef.kind === 'consumable' ? Object.keys(next.worn).find((id) => roomFor(next, id) > 0) : undefined;
+  return taker ? carryItem(next, taker, `item_${state.nextInstanceNum}`) : next;
 }
 
 export function giveStartingGear(state: EconomyState, hero: CharacterDef, items: readonly ItemDef[]): EconomyState {
@@ -87,7 +107,10 @@ export function wearItem(state: EconomyState, heroId: string, slot: GearSlot, in
     worn[id] = Object.fromEntries(Object.entries(slots).filter(([, inst]) => inst !== instanceId));
   }
   worn[heroId] = { ...worn[heroId], [slot]: instanceId ?? undefined };
-  return { ...state, worn };
+  const next = { ...state, worn };
+  // What no longer fits goes back to the baggage.
+  const over = -roomFor(next, heroId);
+  return over > 0 ? packOf(next, heroId).slice(-over).reduce((s, i) => carryItem(s, null, i.instanceId), next) : next;
 }
 
 export function gearBonus(state: EconomyState, heroId: string): { att: number; def: number; mp: number; agi: number } {

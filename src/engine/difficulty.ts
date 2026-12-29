@@ -1,4 +1,5 @@
 import type { GameData } from '../data';
+import { getTileMovementCost } from './tiles';
 import type { BattleMap } from '../schemas/gameSchemas';
 import { BattleEngine, type BattleUnitState } from './battleEngine';
 import type { RngFn } from './combat';
@@ -39,7 +40,8 @@ function distances(e: BattleEngine, u: BattleUnitState, foes: readonly BattleUni
     for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const [col, row] = [at.col + dc, at.row + dr];
       if (col < 0 || row < 0 || col >= e.map.cols || row >= e.map.rows) continue;
-      const cost = e.getTileDefAt(col, row)?.moveCosts[u.movementClass];
+      const tile = e.getTileDefAt(col, row);
+      const cost = tile && getTileMovementCost(tile, u.movementClass);
       if (cost == null || far.has(tileKey(col, row))) continue;
       far.set(tileKey(col, row), d + 1);
       todo.push({ col, row });

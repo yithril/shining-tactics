@@ -28,7 +28,8 @@ import { DeleteButton, Heading, NumberField, Pick, PicturePick, TextField, Tip, 
 export const STAT_NAMES = { hp: 'Health', mp: 'Magic', att: 'Attack', def: 'Defense', agi: 'Speed', mov: 'Move' } as const;
 export const MOVEMENT = [
   { value: 'foot', label: 'On foot' }, { value: 'mounted', label: 'Mounted' },
-  { value: 'flyer', label: 'Flying' }, { value: 'aquatic', label: 'Swimming' },
+  { value: 'flyer', label: 'Flying' }, { value: 'aquatic', label: 'Only in water' },
+  { value: 'swimmer', label: 'On foot, and swims' },
 ];
 
 const change = (id: string, patch: Partial<CharacterDef>) => {

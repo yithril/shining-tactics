@@ -1827,10 +1827,10 @@
   },
   {
     "spritePalette": {
-      "primary": "#7a5c34",
+      "primary": "#542424",
       "secondary": "#6e4624",
-      "cape": "#8c3b2e",
-      "accent": "#e0b040"
+      "cape": "#b46c24",
+      "accent": "#e49c3c"
     },
     "portraitMood": "hero",
     "joins": "ask",
@@ -1924,13 +1924,14 @@
       "agi": 4,
       "mov": 5
     },
+    "portraitAssetId": "portrait_fizzle",
     "promotions": [
       {
         "look": "colors",
         "palette": {
-          "primary": "#a0a53d",
+          "primary": "#764f2c",
           "secondary": "#6e4624",
-          "cape": "#8c3b2e",
+          "cape": "#b46c24",
           "accent": "#ffc93c"
         },
         "disciplineId": "promoted",
@@ -3448,7 +3449,7 @@
       ],
       "startsPromoted": true
     },
-    "movementClass": "foot",
+    "movementClass": "swimmer",
     "weaponRange": [
       1,
       1

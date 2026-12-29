@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadValidatedGameData } from '../data';
 import { ART_KINDS, buildArtRequest, buildPrompt, checkArt, findClashes, MOTION_FRAMES, motionFrame, snapToPalette, styleWords } from './artStyle';
+import { getTileMovementCost } from './tiles';
 import { battleProblems, buildForce, toCandidates } from './force';
 import { createInitialEconomyState, sellInventoryItem, wearItem } from './economy';
 import { GameSession } from './gameSession';
@@ -199,7 +200,7 @@ describe('the Force', () => {
 
   it('a monster left where it cannot stand is reported', () => {
     const m = data.battleMaps[0];
-    const wall = data.tiles.find((t) => t.moveCosts[data.characters.find((c) => c.id === m.placements[0].characterId)!.movementClass] === null)!;
+    const wall = data.tiles.find((t) => getTileMovementCost(t, data.characters.find((c) => c.id === m.placements[0].characterId)!.movementClass) === null)!;
     const p = m.placements[0];
     const rowsData = m.rowsData.map((line, r) => (r === p.row ? line.slice(0, p.col) + wall.code + line.slice(p.col + 1) : line));
     expect(battleProblems({ ...m, rowsData }, data.characters, data.tiles)[0]).toContain(wall.name);

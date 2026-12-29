@@ -17,7 +17,7 @@ export const StatGrowthRangeSchema = z.object({
   agi: z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()]),
 });
 
-export const MovementClassSchema = z.enum(['foot', 'mounted', 'flyer', 'aquatic']);
+export const MovementClassSchema = z.enum(['foot', 'mounted', 'flyer', 'aquatic', 'swimmer']);
 export const TargetingShapeSchema = z.enum(['single', 'tile', 'line', 'cone', 'diamond', 'arc', 'adjacent', 'all']);
 export const ElementSchema = z.enum(['none', 'ice', 'fire', 'earth', 'holy', 'lightning', 'shadow']);
 export const HazardTypeSchema = z.enum(['none', 'swept', 'instant_death']);
@@ -493,6 +493,22 @@ export const ItemDefSchema = z.object({
     mp: z.number().int().optional(),
     healHp: z.number().int().optional(),
   }),
+  /** Worn: squares they can move, and the chance out of 100 to dodge. */
+  mov: z.number().int().optional(),
+  dodge: z.number().int().optional(),
+  /** Worn, and cursed: part of full health lost every turn, out of 100. */
+  hurts: z.number().int().positive().optional(),
+  /** Held: a spell that is free, once in each battle. */
+  casts: z.string().optional(),
+  /** Only for those with magic. */
+  casters: z.boolean().optional(),
+  /** Used up: helps every friend this many squares around. */
+  near: z.number().int().positive().optional(),
+  cures: z.boolean().optional(),
+  /** Takes the whole Force out of the battle. */
+  escapes: z.boolean().optional(),
+  /** Stays with whoever eats it. */
+  seed: z.object({ hp: z.number().int().optional(), mp: z.number().int().optional(), att: z.number().int().optional(), def: z.number().int().optional(), agi: z.number().int().optional() }).optional(),
   /** Never in a shop that sells everything. */
   rare: z.boolean().optional(),
   /** Only one in the whole game. It can't be sold or thrown away. */

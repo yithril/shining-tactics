@@ -3,7 +3,7 @@ import { setOf, tileSets } from '../../engine/layers';
 import { changesGround, isFixed, isSpell, SPELL_EFFECTS, type SpellEffect } from '../../engine/spells';
 import { usesOf } from '../../engine/uses';
 import { useWorkbenchStore } from '../../store/workbenchStore';
-import type { ElementType, HazardType, ItemDef, MovementClass, Skill, TileDef, WeaponKind } from '../../schemas/gameSchemas';
+import type { ElementType, HazardType, ItemDef, Skill, TileDef, WeaponKind } from '../../schemas/gameSchemas';
 import { buildArtRequest } from '../../engine/artStyle';
 import { lookOf, weaponOf } from '../../engine/looks';
 import { BattlePicture } from '../Figure';
@@ -112,8 +112,8 @@ export function Tiles({ id, alone }: FormProps) {
         />
         <Heading tip="How much of a unit's movement one square uses. 0 means they cannot cross it. In towns, only 'On foot' matters.">Cost to cross</Heading>
         <div className="fields three">
-          {MOVEMENT.map((m) => (
-            <NumberField key={m.value} label={m.label} max={9} step={0.5} value={t.moveCosts[m.value as MovementClass] ?? 0} onCommit={(v) => set({ moveCosts: { ...t.moveCosts, [m.value]: v || null } })} />
+          {MOVEMENT.filter((m) => m.value !== 'swimmer').map((m) => (
+            <NumberField key={m.value} label={m.label} max={9} step={0.5} value={t.moveCosts[m.value as keyof TileDef['moveCosts']] ?? 0} onCommit={(v) => set({ moveCosts: { ...t.moveCosts, [m.value]: v || null } })} />
           ))}
           <NumberField label="Extra defense (%)" min={-50} max={100} value={t.defBonusPct} onCommit={(defBonusPct) => set({ defBonusPct })} />
         </div>

@@ -233,10 +233,30 @@ waiting = []
 for r in table(book['Items'], 'Item'):
     name, does, price = r['Item'], str(r['What it does'] or ''), number(r['Price (Gold)']) or 0
     bonus, kind, extra = {}, None, {}
-    if r['Type'] == 'Ring':
-        m = re.match(r'(Attack|Defense|Agility|Max MP) \+(\d+)$', does)
-        if m:
-            kind, bonus = 'ring', {STAT_ID.get(m[1], 'mp'): int(m[2])}
+    if r['Type'] in ('Ring', 'Cursed'):
+        for part in re.split(r', but |, ', does):
+            if m := re.match(r'(Attack|Defense|Agility|Max MP) \+(\d+)$', part):
+                kind, bonus = 'ring', {**bonus, STAT_ID.get(m[1], 'mp'): int(m[2])}
+            elif m := re.match(r'(Dodge|Move) ([+-]\d+)%?$', part):
+                kind, extra = 'ring', {**extra, {'Dodge': 'dodge', 'Move': 'mov'}[m[1]]: int(m[2])}
+            elif m := re.match(r'lose (\d+)% HP every turn$', part):
+                extra = {**extra, 'hurts': int(m[1])}
+            else:
+                problems.append(f'{name}: "{part}" is not something a ring can do yet.')
+    elif m := re.match(r'(?:Casts|An axe that casts) (.+?)(?: for free)?, once per battle$', does):
+        held = 'axe' if r['Type'] == 'Spell weapon' else 'staff'
+        # A better weapon than the ones to start with.
+        kind, bonus, extra = 'weapon', {'att': bonuses(held)[1]}, {'weaponKind': held, 'casts': skill_id(m[1])}
+        if skill_id(m[1]) not in skills:
+            problems.append(f'{name} casts "{m[1]}", which is not in Abilities.')
+    elif r['Type'] == 'Booster' and (m := re.match(r'(?:Max )?(\w+) \+(\d+), permanent$', does)):
+        kind, extra = 'consumable', {'seed': {STAT_ID[m[1]]: int(m[2])}}
+    elif m := re.match(r'Restores (\d+) HP to everyone nearby$', does):
+        kind, bonus, extra = 'consumable', {'healHp': int(m[1])}, {'near': 2}
+    elif does.startswith('Cures poison'):
+        kind, extra = 'consumable', {'cures': True}
+    elif does.startswith('Leaves the battle'):
+        kind, extra = 'consumable', {'escapes': True}
     elif r['Type'] == 'Staff' and (m := re.match(r'Max MP \+(\d+)$', does)):
         kind, bonus, extra = 'weapon', {'att': bonuses('staff')[0], 'mp': int(m[1])}, {'weaponKind': 'staff'}
     elif m := re.match(r'Restores (\d+) (HP|MP)$', does):
@@ -244,6 +264,8 @@ for r in table(book['Items'], 'Item'):
     if not kind:
         waiting.append(name if name != 'To design' else f"{r['Type']} (to design)")
         continue
+    if r['Who can use it'] == 'Casters' and kind != 'consumable':
+        extra = {**extra, 'casters': True}
     rare = {'rare': True} if 'Shop' not in str(r['How you get it'] or '') else {}
     items.append({'id': slug(name), 'name': name, 'kind': kind, 'buyPrice': int(price), 'sellPrice': int(price) // 2, 'statBonus': bonus, **rare, **extra})
 old_items = {i['id']: i for i in read('items.json')}
@@ -395,7 +417,7 @@ for r in table(book['Characters'], 'Role'):
         # What the sheet decides.
         'id': cid, 'name': name, 'faction': 'player', 'isLeader': name == LEADER, 'isBoss': False,
         'level': level, 'disciplines': [], 'kit': kit,
-        'movementClass': 'flyer' if r['Flies?'] == 'Yes' else 'foot',
+        'movementClass': 'flyer' if r['Flies?'] == 'Yes' else 'swimmer' if 'swims' in str(r['Terrain'] or '').lower() else 'foot',
         'weaponRange': [1, 1],
         'stats': {**numbers, 'mov': int(r['Speed (Tiles)'])},
         **({'portraitAssetId': face} if face else {}),
@@ -410,8 +432,6 @@ for r in table(book['Characters'], 'Role'):
 heroes.sort(key=lambda h: not h['isLeader'])
 missing = [h['name'] for h in heroes if 'portraitAssetId' not in h]
 extra = [f for n, f in faces.items() if n not in {h['name'].lower() for h in heroes}]
-if extra:
-    problems.append(f'Portraits that belong to nobody: {", ".join(extra)}.')
 
 if problems:
     print('Nothing was changed. Fix these first:')
@@ -426,7 +446,10 @@ write(os.path.join(APPROVED, 'manifest.json'), manifest)
 
 waits = [s['name'] for s in skills.values() if s.get('soon')]
 print(f'Loaded {len(heroes)} heroes, {len(skills)} skills and {len(items)} items.')
-print(f'{len(waits)} skills wait for their rules: {", ".join(waits)}.')
+if waits:
+    print(f'{len(waits)} skills wait for their rules: {", ".join(waits)}.')
 print(f'Items not in the game yet: {", ".join(waiting)}.')
+if extra:
+    print(f'Portraits that belong to nobody: {", ".join(extra)}.')
 if missing:
     print(f'No portrait yet: {", ".join(missing)}.')

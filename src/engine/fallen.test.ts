@@ -44,7 +44,7 @@ describe('when the ground gives way', () => {
   });
 
   it('does not trouble flyers and swimmers', () => {
-    for (const mv of ['flyer', 'aquatic'] as const) {
+    for (const mv of ['flyer', 'aquatic', 'swimmer'] as const) {
       const e = strip('GWWGGGGGG', 8, [1]);
       lay(e, 1, 'frozen_ice', 1);
       e.getUnit('kael')!.movementClass = mv;

@@ -37,6 +37,7 @@ import {
   buildTileRegistryByCode,
   tickDynamicTiles,
   type RuntimeTile,
+  getTileMovementCost,
 } from './tiles';
 
 export interface BattleUnitState {
@@ -68,6 +69,9 @@ export interface BattleUnitState {
   undead: boolean;
   /** Skills that can only be used once, and were. */
   spent: string[];
+  /** What they carry to use. Left out, they share the bag. */
+  pack?: string[];
+  charms?: Fighter['charms'];
   /** Already survived a blow that should have been the last. */
   stoodUp?: boolean;
   /** Just lost a turn to being stunned, so it cannot happen again right away. */
@@ -197,10 +201,14 @@ export function toCutsceneUnit(u: BattleUnitState): CutsceneUnit {
 
 export type BattleOutcome = 'ongoing' | 'victory' | 'defeat' | 'egressed';
 
+/** How weapons differ in the sheet: more or less often dodged, and more often critical. */
+const SWING: Partial<Record<Weapon['kind'], [number, number]>> = { axe: [0.08, 0], dagger: [-0.05, 0.1] };
+
 /** Chance out of 100 that a spell which can kill outright does. */
 const KILL_CHANCE = 35;
 /** Below this part of their health someone can be executed. */
 const EXECUTE_BELOW = 0.25;
+const SEED_NAMES: Record<keyof Gains, string> = { hp: 'health', mp: 'magic', att: 'attack', def: 'defense', agi: 'speed' };
 /** Part of full health given away. */
 const SACRIFICE = 0.3;
 const BROUGHT_BACK = 0.25;
@@ -255,6 +263,8 @@ export class BattleEngine {
   bag: string[] = [];
   /** What was used in this battle, so it can leave the bag for good. */
   usedUp: string[] = [];
+  /** Whose hands each of those came from. */
+  usedBy: string[] = [];
   /** Stolen from monsters or dropped by them. The Force takes it home. */
   found: string[] = [];
   /** Found by looking around once the battle was won. */
@@ -344,7 +354,15 @@ export class BattleEngine {
 
   private addUnit(def: Fighter, col: number, row: number): BattleUnitState {
     const unlocked = this.usable(def);
-    if (def.isLeader && !unlocked.includes('egress')) unlocked.push('egress');
+    // Where there is a bell to go home with, nobody knows the spell.
+    if (def.isLeader && !unlocked.includes('egress') && !this.items.some((i) => i.escapes)) unlocked.push('egress');
+    for (const { skillId, by } of def.charms?.casts ?? []) {
+      const skill = this.skillRegistry.get(skillId);
+      if (!skill) continue;
+      const id = `${skillId}:free`;
+      this.skillRegistry.set(id, { ...skill, id, name: `${skill.name} (${by})`, mpCost: 0, hpPct: undefined, oncePerBattle: true });
+      unlocked.push(id);
+    }
     const same = this.units.filter((u) => u.characterId === def.id).length;
     const enemy = def.faction === 'enemy';
     // A hero's gear is already in their numbers.
@@ -373,6 +391,7 @@ export class BattleEngine {
       conditions: [],
       undead: Boolean(def.undead),
       spent: [],
+      charms: def.charms,
       herbsLeft: def.faction === 'player' ? this.freeHerbs : 0,
       alive: true,
       permadead: false,
@@ -424,7 +443,8 @@ export class BattleEngine {
   addFoe(characterId: string, col: number, row: number): BattleUnitState | null {
     const def = this.characters.find((c) => c.id === characterId);
     if (!def) return null;
-    const cost = this.getTileDefAt(col, row)?.moveCosts[def.movementClass];
+    const tile = this.getTileDefAt(col, row);
+    const cost = tile && getTileMovementCost(tile, def.movementClass);
     const spot =
       cost != null && !this.getUnitAt(col, row) ? { col, row } : this.findNearestDryTile(col, row, def.movementClass);
     if (!spot) return null;
@@ -450,7 +470,11 @@ export class BattleEngine {
     unit.carries = unit.carries.filter((_, i) => i !== at);
     this.found.push(itemId);
     // Something to use can be used right away.
-    if (this.itemOf(itemId)?.kind === 'consumable') this.bag.push(itemId);
+    if (this.itemOf(itemId)?.kind !== 'consumable') return;
+    const { pack } = this.getActiveUnit();
+    if (!pack) this.bag.push(itemId);
+    // The rest is taken home.
+    else if (pack.length < 3) pack.push(itemId);
   }
 
   /** What the acting hero could take from someone, and how likely each is to work. */
@@ -868,8 +892,9 @@ export class BattleEngine {
       pierce: blow?.pierce,
       times: blow?.times,
       // Nobody dodges in their sleep.
-      dodge: (has(defender, 'smoked') ? SMOKE_DODGE : 0) + (heldBy(defender) ? 0 : dodgeOf(defender, ranged)),
-      crit: critOf(attacker),
+      // An axe misses more, a light blade less.
+      dodge: (SWING[attacker.weapon.kind]?.[0] ?? 0) + (has(defender, 'smoked') ? SMOKE_DODGE : 0) + (heldBy(defender) ? 0 : dodgeOf(defender, ranged)) + (defender.charms?.dodge ?? 0) / 100,
+      crit: critOf(attacker) + (SWING[attacker.weapon.kind]?.[1] ?? 0),
       critTimes: critTimes(attacker),
       twice: twiceOf(attacker),
     };
@@ -1417,41 +1442,79 @@ export class BattleEngine {
     };
   }
 
-  /** Different things in the bag, with how many there are of each. */
+  private handsOf(u: BattleUnitState) {
+    return u.pack ?? this.bag;
+  }
+
+  /** Different things they can use, with how many there are of each. */
   bagChoices(): Array<{ item: ItemDef; count: number }> {
-    return [...new Set(this.bag)].flatMap((id) => {
+    const hands = this.handsOf(this.getActiveUnit());
+    return [...new Set(hands)].flatMap((id) => {
       const item = this.items.find((i) => i.id === id);
-      return item?.kind === 'consumable' ? [{ item, count: this.bag.filter((x) => x === id).length }] : [];
+      return item?.kind === 'consumable' ? [{ item, count: hands.filter((x) => x === id).length }] : [];
     });
   }
 
-  /** Uses something from the bag on whoever is acting. Returns nothing, and spends nothing, if it would not help. */
-  performItem(itemId: string): CastCutscene | null {
-    const u = this.getActiveUnit();
-    const at = this.bag.indexOf(itemId);
-    const item = this.items.find((i) => i.id === itemId);
-    if (at < 0 || !item || this.isClimbingOut()) return null;
-    const before = u.hp;
-    const hp = Math.min(u.stats.hp - u.hp, (item.statBonus.healHp ?? 0) * (knows(u, 'Home Cooking') ? 2 : 1));
-    const mp = Math.min(u.stats.mp - u.mp, item.statBonus.mp ?? 0);
-    if (hp <= 0 && mp <= 0) return null;
-    const shown = toCutsceneUnit(u);
-    this.bag.splice(at, 1);
-    this.usedUp.push(itemId);
-    u.hp += Math.max(0, hp);
-    u.mp += Math.max(0, mp);
-    const gains = [hp > 0 ? `${hp} health` : '', mp > 0 ? `${mp} magic` : ''].filter(Boolean).join(' and ');
-    const message = `${u.name} uses ${item.name}.`;
-    this.pushLog(`${u.name} uses ${item.name} (+${gains}).`);
+  /** What an item would do for someone. */
+  private wouldDo(item: ItemDef, u: BattleUnitState, giver: BattleUnitState) {
+    const seed = item.seed && (!item.seed.mp || u.stats.mp > 0) ? item.seed : undefined;
     return {
-      kind: 'item',
-      actionName: item.name,
-      element: 'holy',
-      caster: shown,
-      targets: [this.castTarget(u, before, hp > 0 ? `+${hp}` : `+${mp} MP`, `${u.name} recovers ${gains}.`)],
-      message,
-      after: [],
+      hp: Math.max(0, Math.min(u.stats.hp - u.hp, (item.statBonus.healHp ?? 0) * (knows(giver, 'Home Cooking') ? 2 : 1))),
+      mp: Math.max(0, Math.min(u.stats.mp - u.mp, item.statBonus.mp ?? 0)),
+      cures: Boolean(item.cures && isPoisoned(u)),
+      seed,
     };
+  }
+
+  /** Who it can be used on: themselves or a friend next to them, if it would help. */
+  itemTargets(itemId: string): BattleUnitState[] {
+    const giver = this.getActiveUnit();
+    const item = this.itemOf(itemId);
+    if (!item || this.isClimbingOut()) return [];
+    if (item.escapes) return [giver];
+    const helped = this.units.filter((u) => {
+      if (!u.alive || u.faction !== giver.faction || manhattan(u, giver) > (item.near ?? 1)) return false;
+      const { hp, mp, cures, seed } = this.wouldDo(item, u, giver);
+      return hp > 0 || mp > 0 || cures || Boolean(seed);
+    });
+    // Something shared needs no choice.
+    return item.near && helped.length ? [giver] : helped.sort((x, y) => Number(y === giver) - Number(x === giver));
+  }
+
+  /** Uses something they carry. Returns nothing, and spends nothing, if it would not help. */
+  performItem(itemId: string, targetId?: string): CastCutscene | null {
+    const u = this.getActiveUnit();
+    const hands = this.handsOf(u);
+    const at = hands.indexOf(itemId);
+    const item = this.itemOf(itemId);
+    const target = this.getUnit(targetId ?? u.id);
+    if (at < 0 || !item || !target || !this.itemTargets(itemId).includes(target)) return null;
+    const shown = toCutsceneUnit(u);
+    const message = `${u.name} uses ${item.name}.`;
+    this.pushLog(message);
+    hands.splice(at, 1);
+    this.usedUp.push(itemId);
+    this.usedBy.push(u.characterId);
+    if (item.escapes) this.outcome = 'egressed';
+    const helped = item.escapes ? [] : item.near ? this.units.filter((x) => x.alive && x.faction === u.faction && manhattan(x, u) <= item.near!) : [target];
+    const targets = helped.flatMap((x) => {
+      const { hp, mp, cures, seed } = this.wouldDo(item, x, u);
+      const before = x.hp;
+      x.hp += hp;
+      x.mp += mp;
+      if (cures) x.conditions = x.conditions.filter((c) => c.id !== 'poisoned' && c.id !== 'plagued');
+      const grown = Object.entries(seed ?? {}) as Array<[keyof Gains, number]>;
+      for (const [k, n] of grown) {
+        x.stats = { ...x.stats, [k]: x.stats[k] + n };
+        x.gains = { ...x.gains, [k]: x.gains[k] + n };
+        if (k === 'hp' || k === 'mp') x[k] += n;
+      }
+      const got = [hp ? `${hp} health` : '', mp ? `${mp} magic` : ''].filter(Boolean).join(' and ');
+      const lines = [got && `${x.name} recovers ${got}.`, cures && `${x.name} is cured!`, ...grown.map(([k, n]) => `${x.name}'s ${SEED_NAMES[k]} rises by ${n}!`)].filter(Boolean);
+      const note = hp ? `+${hp}` : mp ? `+${mp} MP` : cures ? 'CURED' : grown.map(([, n]) => `+${n}`).join(' ');
+      return lines.length ? [this.castTarget(x, before, note, lines.join(' '))] : [];
+    });
+    return { kind: 'item', actionName: item.name, element: 'holy', caster: shown, targets, message: item.escapes ? 'The Force slips away to safety!' : message, after: [] };
   }
 
   /**
@@ -1543,6 +1606,12 @@ export class BattleEngine {
   /** Poison and fire hurt first, before they do anything. */
   private openTurn(unit: BattleUnitState, rng: RngFn) {
     unit.conditions = unit.conditions.filter((c) => c.id !== 'shelled');
+    // A curse hurts, but it never kills.
+    const curse = Math.min(unit.hp - 1, Math.round((unit.stats.hp * (unit.charms?.hurts ?? 0)) / 100));
+    if (curse > 0) {
+      unit.hp -= curse;
+      this.tell(unit, `${unit.name} loses ${curse} health to a curse.`);
+    }
     const poison = unit.conditions.find((c) => c.id === 'poisoned' || c.id === 'plagued');
     const fire = conditionOf(unit, 'burning');
     const harm = (poison ? poisonHarm(unit.stats.hp, poison.stage ?? 0, unit.isBoss) : 0) + (fire ? soften(unit, fire.power ?? 1, 'fire') : 0);
@@ -1648,7 +1717,7 @@ export class BattleEngine {
         for (let c = col - radius; c <= col + radius; c++) {
           if (c < 0 || r < 0 || c >= this.map.cols || r >= this.map.rows) continue;
           const def = this.getTileDefAt(c, r);
-          if (!def || def.moveCosts[mv] === null) continue;
+          if (!def || getTileMovementCost(def, mv) === null) continue;
           if (!this.getUnitAt(c, r)) return { col: c, row: r };
         }
       }
