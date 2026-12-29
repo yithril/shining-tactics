@@ -1,5 +1,6 @@
 import type { CharacterDef, CutsceneConfig, CutsceneTiming, Skill } from '../schemas/gameSchemas';
 import type { BattleCutscenePayload, CastTarget, CutsceneUnit } from './battleEngine';
+import { CONDITIONS } from './conditions';
 import { isKind } from './spells';
 import { lookOf, spotFor, type Weapon } from './looks';
 
@@ -28,6 +29,7 @@ function unitOf(c: CharacterDef, weapon: Weapon): CutsceneUnit {
     weapon,
     hp: c.stats.hp,
     maxHp: c.stats.hp,
+    maxMp: c.stats.mp,
   };
 }
 
@@ -66,16 +68,19 @@ export function buildPreviewCutscene(
     return { kind: 'steal', skillId: skill.id, actionName: skill.name, thief: a, victim: t, itemName: 'Healing Herb', got, after: a.faction === 'player' ? [`${a.name} gains ${got ? 10 : 2} experience.`] : [] };
   }
 
-  if (skill && !skill.effects.includes('dash_move')) {
+  const oneBlow = Boolean(skill?.shape === 'single' && (skill.effects.includes('strike') || skill.effects.includes('execute')));
+  if (skill && !skill.effects.includes('dash_move') && !oneBlow) {
     const has = (e: Skill['effects'][number]) => skill.effects.includes(e);
     // The other one is a friend for a spell that only helps, and an enemy for the rest.
     const friend = isKind(skill);
     const gained = friend && has('heal') ? Math.min(skill.power, t.maxHp - 1) : 0;
-    const damage = !friend && has('damage') && skill.power > 0 ? (outcome === 'ko' ? t.maxHp : Math.min(t.maxHp - 1, skill.power)) : 0;
+    const harm = has('strike') ? Math.max(1, Math.round(((actor.stats.att - target.stats.def) * (skill.blow?.pct ?? 100)) / 100)) : skill.power;
+    const damage = !friend && (has('damage') || has('strike')) && harm > 0 ? (outcome === 'ko' ? t.maxHp : Math.min(t.maxHp - 1, harm)) : 0;
     const hpBefore = t.maxHp - gained;
     const shown: Array<[string, string]> = [
       ...(damage ? [[`-${damage}`, `${t.name} takes ${damage} damage.`] as [string, string]] : []),
       ...(!friend && has('apply_slow') ? [['SLOWER', `${t.name} slows down!`] as [string, string]] : []),
+      ...(has('condition') ? (skill.gives ?? []).map((g) => [CONDITIONS[g.id].name.toUpperCase(), `${t.name} ${CONDITIONS[g.id].says}`] as [string, string]) : []),
       ...(gained ? [[`+${gained}`, `${t.name} recovers ${gained} health.`] as [string, string]] : []),
       ...(friend && has('apply_haste') ? [['FASTER', `${t.name} speeds up!`] as [string, string]] : []),
     ];
@@ -83,16 +88,17 @@ export function buildPreviewCutscene(
       kind: 'spell',
       skillId: skill.id,
       actionName: skill.name,
+      ...(has('strike') ? { physical: true } : {}),
       element: skill.element,
       spot: spotFor(a.look, skill),
       caster: a,
       targets: shown.length ? [{ ...t, hp: t.maxHp - damage, hpBefore, note: shown.map((x) => x[0]).join(' '), line: shown.map((x) => x[1]).join(' '), ko: damage >= t.maxHp }] : [],
-      message: 'The ground changes!',
+      message: has('transform_tile') ? 'The ground changes!' : `${skill.name}!`,
       after: a.faction === 'player' ? [`${a.name} gains 10 experience.`] : [],
     };
   }
 
-  const base = Math.max(1, actor.stats.att - target.stats.def) + (skill?.power ?? 0);
+  const base = Math.max(1, Math.round((Math.max(1, actor.stats.att - target.stats.def) * (skill?.blow?.pct ?? 100)) / 100)) + (skill?.power ?? 0);
   const strikes =
     outcome === 'miss'
       ? [{ hit: false, crit: false, damage: 0 }]
@@ -111,7 +117,7 @@ export function buildPreviewCutscene(
     defender: t,
     defenderHpAfter: hpAfter,
     skillName: skill?.name ?? 'Attack',
-    isCharge: Boolean(skill),
+    isCharge: Boolean(skill && (!oneBlow || skill.blow?.arrives)),
     strikes,
     totalDamage,
     defenderKo: hpAfter <= 0,

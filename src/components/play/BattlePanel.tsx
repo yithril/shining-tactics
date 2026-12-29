@@ -1,19 +1,19 @@
 import type { BattleEngine } from '../../engine/battleEngine';
 import type { GameEventBus } from '../../engine/events';
 import { canPay, costWords } from '../../engine/kit';
-import type { Skill } from '../../schemas/gameSchemas';
+import { CONDITIONS, playsItself, statsNow } from '../../engine/conditions';
 
 /** Turn order, the selected fighter and buttons for the active hero. */
-export function BattlePanel({ engine, bus, skills, selectedId, onSelect }: {
+export function BattlePanel({ engine, bus, selectedId, onSelect }: {
   engine: BattleEngine;
   bus: GameEventBus;
-  skills: readonly Skill[];
   selectedId: string | null;
   onSelect: (id: string) => void;
 }) {
   const active = engine.getActiveUnit();
   const shown = engine.getUnit(selectedId ?? '') ?? active;
-  const yourTurn = engine.outcome === 'ongoing' && active.faction === 'player';
+  const yourTurn = engine.outcome === 'ongoing' && !playsItself(active);
+  const now = statsNow(shown);
   return (
     <aside className="wb-panel battle-panel">
       <div className="battle-order">
@@ -32,9 +32,18 @@ export function BattlePanel({ engine, bus, skills, selectedId, onSelect }: {
           HP <strong>{shown.hp}/{shown.stats.hp}</strong> · MP <strong>{shown.mp}/{shown.stats.mp}</strong>
         </div>
       </div>
+      {shown.conditions.length > 0 && (
+        <div className="battle-conditions">
+          {shown.conditions.map((c) => (
+            <span key={c.id} style={{ color: CONDITIONS[c.id].colour }} title={c.left === null ? 'Until cured' : `${c.left} more turn${c.left === 1 ? '' : 's'}`}>
+              {CONDITIONS[c.id].name}{c.left !== null && ` ${c.left}`}
+            </span>
+          ))}
+        </div>
+      )}
       <div className="battle-stats">
         {([['att', 'Attack'], ['def', 'Defense'], ['agi', 'Speed'], ['mov', 'Move']] as const).map(([k, label]) => (
-          <div key={k} className="wb-subcard"><small>{label}</small><strong>{shown.stats[k]}</strong></div>
+          <div key={k} className="wb-subcard"><small>{label}</small><strong style={{ color: now[k] > shown.stats[k] ? 'var(--success)' : now[k] < shown.stats[k] ? '#ffb0b8' : undefined }}>{now[k]}</strong></div>
         ))}
       </div>
       {yourTurn && (
@@ -45,7 +54,7 @@ export function BattlePanel({ engine, bus, skills, selectedId, onSelect }: {
           {engine.bagChoices().map(({ item, count }) => <button key={item.id} className="wb-btn" onClick={() => bus.emit('ui:command', { type: 'use_item', itemId: item.id })}>{item.name} ({count})</button>)}
           <button className="wb-btn" disabled={!engine.hasMovedThisTurn} onClick={() => bus.emit('ui:command', { type: 'undo_move' })}>Undo move</button>
           {active.skills.map((id) => {
-            const sk = skills.find((s) => s.id === id);
+            const sk = engine.skillRegistry.get(id);
             if (!sk) return null;
             return (
               <button
@@ -53,6 +62,7 @@ export function BattlePanel({ engine, bus, skills, selectedId, onSelect }: {
                 className="wb-btn"
                 style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'space-between' }}
                 disabled={!canPay(sk, active)}
+                title={sk.description}
                 onClick={() => bus.emit('ui:command', { type: 'mode_skill', skillId: id })}
               >
                 <span>{sk.name}</span>
@@ -62,7 +72,7 @@ export function BattlePanel({ engine, bus, skills, selectedId, onSelect }: {
           })}
         </div>
       )}
-      <div style={{ fontSize: 12, color: 'var(--muted)' }}>{engine.log.slice(0, 3).map((line, i) => <div key={i}>{line}</div>)}</div>
+      <div style={{ fontSize: 12, color: 'var(--muted)', maxHeight: 170, overflowY: 'auto' }}><strong>What happened</strong>{engine.log.slice(0, 10).map((line, i) => <div key={i}>{line}</div>)}</div>
     </aside>
   );
 }

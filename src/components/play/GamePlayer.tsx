@@ -224,7 +224,7 @@ export function GamePlayer({ data, approvedAssets, audioTracks, musicMode = 'bos
           </div>
         ) : null}
         {view === 'battle' && battle && !demo && (
-          <BattlePanel engine={battle} bus={bus} skills={data.skills} selectedId={selectedId} onSelect={setSelectedId} />
+          <BattlePanel engine={battle} bus={bus} selectedId={selectedId} onSelect={setSelectedId} />
         )}
       </div>
 

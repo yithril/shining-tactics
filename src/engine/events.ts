@@ -15,6 +15,8 @@ export type GameEvents = {
   'battle:loot': { name: string; at: number; choices: Array<{ name: string; kind: MenuIconKind; odds: number }> } | null;
   /** Why something can't be done, shown for a moment. */
   'battle:note': string;
+  /** Something happened on the battlefield, told while the game waits. Null once it has been read. */
+  'battle:event': { text: string; read: boolean } | null;
   'tile:transformed': { col: number; row: number; intoTileId: string };
   'tile:reverted': RevertedTileEvent;
   'battle:ended': { outcome: 'victory' | 'defeat' | 'egressed' };

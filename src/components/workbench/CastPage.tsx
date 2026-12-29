@@ -306,6 +306,7 @@ function Details({ c, onGone }: { c: CharacterDef; onGone: () => void }) {
             <Pick label="Moves" value={c.movementClass} groups={MOVEMENT} onChange={(v) => set({ movementClass: v as CharacterDef['movementClass'] })} />
           </div>
           {foe && <label className="check"><input type="checkbox" checked={c.isBoss} onChange={(e) => set({ isBoss: e.target.checked })} /> Boss (plays the boss music)</label>}
+          {foe && <label className="check" title="Hurt by Smite Undead."><input type="checkbox" checked={Boolean(c.undead)} onChange={(e) => set({ undead: e.target.checked || undefined })} /> Undead</label>}
         </div>
       </details>
       {!foe && <details><summary>Promotions</summary><Promotions c={c} /></details>}

@@ -18,7 +18,7 @@ export const StatGrowthRangeSchema = z.object({
 });
 
 export const MovementClassSchema = z.enum(['foot', 'mounted', 'flyer', 'aquatic']);
-export const TargetingShapeSchema = z.enum(['single', 'tile', 'line', 'cone', 'diamond']);
+export const TargetingShapeSchema = z.enum(['single', 'tile', 'line', 'cone', 'diamond', 'arc', 'adjacent', 'all']);
 export const ElementSchema = z.enum(['none', 'ice', 'fire', 'earth', 'holy', 'lightning', 'shadow']);
 export const HazardTypeSchema = z.enum(['none', 'swept', 'instant_death']);
 export const AIProfileIdSchema = z.enum([
@@ -75,6 +75,32 @@ export const CutsceneConfigSchema = z.object({
 export const SpellSpotSchema = z.enum(['hand', 'head', 'ground', 'sky']);
 export type SpellSpot = z.infer<typeof SpellSpotSchema>;
 
+export const ConditionIdSchema = z.enum([
+  'poisoned', 'plagued', 'burning', 'asleep', 'frozen', 'confused', 'charmed', 'afraid', 'taunted', 'pinned', 'weakened', 'corroded',
+  'boosted', 'shielded', 'iced', 'hasted', 'charged', 'warded', 'favored', 'protected', 'smoked', 'vanished', 'venomous', 'shelled',
+]);
+export type ConditionId = z.infer<typeof ConditionIdSchema>;
+
+/** How a weapon skill differs from a normal attack. */
+export const BlowSchema = z.object({
+  /** Damage, out of 100 for a normal attack. */
+  pct: z.number().int().positive(),
+  /** Damage instead, when a friend stands on the other side of them. */
+  flankPct: z.number().int().positive().optional(),
+  /** Part of their Defense that does not count, out of 100. */
+  pierce: z.number().int().min(0).max(100).optional(),
+  times: z.number().int().min(1).max(4).optional(),
+  /** Squares they are pushed back. */
+  push: z.number().int().positive().optional(),
+  /** Part of the damage that heals the attacker, out of 100. */
+  drains: z.number().int().positive().optional(),
+  /** Gets to them first: over everyone, or appearing behind them. */
+  arrives: z.enum(['dive', 'behind']).optional(),
+  /** Struck by hand, even from two squares away. */
+  close: z.boolean().optional(),
+});
+export type Blow = z.infer<typeof BlowSchema>;
+
 export const SkillSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
@@ -99,8 +125,33 @@ export const SkillSchema = z.object({
       'apply_slow',
       'egress',
       'steal',
+      'strike',
+      'condition',
+      'drain',
+      'restore',
+      'cure_poison',
+      'dispel',
+      'revive',
+      'sacrifice',
+      'kill_chance',
+      'cloud',
+      'execute',
+      'pull',
+      'teleport',
     ]),
   ),
+  /** What it leaves on them, and for how many of their turns. Without a number it stays until cured. */
+  gives: z.array(z.object({ id: ConditionIdSchema, turns: z.number().int().positive().optional() })).optional(),
+  blow: BlowSchema.optional(),
+  /** Part of full health and magic given back, out of 100. Below zero it costs that much. */
+  restores: z.object({ hp: z.number().optional(), mp: z.number().optional() }).optional(),
+  /** Picked when it is used. */
+  choices: z.array(ElementSchema).optional(),
+  /** Only works on them. */
+  only: z.enum(['undead']).optional(),
+  /** Only by someone who has not moved this turn. */
+  still: z.boolean().optional(),
+  oncePerBattle: z.boolean().optional(),
   description: z.string(),
   /** Rounds that ground changed by this spell stays changed. Left out, the tile decides. */
   groundTurns: z.number().int().min(1).max(99).optional(),
@@ -260,6 +311,8 @@ export const CharacterDefSchema = z.object({
   isLeader: z.boolean().default(false),
   isBoss: z.boolean().default(false),
   level: z.number().int().positive(),
+  /** Hurt by what only works on the undead. */
+  undead: z.boolean().optional(),
   /** Monsters only: their class. Heroes have a kit instead. */
   disciplines: z.array(z.string().min(1)).max(3),
   kit: KitSchema.optional(),

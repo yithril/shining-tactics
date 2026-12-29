@@ -246,6 +246,11 @@ export class BattleFigure {
     this.show(sheet, own ? n : POSES[name].from + n);
   }
 
+  /** Faces the other way. */
+  turn() {
+    this.inner.setScale(-1, 1);
+  }
+
   has(move: OwnMove) {
     return this.rows.has(move.assetId);
   }

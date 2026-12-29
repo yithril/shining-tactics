@@ -3,6 +3,7 @@ import { fightPlace } from '../engine/backdrop';
 import { audioManager } from '../engine/audio';
 import type { BattleCutscenePayload, BattleEngine, BattleUnitState, Loot } from '../engine/battleEngine';
 import { resolveCutsceneTiming } from '../engine/cutscenePreview';
+import { CONDITIONS, playsItself } from '../engine/conditions';
 import { canPay, costWords } from '../engine/kit';
 import { itemIcon, spellIcon, type MenuIconKind } from './menuIcons';
 import type { GameEventBus } from '../engine/events';
@@ -226,7 +227,7 @@ export class BattleScene extends Phaser.Scene {
       }
       if (this.phase === 'busy' || engine.outcome !== 'ongoing') return;
       const active = engine.getActiveUnit();
-      if (active.faction !== 'player') return;
+      if (playsItself(active)) return;
       if (this.loot && !cmd.type.startsWith('loot_')) {
         this.closeLoot();
         this.phase = 'skill';
@@ -785,7 +786,7 @@ export class BattleScene extends Phaser.Scene {
         this.seeking = false;
         audioManager.playSfx('cursor_lock');
         this.showTurnCard();
-        if (active.faction === 'enemy') {
+        if (playsItself(active)) {
           this.walkable = new Map();
           this.redrawOverlay();
           this.time.delayedCall(320, () => {
@@ -857,6 +858,11 @@ export class BattleScene extends Phaser.Scene {
       this.showRefusal('Not enough magic for that.');
       return;
     }
+    const no = engine.whyNot(skillId);
+    if (no) {
+      this.showRefusal(no);
+      return;
+    }
 
     if (skill.effects.includes('egress')) {
       engine.performSkill(skillId, active.col, active.row);
@@ -914,21 +920,80 @@ export class BattleScene extends Phaser.Scene {
     const { engine, bus } = this.cfg;
     bus.emit('turn:card', null);
     const res = engine.endActiveTurn();
-    this.redrawTiles();
     this.syncUnitSprites();
     bus.emit('state:changed', undefined);
     this.phase = 'busy';
+    this.redrawOverlay();
     this.placeCursor();
-    this.showNews();
-    this.playDefeats(() => this.beat({ turn: res.newTurn ? engine.turnNumber : undefined, fallen: engine.takeFallen() }));
+    void this.showNews().then(() => {
+      if (this.isDestroyed) return;
+      this.redrawTiles();
+      this.playDefeats(() => this.beat({ turn: res.newTurn ? engine.turnNumber : undefined, fallen: engine.takeFallen() }));
+    });
   }
 
-  /** Splashes and falls, told over the square where they happened. */
-  private showNews() {
-    const news = this.cfg.engine.takeNews();
-    if (!news.length) return;
-    this.cfg.bus.emit('battle:note', news.map((n) => n.text).join(' '));
-    for (const { col, row } of news.filter((n) => n.text.includes('into the water'))) splash(this, col * 32 + 16, row * 32 + 20);
+  /** What happened on the battlefield, one thing at a time. The battle waits until it has been read. */
+  private async showNews() {
+    for (const n of this.cfg.engine.takeNews()) {
+      if (this.isDestroyed) return;
+      const [x, y] = [n.col * 32, n.row * 32];
+      this.cursorContainer.setVisible(true).setPosition(x, y);
+      if (n.squares) {
+        this.redrawTiles();
+        audioManager.playSfx('step');
+        for (const s of n.squares) {
+          const glow = this.add.rectangle(s.col * 32 + 16, s.row * 32 + 16, 32, 32, 0xffffff, 0.75).setDepth(9);
+          this.tweens.add({ targets: glow, alpha: 0, duration: 700, onComplete: () => glow.destroy() });
+        }
+      }
+      if (n.text.includes('into the water')) splash(this, x + 16, y + 20);
+      const lost = /loses (\d+) health/.exec(n.text)?.[1];
+      if (lost) {
+        audioManager.playSfx('hit');
+        this.spawnFloatText(x + 16, y, `-${lost}`, '#c6f58a');
+      }
+      await this.tellStory(n.text);
+    }
+    this.cfg.bus.emit('battle:event', null);
+  }
+
+  /** Types it out letter by letter, then waits a moment. A press finishes the line, and another moves on. */
+  private tellStory(text: string): Promise<void> {
+    return new Promise((resolve) => {
+      const { bus, settings } = this.cfg;
+      let shown = 0;
+      let rest: Phaser.Time.TimerEvent | null = null;
+      const say = () => bus.emit('battle:event', { text: text.slice(0, Math.floor(shown)), read: rest !== null });
+      const over = () => {
+        typing.remove();
+        rest?.remove();
+        this.input.off('pointerdown', press);
+        this.input.keyboard?.off('keydown', press);
+        resolve();
+      };
+      const finish = () => {
+        typing.remove();
+        shown = text.length;
+        rest = this.time.delayedCall(1300, over);
+        say();
+      };
+      const press = () => (rest ? over() : finish());
+      const typing = this.time.addEvent({
+        delay: 33,
+        loop: true,
+        callback: () => {
+          shown += settings.textSpeed * 0.033;
+          if (shown >= text.length) finish();
+          else say();
+        },
+      });
+      // The press that ended the turn is not a press to move on.
+      this.time.delayedCall(250, () => {
+        this.input.on('pointerdown', press);
+        this.input.keyboard?.on('keydown', press);
+        if (rest && rest.getRemaining() <= 0) { this.input.off('pointerdown', press); this.input.keyboard?.off('keydown', press); }
+      });
+    });
   }
 
   /** Lets the story play a scene, then carries on with the battle. */
@@ -1155,6 +1220,11 @@ export class BattleScene extends Phaser.Scene {
     const { engine } = this.cfg;
     this.overlayGfx.clear();
 
+    for (const cloud of engine.clouds) {
+      this.overlayGfx.fillStyle(0x7fbf3a, 0.34);
+      for (let r = 0; r < engine.map.rows; r++) for (let c = 0; c < engine.map.cols; c++) if (engine.isUnder(cloud, { col: c, row: r })) this.overlayGfx.fillRect(c * 32, r * 32, 32, 32);
+    }
+
     if (this.phase === 'move') {
       this.overlayGfx.fillStyle(0x40a6ff, 0.25);
       this.overlayGfx.lineStyle(1, 0xb8e0ff, 0.72);
@@ -1269,6 +1339,12 @@ export class BattleScene extends Phaser.Scene {
     const fill = Math.max(0, Math.round((u.hp / u.stats.hp) * 22));
     bar.fillStyle(u.faction === 'player' ? 0x4ee075 : 0xe84855, 1);
     bar.fillRect(-11, 13, fill, 2);
+    // A dot for everything that is on them.
+    u.conditions.slice(0, 6).forEach((s, i) => {
+      bar.fillStyle(0x060c1a, 1).fillRect(-12 + i * 5, 7, 5, 5);
+      bar.fillStyle(Phaser.Display.Color.HexStringToColor(CONDITIONS[s.id].colour).color, 1).fillRect(-11 + i * 5, 8, 3, 3);
+    });
+    c.setAlpha(u.conditions.some((s) => s.id === 'vanished') ? 0.45 : 1);
   }
 
   private spawnFloatText(x: number, y: number, text: string, color: string) {

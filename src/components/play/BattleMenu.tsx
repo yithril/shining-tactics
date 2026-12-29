@@ -1,5 +1,6 @@
 import { useEffect, useState, type MouseEvent } from 'react';
 import type { GameEventBus, GameEvents } from '../../engine/events';
+import '@fontsource/pixelify-sans/latin-500.css';
 import { MenuIcon } from './MenuIcon';
 
 /** Up, left, right, down. */
@@ -12,6 +13,7 @@ export function BattleMenu({ bus }: { bus: GameEventBus }) {
   const [menu, setMenu] = useState<GameEvents['battle:menu']>(null);
   const [loot, setLoot] = useState<GameEvents['battle:loot']>(null);
   const [note, setNote] = useState<{ text: string } | null>(null);
+  const [event, setEvent] = useState<GameEvents['battle:event']>(null);
   useEffect(() => {
     if (!note) return;
     const timer = window.setTimeout(() => setNote(null), Math.max(2200, note.text.length * 55));
@@ -20,9 +22,10 @@ export function BattleMenu({ bus }: { bus: GameEventBus }) {
   useEffect(() => {
     const onNote = (text: string) => setNote({ text });
     bus.on('battle:note', onNote);
+    bus.on('battle:event', setEvent);
     bus.on('battle:menu', setMenu);
     bus.on('battle:loot', setLoot);
-    return () => { bus.off('battle:note', onNote); bus.off('battle:menu', setMenu); bus.off('battle:loot', setLoot); };
+    return () => { bus.off('battle:note', onNote); bus.off('battle:event', setEvent); bus.off('battle:menu', setMenu); bus.off('battle:loot', setLoot); };
   }, [bus]);
 
   const picked = menu?.squares[menu.selected];
@@ -42,7 +45,8 @@ export function BattleMenu({ bus }: { bus: GameEventBus }) {
           {picked && <b data-dear={picked.tooDear} data-side={picked.label.length < 14 ? undefined : menu.x < 110 ? 'left' : menu.x > 370 ? 'right' : undefined}>{picked.label}</b>}
         </div>
       )}
-      {note && <div className="battle-note" role="status">{note.text}</div>}
+      {event && <div className="battle-event" role="status">{event.text}{event.read && <i>▼</i>}</div>}
+      {note && !event && <div className="battle-note" role="status">{note.text}</div>}
       {loot && (
         <div className="loot-box" role="dialog" aria-label={`Steal from ${loot.name}`} onMouseDown={keepFocus}>
           <h2>Steal from {loot.name}</h2>

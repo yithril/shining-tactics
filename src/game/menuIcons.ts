@@ -14,6 +14,9 @@ export function spellIcon(skill: Skill): MenuIconKind {
   if (skill.effects.includes('heal')) return 'heal';
   if (skill.effects.includes('apply_haste')) return 'haste';
   if (skill.effects.includes('apply_slow') && !skill.effects.includes('damage')) return 'slow';
+  if (skill.effects.includes('strike') || skill.effects.includes('execute')) return 'attack';
+  if (skill.gives?.some((g) => g.id === 'hasted')) return 'haste';
+  if (skill.effects.includes('condition') && skill.element === 'none') return 'magic';
   if (skill.element === 'holy') return 'heal';
   if (skill.element === 'shadow') return 'magic';
   return skill.element === 'none' ? 'charge' : skill.element;

@@ -31,7 +31,7 @@ STARTER_PRICE = 100
 WEAPON_WORDS = [('axe', 'axe'), ('light blade', 'dagger'), ('lance', 'spear'), ('bow', 'bow'), ('blunderbuss', 'gun'), ('staff', 'staff'), ('sword', 'sword'), ('unarmed', 'none')]
 STATS = [('hp', 'HP'), ('mp', 'MP'), ('att', 'Attack'), ('def', 'Defense'), ('agi', 'Agility')]
 STAT_ID = {name: key for key, name in STATS}
-ELEMENTS = {'Fire': 'fire', 'Ice': 'ice', 'Lightning': 'lightning', 'Shadow': 'shadow', 'Holy': 'holy', 'Healing': 'holy', 'Buff': 'holy', 'Cleanse': 'holy'}
+ELEMENTS = {'Fire': 'fire', 'Ice': 'ice', 'Lightning': 'lightning', 'Shadow': 'shadow', 'Holy': 'holy', 'Healing': 'holy', 'Buff': 'holy', 'Cleanse': 'holy', 'Poison': 'earth', 'Death': 'shadow', 'Debuff': 'shadow', 'Status': 'shadow'}
 DIAMOND = {5: 1, 13: 2, 25: 3, 41: 4, 61: 5}
 CONE = {4: 2, 9: 3, 16: 4, 25: 5}
 ROMAN = ['I', 'II', 'III', 'IV', 'V']
@@ -76,9 +76,35 @@ book = openpyxl.load_workbook(os.path.join(SOURCE, 'game_design_v2.xlsx'), data_
 
 # ---------- Skills ----------
 
-# What the game can already do. Everything else is loaded, but waits until its rules are built.
-DAMAGE = {'Blaze', 'Inferno', 'Blizzard', 'Freeze Spray', 'Shock', 'Lightning Bolt', 'Storm', 'Shadow Bolt', 'Bomb'}
+# What each line of skills does. Numbers come from the sheet; anything not listed here waits until its rules are built.
+DAMAGE = {'Blaze', 'Inferno', 'Blizzard', 'Freeze Spray', 'Shock', 'Lightning Bolt', 'Storm', 'Shadow Bolt', 'Bomb', 'Smite Undead', 'Cataclysm', 'Life Drain',
+          'Dragon Breath I', 'Dragon Breath II', 'Dragon Breath III', 'The Big One'}
 FREEZES = {'Blizzard', 'Freeze Spray'}
+GIVES = {
+    'Combustion': ['burning'], 'Haste (Fire)': ['hasted'], 'Haste (Abjuration)': ['hasted'], 'Ice Shield': ['iced'], 'Deep Freeze': ['frozen'], 'Lightning Form': ['charged'], 'Weakness': ['weakened'],
+    'Sleep': ['asleep'], 'Confusion': ['confused'], 'Charm': ['charmed'], 'Fear': ['afraid'], 'Poison': ['poisoned'], 'Plague': ['plagued'], 'Corrode': ['corroded'],
+    'Shield': ['shielded'], 'Boost': ['boosted'], 'Elemental Shield': ['warded'], 'Taunt': ['taunted'], 'Poison Weapon': ['venomous'], 'Vanish': ['vanished'],
+    'Divine Protection': ['protected'], 'Divine Favor': ['favored'], 'Smoke Screen': ['smoked'], 'Pin Shot': ['pinned'], 'Disarm': ['weakened'],
+    'Feast': ['boosted', 'hasted'], 'Rally': ['boosted'], 'Into the Shell': ['shelled'], 'Spine Burst': ['poisoned'],
+}
+# The sheet writes these turns in words.
+TURNS = {'Feast': 3, 'Rally': 1, 'Into the Shell': 1}
+# Weapon skills. How hard they hit comes from the sheet; these are the twists.
+BLOWS = {
+    'Trample': {'push': 1}, 'Cleave': {}, 'Backstab': {'pct': 100, 'flankPct': 175}, 'Shadow Strike': {'arrives': 'behind'}, 'Pin Shot': {}, 'Long Shot': {}, 'Volley': {},
+    'Lunge': {'pierce': 75, 'close': True}, 'Disarm': {}, 'Dive': {'arrives': 'dive'}, 'Angry Charge': {'arrives': 'dive'}, 'Thrash': {}, 'Devour': {'drains': 50}, 'Blood Price': {'times': 2},
+}
+# The sheet says Steal also hurts, but not how much.
+STEAL_PCT = 50
+SPECIAL = {
+    'Antidote': {'effects': ['cure_poison']}, 'Dispel': {'effects': ['dispel']}, 'Resurrect': {'effects': ['revive']}, 'Shadow Step': {'effects': ['teleport']},
+    'Execute': {'effects': ['execute']}, 'Soul Rend': {'effects': ['kill_chance']}, 'Sacrifice': {'effects': ['sacrifice']}, 'Grappling Hook': {'effects': ['pull']},
+    'Meditation': {'effects': ['restore'], 'restores': {'hp': 25, 'mp': 15}}, 'Blood Pact': {'effects': ['restore'], 'restores': {'hp': -25, 'mp': 40}},
+}
+MORE = {
+    'Long Shot': {'still': True}, 'Into the Shell': {'still': True, 'restores': {'hp': 10}}, 'The Big One': {'oncePerBattle': True}, 'Smite Undead': {'only': 'undead'},
+    'Elemental Shield': {'choices': ['fire', 'ice', 'lightning', 'shadow']},
+}
 
 
 def number(v):
@@ -95,9 +121,9 @@ def percent(v):
 def make_skill(name, line, r, target, cost_mp, cost_hp):
     tiles, reach = number(r['Tiles']), number(r['Range'])
     shape_word, kind = str(r['Shape'] or ''), str(r['Type'] or '')
-    shape = 'diamond' if 'Diamond' in shape_word else 'cone' if 'Cone' in shape_word or shape_word == 'Arc' else 'line' if shape_word.startswith('Line') else 'single'
+    shape = 'all' if 'All' in shape_word else 'adjacent' if shape_word == 'Adjacent' else 'arc' if shape_word == 'Arc' else 'diamond' if 'Diamond' in shape_word else 'cone' if 'Cone' in shape_word else 'line' if shape_word.startswith('Line') else 'single'
     ally = target.startswith('Ally') or target == 'Self'
-    reach = 1 if reach is None else int(reach)
+    reach = 1 if not isinstance(reach, (int, float)) else int(reach)
     span = [0 if ally else 1, max(reach, 0 if ally else 1)]
     skill = {'id': skill_id(name), 'name': name, 'mpCost': cost_mp or 0}
     if cost_hp:
@@ -111,10 +137,42 @@ def make_skill(name, line, r, target, cost_mp, cost_hp):
         effects, shape, power = ['dash_move'], 'line', 0
     elif name == 'Steal':
         effects = ['steal']
+        skill['blow'] = {'pct': STEAL_PCT}
+    elif line in SPECIAL:
+        skill.update(SPECIAL[line])
+        effects = SPECIAL[line]['effects']
+    elif line in BLOWS:
+        effects, skill['blow'], power = ['strike'], {'pct': int(power) or 100, **BLOWS[line]}, 0
+    if line == 'Life Drain':
+        effects.append('drain')
+    if line in GIVES or line == 'Miasma':
+        turns = number(r.get('Turns')) or TURNS.get(line)
+        skill['gives'] = [{'id': g, **({'turns': int(turns)} if turns else {})} for g in GIVES.get(line, ['poisoned'])]
+        if line == 'Miasma':
+            effects = ['cloud']
+        elif line == 'Spine Burst':
+            effects = ['damage', 'condition']
+        elif 'strike' not in (effects or []):
+            effects = ['condition']
+    skill.update(MORE.get(line, {}))
+    if 'restores' in MORE.get(line, {}):
+        effects.append('restore')
+    if line.startswith('Dragon Breath'):
+        skill['choices'] = ['fire', 'ice', 'lightning']
     if shape == 'line' and name != 'Charge':
         span = [1, int(tiles)]
-    if shape == 'cone':
+    if shape in ('cone', 'arc'):
         span = [1, 1]
+    elif shape in ('all', 'adjacent') or (reach == 0 and shape != 'line'):
+        span = [0, 0]
+    elif target in ('Self', 'Fallen ally'):
+        span = [1, max(reach, 1)]
+    if line in ('Deep Freeze', 'Ice Shield'):
+        kind = 'Ice'
+    elif line == 'Lightning Form':
+        kind = 'Lightning'
+    elif line in ('Shadow Step', 'Vanish', 'Smoke Screen'):
+        kind = 'Shadow'
     skill.update(range=span, shape=shape)
     if shape == 'diamond' and tiles:
         if tiles not in DIAMOND:

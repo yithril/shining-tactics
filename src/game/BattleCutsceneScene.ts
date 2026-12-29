@@ -298,35 +298,40 @@ export class BattleCutsceneScene extends Phaser.Scene {
     this.sfx(p.got ? 'steal' : 'miss');
     void this.tween(victim.body, 90, { x: victim.x + dir * 8, yoyo: true, repeat: 1 });
     this.floatText(victim, p.got ? p.itemName : 'NO LUCK', p.got ? '#ffe875' : '#cfe4ff', Math.max(900, t.impactMs));
-    const words = this.say(p.got ? `Stole ${p.itemName} from ${p.victim.name}!` : `${p.victim.name} was too quick!`);
+    const words = this.say(`${p.got ? `Stole ${p.itemName} from ${p.victim.name}!` : `${p.victim.name} was too quick!`}${p.damage ? ` ${p.victim.name} takes ${p.damage} damage.` : ''}`);
+    if (p.damage) {
+      victim.figure.pose('hurt');
+      (hero ? this.leftBox : this.rightBox).setHp(Math.max(0, p.victim.hp - p.damage), 300);
+    }
     await this.wait(200);
     await this.leap(thief, thief.x, thief.y, 34, Math.max(320, t.recoverMs));
     this.settle(thief);
     await words;
     await this.pause();
+    if (p.ko) await this.fall(victim, p.victim.name);
     for (const line of p.after) await this.sayAndPause(line);
   }
 
   private async playCast(p: CastCutscene) {
     const t = this.timing;
     const fx = ELEMENT_FX[p.element];
-    const pose = p.kind === 'item' ? 'item' : 'cast';
+    const pose = p.kind === 'item' ? 'item' : p.physical ? 'attack' : 'cast';
     const caster = this.createActor(p.caster, p.caster.faction === 'player');
     const dir = p.caster.faction === 'player' ? -1 : 1;
     const icy = p.kind === 'spell' && p.element === 'ice';
     const spot = p.spot ?? 'hand';
     /** A spell that hurts is thrown; one that only slows or helps just gathers. Ice is a crystal, anything else a ball of light. */
     const missile = { spot, color: icy ? undefined : fx.color };
-    const bolt = p.kind === 'spell' && (p.targets.some((x) => x.hp < x.hpBefore) || !p.targets.length);
+    const bolt = p.kind === 'spell' && !p.physical && (p.targets.some((x) => x.hp < x.hpBefore) || !p.targets.length);
     (p.caster.faction === 'player' ? this.rightBox : this.leftBox).show(p.caster);
 
     await this.slideIn(caster);
-    await this.say(p.kind === 'item' ? `${p.caster.name} uses ${/^[aeiou]/i.test(p.actionName) ? 'an' : 'a'} ${p.actionName}!` : `${p.caster.name} casts ${p.actionName}!`);
+    await this.say(p.kind === 'item' ? `${p.caster.name} uses ${/^[aeiou]/i.test(p.actionName) ? 'an' : 'a'} ${p.actionName}!` : `${p.caster.name} ${p.physical || !p.caster.maxMp ? 'uses' : 'casts'} ${p.actionName}!`);
 
     // Everyone casts in their own pictures: gather, hold, then let go.
-    this.sfx(p.kind === 'item' ? 'item' : 'cast');
+    this.sfx(p.kind === 'item' ? 'item' : p.physical ? 'windup' : 'cast');
     let flying: Phaser.GameObjects.Graphics | null = null;
-    const move = p.kind === 'spell' ? this.ready(caster, movesFor(p.caster.look, { spell: true, skillId: p.skillId })) : null;
+    const move = p.kind === 'spell' ? this.ready(caster, movesFor(p.caster.look, { spell: !p.physical, skillId: p.skillId })) : null;
     const { before, after } = move ? beats(move) : { before: [], after: [] };
     const windupMs = Math.max(t.windupMs, before.length * MOVE_BEAT);
     if (move) this.playMove(caster, move, before, windupMs);
@@ -336,10 +341,12 @@ export class BattleCutsceneScene extends Phaser.Scene {
     }
     if (p.kind === 'item') await this.raiseItem(caster, windupMs);
     else if (bolt) flying = await formBolt(this, caster, dir, windupMs, missile);
+    else if (p.physical) await this.wait(windupMs);
     else await this.gather(caster, spotAt(caster, dir, spot), fx.color, windupMs);
     if (move) this.playMove(caster, move, after, t.strikeMs + t.recoverMs);
     else caster.figure.pose(pose, 2);
-    this.cameras.main.flash(Math.min(200, t.strikeMs), (fx.color >> 16) & 255, (fx.color >> 8) & 255, fx.color & 255);
+    if (p.physical) this.sfx(swingSound(false, p.caster.weapon.kind, p.caster.look.hitLook));
+    else this.cameras.main.flash(Math.min(200, t.strikeMs), (fx.color >> 16) & 255, (fx.color >> 8) & 255, fx.color & 255);
     if (flying) {
       this.sfx('swing');
       await throwBolt(this, flying, dir, t.strikeMs, missile);
@@ -362,7 +369,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
       const damaging = target.hp < target.hpBefore;
       if (bolt && damaging) await landBolt(this, shown, dir, Math.max(160, t.strikeMs * 0.6), missile);
       else if (spot === 'sky' || spot === 'ground') pour(this, shown, fx.color, t.impactMs, spot === 'sky');
-      this.sfx(p.kind === 'item' ? 'holy' : fx.sfx);
+      this.sfx(p.kind === 'item' ? 'holy' : p.physical ? 'hit' : fx.sfx);
       const words = this.say(target.line);
       if (icy) {
         if (damaging) shatter(this, shown, FEET * shown.scale, t.impactMs + 500);
@@ -750,7 +757,8 @@ export class BattleCutsceneScene extends Phaser.Scene {
   private createActor(unit: CutsceneUnit, isPlayer: boolean): Actor {
     const spot = isPlayer ? HERO_SPOT : ENEMY_SPOT;
     const shadow = this.add.ellipse(0, 0, unit.look.mounted ? 104 : 72, 14, 0x05091a, 0.4);
-    const figure = new BattleFigure(this, unit.look, unit.weapon, isPlayer, spot.x, spot.y);
+    const figure = new BattleFigure(this, unit.look, unit.weapon, unit.turned ? !isPlayer : isPlayer, spot.x, spot.y);
+    if (unit.turned) figure.turn();
     figure.body.setScale(spot.scale);
     const actor: Actor = { figure, body: figure.body, shadow, lift: 0, ...spot };
     this.actors.push(actor);

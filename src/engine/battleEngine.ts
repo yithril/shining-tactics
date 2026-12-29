@@ -4,9 +4,11 @@ import type {
   AIProfileDef,
   AIProfileId,
   BattleMap,
+  Blow,
   Carried,
   CharacterDef,
   ComboTitle,
+  ConditionId,
   Discipline,
   ElementType,
   ItemDef,
@@ -17,7 +19,8 @@ import type {
   TileDef,
 } from '../schemas/gameSchemas';
 import { decideEnemyAction } from './ai';
-import { resolveBasicAttack, type RngFn, type StrikeResult } from './combat';
+import { afterTurn, conditionOf, CONDITIONS, FAVOR, has, heldBy, isPoisoned, poisonHarm, sideOf, SMOKE_DODGE, soften, statsNow, withCondition, type Condition } from './conditions';
+import { resolveBasicAttack, type AttackTwist, type RngFn, type StrikeResult } from './combat';
 import { resolveClassTitle } from './disciplines';
 import { canPay, pay, rollKitLevel, skillIdsOf, type Learner } from './kit';
 import type { Fighter } from './force';
@@ -25,7 +28,7 @@ import { addGains, earnExp, expForFoe, growthLines, growthOf, NO_GAINS, type Gai
 import { lookOf, spotFor, weaponOf, type Look, type Weapon } from './looks';
 import { findGridPath, getReachableTiles, getRuntimeTileAt, tileKey, type GridCoord } from './pathfinding';
 import { getSkillAffectedTiles, getSkillAimTiles, getWeaponTargetTiles, manhattan } from './targeting';
-import { changesGround, harms, helps, isKind, SPELL_EFFECTS, type SpellEffect } from './spells';
+import { changesGround, harms, helps, isKind, type CastEffect } from './spells';
 import { holds, isDeep, paddleFrom } from './water';
 import {
   applyElementToTile,
@@ -59,6 +62,11 @@ export interface BattleUnitState {
   row: number;
   agiMod: number;
   herbsLeft: number;
+  /** What is on them for a while. */
+  conditions: Condition[];
+  undead: boolean;
+  /** Skills that can only be used once, and were. */
+  spent: string[];
   alive: boolean;
   permadead: boolean;
   /** Went down a hole, instead of being beaten where they stood. */
@@ -108,6 +116,9 @@ export interface CutsceneUnit {
   weapon: Weapon;
   hp: number;
   maxHp: number;
+  maxMp?: number;
+  /** Fighting their own side, so they stand on the other one and face the other way. */
+  turned?: boolean;
 }
 
 export interface CastTarget extends CutsceneUnit {
@@ -124,6 +135,8 @@ export interface CastCutscene {
   kind: 'spell' | 'item';
   skillId?: string;
   actionName: string;
+  /** Done with a weapon rather than magic. */
+  physical?: boolean;
   element: ElementType;
   /** Where the magic takes shape. */
   spot?: SpellSpot;
@@ -142,6 +155,9 @@ export interface StealCutscene {
   victim: CutsceneUnit;
   itemName: string;
   got: boolean;
+  /** Hurt on the way. */
+  damage?: number;
+  ko?: boolean;
   after: string[];
 }
 
@@ -157,10 +173,23 @@ export function toCutsceneUnit(u: BattleUnitState): CutsceneUnit {
     weapon: u.weapon,
     hp: u.hp,
     maxHp: u.stats.hp,
+    maxMp: u.stats.mp,
   };
 }
 
 export type BattleOutcome = 'ongoing' | 'victory' | 'defeat' | 'egressed';
+
+/** Chance out of 100 that a spell which can kill outright does. */
+const KILL_CHANCE = 35;
+/** Below this part of their health someone can be executed. */
+const EXECUTE_BELOW = 0.25;
+/** Part of full health given away. */
+const SACRIFICE = 0.3;
+const BROUGHT_BACK = 0.25;
+const baseId = (skillId: string) => skillId.split(':')[0];
+
+/** Something hanging over the ground that drifts around. */
+export interface Cloud { col: number; row: number; size: number; left: number; side: 'player' | 'enemy'; by: string }
 
 const CLIMBING = 'Climbing out takes the whole turn.';
 
@@ -174,7 +203,7 @@ export interface SkillExecutionResult {
 }
 
 /** What happened to the ground, and to whoever stood on it. */
-export interface GroundNews { col: number; row: number; text: string }
+export interface GroundNews { col: number; row: number; text: string; /** The ground itself changed, on these squares. */ squares?: GridCoord[] }
 
 export class BattleEngine {
   readonly map: BattleMap;
@@ -209,6 +238,9 @@ export class BattleEngine {
   leftBehind: ItemDef[] = [];
   /** What the Force already has, so there is never a second one of a one-of-a-kind item. */
   owned: string[] = [];
+  clouds: Cloud[] = [];
+  /** Where the last skill was aimed. */
+  private cloudAt: GridCoord | null = null;
   /** Splashes and falls the map has not shown yet. */
   private news: GroundNews[] = [];
 
@@ -233,7 +265,8 @@ export class BattleEngine {
     this.aiProfiles = aiProfiles;
     this.map = map;
     this.tileRegistry = buildTileRegistry(tiles);
-    this.skillRegistry = new Map(skills.map((s) => [s.id, s]));
+    // One with a choice of element is offered once for each.
+    this.skillRegistry = new Map(skills.flatMap((s) => [s, ...(s.choices ?? []).map((element) => ({ ...s, id: `${s.id}:${element}`, name: `${s.name}: ${element[0].toUpperCase()}${element.slice(1)}`, element }))]).map((s) => [s.id, s]));
     this.permadeath = permadeath;
 
     const byCode = buildTileRegistryByCode(tiles);
@@ -278,7 +311,10 @@ export class BattleEngine {
 
   /** What someone knows, without what the game cannot do yet. */
   private usable(who: Learner): string[] {
-    return skillIdsOf(who, this.disciplines).filter((id) => !this.skillRegistry.get(id)?.soon);
+    return skillIdsOf(who, this.disciplines).flatMap((id) => {
+      const skill = this.skillRegistry.get(id);
+      return skill?.soon ? [] : skill?.choices ? skill.choices.map((e) => `${id}:${e}`) : [id];
+    });
   }
 
   private addUnit(def: Fighter, col: number, row: number): BattleUnitState {
@@ -309,6 +345,9 @@ export class BattleEngine {
       col,
       row,
       agiMod: 0,
+      conditions: [],
+      undead: Boolean(def.undead),
+      spent: [],
       herbsLeft: def.faction === 'player' ? this.freeHerbs : 0,
       alive: true,
       permadead: false,
@@ -373,7 +412,7 @@ export class BattleEngine {
       const item = this.itemOf(c.itemId);
       if (!item || c.steal === 'never' || seen.has(item.id) || !this.canFind(item)) return [];
       seen.add(item.id);
-      return [{ item, odds: stealOdds(c.steal, thief.stats.agi + thief.agiMod, unit.stats.agi + unit.agiMod) }];
+      return [{ item, odds: stealOdds(c.steal, statsNow(thief).agi, statsNow(unit).agi) }];
     });
   }
 
@@ -463,7 +502,7 @@ export class BattleEngine {
   private refillRoundQueue() {
     this.roundQueue = this.units
       .filter((u) => u.alive)
-      .sort((a, b) => b.stats.agi + b.agiMod - (a.stats.agi + a.agiMod) || a.name.localeCompare(b.name))
+      .sort((a, b) => statsNow(b).agi - statsNow(a).agi || a.name.localeCompare(b.name))
       .map((u) => u.id);
   }
 
@@ -501,23 +540,27 @@ export class BattleEngine {
     return rt ? this.tileRegistry.get(rt.currentTileId) : undefined;
   }
 
+  /** Everyone in the way, as whoever is moving sees them. Lightning passes through anyone. */
+  private occupants(mover: BattleUnitState) {
+    const free = has(mover, 'charged');
+    return this.units.filter((u) => u.alive).map((u) => ({ col: u.col, row: u.row, faction: free ? sideOf(mover) : sideOf(u), id: u.id }));
+  }
+
   getReachableForActive(): Map<string, number> {
     if (this.isClimbingOut()) return this.paddleCosts();
     const active = this.getActiveUnit();
-    const occupants = this.units
-      .filter((u) => u.alive)
-      .map((u) => ({ col: u.col, row: u.row, faction: u.faction, id: u.id }));
+    const occupants = this.occupants(active);
     return getReachableTiles(
       this.map.cols,
       this.map.rows,
       this.runtimeTiles,
       this.tileRegistry,
       { col: active.col, row: active.row },
-      active.stats.mov,
+      statsNow(active).mov,
       active.movementClass,
       occupants,
       active.id,
-      active.faction,
+      sideOf(active),
     );
   }
 
@@ -525,8 +568,8 @@ export class BattleEngine {
     if (this.isClimbingOut()) return this.pathInWater(toCol, toRow);
     const active = this.getActiveUnit();
     const blocked = new Set<string>();
-    for (const u of this.units) {
-      if (u.alive && u.faction !== active.faction) blocked.add(tileKey(u.col, u.row));
+    for (const u of this.occupants(active)) {
+      if (u.faction !== sideOf(active)) blocked.add(tileKey(u.col, u.row));
     }
     return findGridPath(
       this.map.cols,
@@ -565,20 +608,18 @@ export class BattleEngine {
     if (this.isClimbingOut()) return this.paddleCosts();
     const active = this.getActiveUnit();
     const origin = this.ensureTurnOrigin();
-    const occupants = this.units
-      .filter((u) => u.alive)
-      .map((u) => ({ col: u.col, row: u.row, faction: u.faction, id: u.id }));
+    const occupants = this.occupants(active);
     return getReachableTiles(
       this.map.cols,
       this.map.rows,
       this.runtimeTiles,
       this.tileRegistry,
       { col: origin.col, row: origin.row },
-      active.stats.mov,
+      statsNow(active).mov,
       active.movementClass,
       occupants,
       active.id,
-      active.faction,
+      sideOf(active),
       true,
     );
   }
@@ -587,20 +628,18 @@ export class BattleEngine {
     if (this.isClimbingOut()) return this.paddleCosts();
     const active = this.getActiveUnit();
     const origin = this.ensureTurnOrigin();
-    const occupants = this.units
-      .filter((u) => u.alive)
-      .map((u) => ({ col: u.col, row: u.row, faction: u.faction, id: u.id }));
+    const occupants = this.occupants(active);
     return getReachableTiles(
       this.map.cols,
       this.map.rows,
       this.runtimeTiles,
       this.tileRegistry,
       { col: origin.col, row: origin.row },
-      active.stats.mov,
+      statsNow(active).mov,
       active.movementClass,
       occupants,
       active.id,
-      active.faction,
+      sideOf(active),
       false,
     );
   }
@@ -654,7 +693,7 @@ export class BattleEngine {
     );
     const keySet = new Set(tiles.map((t) => tileKey(t.col, t.row)));
     return this.units.filter(
-      (u) => u.alive && u.faction !== active.faction && keySet.has(tileKey(u.col, u.row)),
+      (u) => u.alive && u.faction !== active.faction && !has(u, 'vanished') && keySet.has(tileKey(u.col, u.row)),
     );
   }
 
@@ -679,7 +718,7 @@ export class BattleEngine {
       hero.mp += res.gains.mp;
       hero.skills = [...new Set([...before, ...this.usable(hero)])];
     }
-    const learned = hero.skills.filter((id) => !before.includes(id)).map((id) => this.skillRegistry.get(id)?.name ?? id);
+    const learned = [...new Set(hero.skills.filter((id) => !before.includes(id)).map(baseId))].map((id) => this.skillRegistry.get(baseId(id))?.name ?? id);
     const lines = growthLines(hero.name, res, learned);
     const gold = foes.reduce((sum, f) => sum + (f.unit.alive ? 0 : f.unit.gold), 0);
     if (gold > 0) {
@@ -695,6 +734,7 @@ export class BattleEngine {
     if (target.hp > 0) return;
     target.hp = 0;
     target.alive = false;
+    target.conditions = [];
     this.newlyFallen.push(target.characterId);
     if (this.permadeath && target.faction === 'player') {
       target.permadead = true;
@@ -741,6 +781,83 @@ export class BattleEngine {
     }
   }
 
+  /** Puts something on someone, unless they are immune or shake it off. */
+  private afflict(u: BattleUnitState, given: { id: ConditionId; turns?: number }, by: BattleUnitState, rng: RngFn, extra: Partial<Condition> = {}): boolean {
+    const about = CONDITIONS[given.id];
+    if (!u.alive || (about.bossesImmune && u.isBoss)) return false;
+    if (about.bad && has(u, 'favored') && rng() * 100 < FAVOR) return false;
+    u.conditions = withCondition(u.conditions, { id: given.id, left: given.turns ?? null, by: by.id, fresh: u.id === this.activeUnitId, ...extra });
+    return true;
+  }
+
+  /** Takes health. Whoever protects them takes it instead. */
+  private hurt(target: BattleUnitState, amount: number, element: ElementType): { who: BattleUnitState; before: number; dealt: number } {
+    const guard = this.getUnit(conditionOf(target, 'protected')?.by ?? '');
+    const who = guard?.alive ? guard : target;
+    const before = who.hp;
+    who.hp = Math.max(0, who.hp - soften(target, amount, element));
+    if (who.hp < before) who.conditions = who.conditions.filter((c) => c.id !== 'asleep');
+    this.applyKoIfNeeded(who);
+    return { who, before, dealt: before - who.hp };
+  }
+
+  /** Weapon against armor, with everything that changes it. */
+  private roll(attacker: BattleUnitState, defender: BattleUnitState, blow: Blow | undefined, rng: RngFn, bonusAtt = 0): StrikeResult[] {
+    const mine = statsNow(attacker);
+    const twist: AttackTwist = {
+      pct: blow?.flankPct && this.isFlanked(attacker, defender) ? blow.flankPct : blow?.pct,
+      pierce: blow?.pierce,
+      times: blow?.times,
+      dodge: has(defender, 'smoked') ? SMOKE_DODGE : 0,
+    };
+    const defTile = this.getTileDefAt(defender.col, defender.row);
+    return resolveBasicAttack({ ...mine, att: mine.att + bonusAtt }, statsNow(defender), defTile?.defBonusPct ?? 0, rng, twist).strikes
+      .map((s) => (s.hit ? { ...s, damage: soften(defender, s.damage, 'none') } : s));
+  }
+
+  /** A friend of the attacker stands right on the other side of them. */
+  private isFlanked(attacker: BattleUnitState, target: BattleUnitState): boolean {
+    const there = this.getUnitAt(target.col * 2 - attacker.col, target.row * 2 - attacker.row);
+    return Boolean(there && there !== attacker && sideOf(there) === sideOf(attacker));
+  }
+
+  /** What a weapon skill leaves behind once it has landed. Returns what to say. */
+  private aftermath(attacker: BattleUnitState, target: BattleUnitState, dealt: number, skill: Skill | undefined, rng: RngFn): string[] {
+    const lines: string[] = [];
+    const heal = Math.min(attacker.stats.hp - attacker.hp, Math.round((dealt * (skill?.blow?.drains ?? 0)) / 100));
+    if (heal > 0) {
+      attacker.hp += heal;
+      lines.push(`${attacker.name} recovers ${heal} health.`);
+    }
+    if (!target.alive) return lines;
+    const left = [...(skill?.gives ?? []), ...(has(attacker, 'venomous') ? [{ id: 'poisoned' as const }] : [])];
+    for (const g of left) {
+      if (g.id === 'poisoned' && isPoisoned(target)) continue;
+      if (this.afflict(target, g, attacker, rng)) lines.push(`${target.name} ${CONDITIONS[g.id].says}`);
+    }
+    if (skill?.blow?.push && this.shove(target, Math.sign(target.col - attacker.col), Math.sign(target.row - attacker.row), skill.blow.push)) lines.push(`${target.name} is pushed back!`);
+    return lines;
+  }
+
+  /** Moves someone against their will, as far as there is room. Water and holes are room too. */
+  private shove(unit: BattleUnitState, dCol: number, dRow: number, squares: number): boolean {
+    let moved = false;
+    for (let i = 0; i < squares; i++) {
+      const [col, row] = [unit.col + dCol, unit.row + dRow];
+      const ground = this.inside(col, row) ? this.getTileDefAt(col, row) : undefined;
+      if (!ground || this.getUnitAt(col, row)) break;
+      const safe = holds(ground, unit.movementClass);
+      if (!safe && ground.revertHazard !== 'swept' && ground.revertHazard !== 'instant_death') break;
+      [unit.col, unit.row] = [col, row];
+      moved = true;
+      if (!safe) {
+        this.dropWhoever([{ col, row }]);
+        break;
+      }
+    }
+    return moved;
+  }
+
   performBasicAttack(
     targetUnitId: string,
     rng: RngFn = Math.random,
@@ -748,24 +865,25 @@ export class BattleEngine {
     skillName = 'Attack',
     isCharge = false,
     skillId?: string,
+    /** Kills them outright. */
+    fatal = false,
   ): AttackCutscene | null {
     const attacker = this.getActiveUnit();
-    const defender = this.getUnit(targetUnitId);
-    if (!defender || !defender.alive || this.isClimbingOut()) return null;
+    const aimed = this.getUnit(targetUnitId);
+    if (!aimed || !aimed.alive || this.isClimbingOut()) return null;
+    const skill = this.skillRegistry.get(skillId ?? '');
 
-    const dist = manhattan({ col: attacker.col, row: attacker.row }, { col: defender.col, row: defender.row });
-    const defTile = this.getTileDefAt(defender.col, defender.row);
-    const res = resolveBasicAttack(
-      { ...attacker.stats, att: attacker.stats.att + bonusAtt, agi: attacker.stats.agi + attacker.agiMod },
-      { ...defender.stats, agi: defender.stats.agi + defender.agiMod },
-      defTile?.defBonusPct ?? 0,
-      rng,
-    );
-
-    const { strikes } = res;
+    const dist = manhattan(attacker, aimed);
+    const strikes = fatal ? [{ hit: true, crit: true, damage: aimed.hp }] : this.roll(attacker, aimed, skill?.blow, rng, bonusAtt);
     const totalDamage = strikes.reduce((acc, s) => acc + s.damage, 0);
+    attacker.conditions = attacker.conditions.filter((c) => c.id !== 'vanished');
+
+    // Whoever protects them steps in front of the blow.
+    const guard = this.getUnit(conditionOf(aimed, 'protected')?.by ?? '');
+    const defender = guard?.alive && guard !== attacker ? guard : aimed;
     const hpBefore = defender.hp;
     defender.hp = Math.max(0, defender.hp - totalDamage);
+    if (totalDamage > 0) defender.conditions = defender.conditions.filter((c) => c.id !== 'asleep');
 
     const critTxt = strikes.some((s) => s.crit) ? ' CRIT!' : '';
     const dodgeTxt = strikes.every((s) => !s.hit) ? ' (Dodged)' : '';
@@ -773,22 +891,71 @@ export class BattleEngine {
 
     this.applyKoIfNeeded(defender);
     const shown = toCutsceneUnit(attacker);
-    const after = this.reward(attacker, [{ unit: defender, dealt: hpBefore - defender.hp }], 0, rng);
+    const hpAfter = defender.hp;
+    const struckDown = !defender.alive;
+    const dealt = hpBefore - hpAfter;
+    const lines = strikes.some((s) => s.hit) ? this.aftermath(attacker, defender, dealt, skill, rng) : [];
+    lines.forEach((l) => this.pushLog(l));
+    const after = [
+      ...(defender !== aimed ? [`${defender.name} took the blow for ${aimed.name}!`] : []),
+      ...lines,
+      ...(defender.faction === attacker.faction ? [] : this.reward(attacker, [{ unit: defender, dealt }], 0, rng)),
+    ];
 
     return {
       after,
       kind: 'attack',
-      ranged: !isCharge && dist > 1,
-      skillId,
-      attacker: shown,
+      ranged: !isCharge && !skill?.blow?.close && dist > 1,
+      skillId: skillId && baseId(skillId),
+      // Someone turned on their own side stands across from them.
+      attacker: defender.faction === attacker.faction ? { ...shown, faction: shown.faction === 'player' ? 'enemy' : 'player', turned: true } : shown,
       defender: { ...toCutsceneUnit(defender), hp: hpBefore },
-      defenderHpAfter: defender.hp,
+      defenderHpAfter: hpAfter,
       skillName,
       isCharge,
       strikes,
       totalDamage,
-      defenderKo: !defender.alive,
+      defenderKo: struckDown,
     };
+  }
+
+  /** Why a skill cannot be used right now, or null when it can. */
+  whyNot(skillId: string): string | null {
+    const [skill, u] = [this.skillRegistry.get(skillId), this.getActiveUnit()];
+    if (!skill) return 'Unknown skill';
+    if (this.isClimbingOut()) return CLIMBING;
+    if (!canPay(skill, u)) return 'Not enough MP';
+    if (skill.oncePerBattle && u.spent.includes(baseId(skill.id))) return `${skill.name} only works once in a battle.`;
+    if (skill.still && this.hasMovedThisTurn) return `${skill.name} only works without moving first.`;
+    return null;
+  }
+
+  /** Where a leap onto someone ends, or null when there is no room. */
+  private landingBy(u: BattleUnitState, target: BattleUnitState, how: 'dive' | 'behind'): GridCoord | null {
+    const free = (p: GridCoord) => this.inside(p.col, p.row) && holds(this.getTileDefAt(p.col, p.row), u.movementClass) && (!this.getUnitAt(p.col, p.row) || this.getUnitAt(p.col, p.row) === u);
+    if (how === 'behind') {
+      const [dc, dr] = [target.col - u.col, target.row - u.row];
+      const spot = Math.abs(dc) >= Math.abs(dr) ? { col: target.col + Math.sign(dc), row: target.row } : { col: target.col, row: target.row + Math.sign(dr) };
+      return free(spot) ? spot : null;
+    }
+    return [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([c, r]) => ({ col: target.col + c, row: target.row + r })).filter(free).sort((a, b) => manhattan(u, a) - manhattan(u, b))[0] ?? null;
+  }
+
+  /** Whether this skill would do anything to someone. */
+  private worksOn(skill: Skill, caster: BattleUnitState, u: BattleUnitState): boolean {
+    if (u.faction === caster.faction ? !helps(skill) : !harms(skill)) return false;
+    if (u.faction !== caster.faction && skill.shape === 'single' && has(u, 'vanished')) return false;
+    if (skill.only === 'undead' && !u.undead) return false;
+    if (skill.effects.includes('steal')) return this.lootOf(u).length > 0;
+    if (skill.effects.includes('execute')) return !u.isBoss && u.hp < u.stats.hp * EXECUTE_BELOW;
+    if (skill.effects.includes('sacrifice') || skill.gives?.some((g) => g.id === 'protected')) return u !== caster;
+    if (skill.effects.includes('revive')) return false;
+    return !skill.blow?.arrives || this.landingBy(caster, u, skill.blow.arrives) !== null;
+  }
+
+  /** Fallen friends on these squares who could get up again. */
+  private fallenOn(caster: BattleUnitState, squares: readonly GridCoord[]): BattleUnitState[] {
+    return this.units.filter((u) => !u.alive && !u.fell && !u.permadead && u.faction === caster.faction && squares.some((p) => p.col === u.col && p.row === u.row) && !this.getUnitAt(u.col, u.row));
   }
 
   performSkill(
@@ -801,9 +968,11 @@ export class BattleEngine {
   ): SkillExecutionResult {
     const caster = this.getActiveUnit();
     const skill = this.skillRegistry.get(skillId);
+    this.cloudAt = { col: aimCol, row: aimRow };
     if (!skill) return { ok: false, message: 'Unknown skill', affectedTiles: [] };
-    if (this.isClimbingOut()) return { ok: false, message: CLIMBING, affectedTiles: [] };
-    if (!canPay(skill, caster)) return { ok: false, message: 'Not enough MP', affectedTiles: [] };
+    const no = this.whyNot(skillId);
+    if (no) return { ok: false, message: no, affectedTiles: [] };
+    const refuse = (message: string) => ({ ok: false, message, affectedTiles: [] });
 
     if (skill.effects.includes('steal')) {
       const victim = this.getUnitAt(aimCol, aimRow);
@@ -814,17 +983,62 @@ export class BattleEngine {
       const shown = [toCutsceneUnit(caster), toCutsceneUnit(victim)];
       const got = rng() * 100 < goal.odds;
       if (got) this.takeFrom(victim, goal.item.id);
+      const damage = skill.blow ? this.roll(caster, victim, skill.blow, rng).reduce((n, s) => n + s.damage, 0) : 0;
+      const harm = damage ? this.hurt(victim, damage, 'none') : null;
       const message = got ? `${caster.name} steals ${goal.item.name} from ${victim.name}!` : `${caster.name} tries to steal from ${victim.name}, but fails.`;
       this.pushLog(message);
       return {
         ok: true,
         message,
         affectedTiles: [{ col: aimCol, row: aimRow }],
-        cutscene: { kind: 'steal', skillId, actionName: skill.name, thief: shown[0], victim: shown[1], itemName: goal.item.name, got, after: this.reward(caster, [], got ? 10 : 2, rng) },
+        cutscene: { kind: 'steal', skillId, actionName: skill.name, thief: shown[0], victim: shown[1], itemName: goal.item.name, got, ...(harm?.who === victim ? { damage: harm.dealt, ko: !victim.alive } : {}), after: this.reward(caster, harm ? [{ unit: harm.who, dealt: harm.dealt }] : [], got ? 10 : 2, rng) },
       };
     }
 
+    const at = this.getUnitAt(aimCol, aimRow);
+    const hits = skill.shape === 'single' && at && this.worksOn(skill, caster, at) ? at : null;
+    if (skill.effects.includes('teleport')) {
+      if (at || !this.inside(aimCol, aimRow) || !holds(this.getTileDefAt(aimCol, aimRow), caster.movementClass)) return refuse('There is no room there.');
+      pay(skill, caster);
+      const before = toCutsceneUnit(caster);
+      [caster.col, caster.row] = [aimCol, aimRow];
+      const message = `${caster.name} slips through the shadows!`;
+      this.pushLog(message);
+      return { ok: true, message, affectedTiles: [{ col: aimCol, row: aimRow }], cutscene: this.castCutscene(skill, before, [], message, this.reward(caster, [], 3, rng)) };
+    }
+    if (skill.effects.includes('pull')) {
+      if (!hits) return refuse('Nobody to pull.');
+      pay(skill, caster);
+      const before = toCutsceneUnit(caster);
+      const [dc, dr] = [caster.col - hits.col, caster.row - hits.row];
+      let moved = 0;
+      for (let i = 0; i < 2 && manhattan(caster, hits) > 1 && !(hits as BattleUnitState).fell; i++) {
+        const [c, r] = [caster.col - hits.col, caster.row - hits.row];
+        // Along the longer way first, and around whatever is in between.
+        const ways = Math.abs(c) >= Math.abs(r) ? [[Math.sign(c), 0], [0, Math.sign(r)]] : [[0, Math.sign(r)], [Math.sign(c), 0]];
+        if (!ways.some(([x, y]) => (x || y) && this.shove(hits, x, y, 1))) break;
+        moved += 1;
+      }
+      if (!moved && (dc || dr)) this.pushLog(`${hits.name} does not budge.`);
+      const line = moved ? `${hits.name} is pulled closer!` : `${hits.name} does not budge.`;
+      const target = this.castTarget(hits, hits.hp, moved ? 'PULLED' : 'NO USE', line);
+      return { ok: true, message: line, affectedTiles: [{ col: aimCol, row: aimRow }], cutscene: this.castCutscene(skill, before, [{ ...target, ko: false }], line, this.reward(caster, hits.alive ? [] : [{ unit: hits, dealt: hits.stats.hp }], 5, rng)) };
+    }
+    if (skill.effects.includes('execute') || (skill.effects.includes('strike') && skill.shape === 'single')) {
+      if (!hits) return refuse(skill.effects.includes('execute') ? 'Only works on someone who is almost beaten.' : 'Nobody to hit.');
+      const land = skill.blow?.arrives ? this.landingBy(caster, hits, skill.blow.arrives) : null;
+      pay(skill, caster);
+      const dashPath = land ? [{ col: caster.col, row: caster.row }, land] : undefined;
+      if (land) [caster.col, caster.row] = [land.col, land.row];
+      const cutscene = this.performBasicAttack(hits.id, rng, 0, skill.name, Boolean(land), skill.id, skill.effects.includes('execute')) ?? undefined;
+      return { ok: true, message: `${caster.name} uses ${skill.name}!`, affectedTiles: [{ col: aimCol, row: aimRow }], cutscene, dashPath };
+    }
+    const reaches = getSkillAffectedTiles(caster, { col: aimCol, row: aimRow }, skill, this.map.cols, this.map.rows);
+    if (skill.effects.includes('revive') && !this.fallenOn(caster, reaches).length) return refuse('Nobody to bring back there.');
+    if (skill.effects.includes('sacrifice') && !hits) return refuse('Nobody to give health to.');
+
     const giveBack = pay(skill, caster);
+    if (skill.oncePerBattle) caster.spent.push(baseId(skill.id));
     const shown = toCutsceneUnit(caster);
 
     if (skill.effects.includes('egress')) {
@@ -877,19 +1091,20 @@ export class BattleEngine {
       };
     }
 
-    if (SPELL_EFFECTS.some((e) => skill.effects.includes(e))) return this.castSpell(skill, caster, shown, affected, rng);
+    if (skill.effects.length) return this.castSpell(skill, caster, shown, affected, rng);
 
     giveBack();
-    return { ok: false, message: 'This skill has no effect yet.', affectedTiles: [] };
+    return refuse('This skill has no effect yet.');
   }
 
   /** Runs everything a spell does, one effect after another, and shows it as one scene. */
   private castSpell(skill: Skill, caster: BattleUnitState, shown: CutsceneUnit, affected: GridCoord[], rng: RngFn): SkillExecutionResult {
     const there = affected.flatMap((p) => this.getUnitAt(p.col, p.row) ?? []);
-    const foes = there.filter((u) => u.faction !== caster.faction);
-    const near = there.filter((u) => u.faction === caster.faction);
+    const foes = there.filter((u) => u.faction !== sideOf(caster) && u !== caster && (skill.only !== 'undead' || u.undead) && !(skill.shape === 'single' && has(u, 'vanished')));
+    const near = there.filter((u) => u.faction === sideOf(caster) || u === caster);
     // A spell that only helps is never wasted on an empty square.
-    const friends = near.length || !isKind(skill) ? near : [caster];
+    const friends = near.length || !isKind(skill) || skill.effects.includes('revive') ? near : [caster];
+    if (harms(skill)) caster.conditions = caster.conditions.filter((c) => c.id !== 'vanished');
 
     const told = new Map<BattleUnitState, { before: number; after: number; notes: string[]; lines: string[] }>();
     const tell = (u: BattleUnitState, before: number, note: string, line: string) => {
@@ -899,17 +1114,110 @@ export class BattleEngine {
     const beaten = new Map<BattleUnitState, number>();
     const changed: GridCoord[] = [];
     let extra = 0;
+    let dealtAll = 0;
+    /** Takes health and says so, over whoever really lost it. */
+    const strike = (u: BattleUnitState, amount: number, element: ElementType, crit = false) => {
+      const { who, before, dealt } = this.hurt(u, amount, element);
+      dealtAll += dealt;
+      if (who.faction !== caster.faction) beaten.set(who, (beaten.get(who) ?? 0) + dealt);
+      const instead = who === u ? '' : ` for ${u.name}`;
+      tell(who, before, dealt ? `${crit ? 'CRIT ' : ''}-${dealt}` : 'NO EFFECT', dealt ? `${who.name} takes ${dealt} damage${instead}.` : `${who.name} is not hurt.`);
+      return who;
+    };
+    const give = (u: BattleUnitState) => {
+      for (const g of skill.gives ?? []) {
+        const { bad, name, says } = CONDITIONS[g.id];
+        if (Boolean(bad) !== (u.faction !== caster.faction)) continue;
+        if (g.id === 'protected' && u === caster) continue;
+        if (g.id === 'poisoned' && isPoisoned(u)) { tell(u, u.hp, 'NO EFFECT', `${u.name} is already poisoned.`); continue; }
+        const took = this.afflict(u, g, caster, rng, { element: g.id === 'warded' ? skill.element : undefined, power: g.id === 'burning' ? skill.power : undefined });
+        tell(u, u.hp, took ? name.toUpperCase() : 'RESISTS', took ? `${u.name} ${says}` : `${u.name} shakes it off.`);
+        extra = 6;
+      }
+    };
 
-    const run: Record<SpellEffect, () => void> = {
+    const run: Record<CastEffect, () => void> = {
       damage: () => {
         if (skill.power <= 0) return;
-        for (const u of foes.filter((x) => x.alive)) {
-          const before = u.hp;
-          u.hp = Math.max(0, u.hp - skill.power);
-          this.applyKoIfNeeded(u);
-          beaten.set(u, before - u.hp);
-          tell(u, before, `-${before - u.hp}`, `${u.name} takes ${before - u.hp} damage.`);
+        for (const u of foes) if (u.alive) strike(u, skill.power, skill.element);
+      },
+      strike: () => {
+        for (const u of foes) {
+          if (!u.alive) continue;
+          const strikes = this.roll(caster, u, skill.blow, rng);
+          const total = strikes.reduce((n, s) => n + s.damage, 0);
+          if (!total) { tell(u, u.hp, 'MISS', `${u.name} dodges!`); continue; }
+          const who = strike(u, total, 'none', strikes.some((s) => s.crit));
+          for (const line of this.aftermath(caster, who, 0, skill, rng)) tell(who, who.hp, '', line);
         }
+      },
+      condition: () => {
+        for (const u of [...foes, ...friends]) if (u.alive) give(u);
+      },
+      drain: () => {
+        const got = Math.min(dealtAll, caster.stats.hp - caster.hp);
+        if (got <= 0) return;
+        const before = caster.hp;
+        caster.hp += got;
+        tell(caster, before, `+${got}`, `${caster.name} recovers ${got} health.`);
+      },
+      restore: () => {
+        const { hp = 0, mp = 0 } = skill.restores ?? {};
+        const before = { hp: caster.hp, mp: caster.mp };
+        caster.hp = Math.max(1, Math.min(caster.stats.hp, caster.hp + Math.round((caster.stats.hp * hp) / 100)));
+        caster.mp = Math.max(0, Math.min(caster.stats.mp, caster.mp + Math.round((caster.stats.mp * mp) / 100)));
+        const parts = [[caster.hp - before.hp, 'health'], [caster.mp - before.mp, 'magic']].filter(([n]) => n);
+        const note = parts.map(([n, what]) => `${Number(n) > 0 ? '+' : ''}${n}${what === 'magic' ? ' MP' : ''}`).join(' ');
+        const line = parts.map(([n, what]) => `${Number(n) > 0 ? 'recovers' : 'gives up'} ${Math.abs(Number(n))} ${what}`).join(' and ');
+        if (parts.length) { tell(caster, before.hp, note, `${caster.name} ${line}.`); extra += 5; }
+      },
+      cure_poison: () => {
+        for (const u of friends.filter(isPoisoned)) {
+          u.conditions = u.conditions.filter((c) => c.id !== 'poisoned' && c.id !== 'plagued');
+          tell(u, u.hp, 'CURED', `${u.name} is cured!`);
+          extra = 8;
+        }
+      },
+      dispel: () => {
+        // Poison is not magic: that takes an antidote.
+        for (const u of [...foes, ...friends]) {
+          const goes = (c: Condition) => Boolean(CONDITIONS[c.id].bad) === friends.includes(u) && c.id !== 'poisoned' && c.id !== 'plagued';
+          if (!u.conditions.some(goes)) { tell(u, u.hp, 'NO EFFECT', `There is no magic on ${u.name}.`); continue; }
+          u.conditions = u.conditions.filter((c) => !goes(c));
+          tell(u, u.hp, 'DISPELLED', `The magic on ${u.name} is gone!`);
+          extra = 8;
+        }
+      },
+      revive: () => {
+        for (const u of this.fallenOn(caster, affected)) {
+          u.alive = true;
+          u.hp = Math.max(1, Math.round(u.stats.hp * BROUGHT_BACK));
+          this.newlyFallen = this.newlyFallen.filter((id) => id !== u.characterId);
+          tell(u, 0, `+${u.hp}`, `${u.name} is back on their feet!`);
+          extra = 20;
+        }
+      },
+      sacrifice: () => {
+        const u = friends.find((x) => x !== caster);
+        const amount = u ? Math.min(Math.round(caster.stats.hp * SACRIFICE), caster.hp - 1, u.stats.hp - u.hp) : 0;
+        if (!u || amount <= 0) return;
+        const [mine, theirs] = [caster.hp, u.hp];
+        caster.hp -= amount;
+        u.hp += amount;
+        tell(caster, mine, `-${amount}`, `${caster.name} gives up ${amount} health.`);
+        tell(u, theirs, `+${amount}`, `${u.name} recovers ${amount} health.`);
+        extra = 10;
+      },
+      kill_chance: () => {
+        for (const u of foes) {
+          if (!u.isBoss && rng() * 100 < KILL_CHANCE) strike(u, u.hp * 10, 'none');
+          else tell(u, u.hp, 'RESISTS', `${u.name} holds on to life.`);
+        }
+      },
+      cloud: () => {
+        const mid = affected[Math.floor(affected.length / 2)];
+        if (mid) this.clouds.push({ ...this.cloudAt ?? mid, size: skill.size ?? 1, left: skill.gives?.[0]?.turns ?? 3, side: sideOf(caster), by: caster.id });
+        extra = 6;
       },
       apply_slow: () => {
         const slowed = foes.filter((x) => x.alive);
@@ -949,7 +1257,7 @@ export class BattleEngine {
         for (const u of this.dropWhoever(changed)) if (u.faction !== caster.faction) beaten.set(u, u.stats.hp);
       },
     };
-    for (const e of new Set(skill.effects)) if (e in run) run[e as SpellEffect]();
+    for (const e of new Set(skill.effects)) if (e in run) run[e as CastEffect]();
 
     const targets = [...told].map(([u, t]): CastTarget => ({
       ...this.castTarget(u, t.before, t.notes.join(' '), t.lines.join(' ')),
@@ -957,7 +1265,7 @@ export class BattleEngine {
       // Someone who fell down a hole is shown falling on the map instead.
       ko: !u.alive && !u.fell,
     }));
-    const message = [`${caster.name} casts ${skill.name}!`, ...targets.map((t) => t.line), ...(changed.length ? ['The ground changes!'] : [])].join(' ');
+    const message = [`${caster.name} ${skill.effects.includes('strike') || skill.hpPct ? 'uses' : 'casts'} ${skill.name}!`, ...targets.map((t) => t.line), ...(changed.length ? ['The ground changes!'] : [])].join(' ');
     this.pushLog(message);
     const after = this.reward(caster, [...beaten].map(([unit, dealt]) => ({ unit, dealt })), extra, rng);
     return {
@@ -965,7 +1273,7 @@ export class BattleEngine {
       message,
       affectedTiles: harms(skill) || changesGround(skill) ? affected : friends.map((u) => ({ col: u.col, row: u.row })),
       frozeTiles: changesGround(skill) ? changed : undefined,
-      cutscene: this.castCutscene(skill, shown, targets, changed.length ? 'The ground changes!' : 'Nothing happens.', after),
+      cutscene: this.castCutscene(skill, shown, targets, changed.length ? 'The ground changes!' : skill.effects.includes('cloud') ? 'A foul cloud spreads!' : 'Nothing happens.', after),
     };
   }
 
@@ -976,8 +1284,9 @@ export class BattleEngine {
   private castCutscene(skill: Skill, caster: CutsceneUnit, targets: CastTarget[], message: string, after: string[]): CastCutscene {
     return {
       kind: 'spell',
-      skillId: skill.id,
+      skillId: baseId(skill.id),
       actionName: skill.name,
+      ...(skill.effects.includes('strike') ? { physical: true } : {}),
       element: skill.element,
       caster,
       spot: spotFor(caster.look, skill),
@@ -1058,17 +1367,16 @@ export class BattleEngine {
     }
     const skill = this.skillRegistry.get(skillId);
     if (!skill) return [];
-
-    const [hurts, aids] = [harms(skill), helps(skill)];
     const aims = getSkillAimTiles(origin, skill, this.map.cols, this.map.rows).sort(nearest);
+    if (skill.effects.includes('teleport')) return aims.filter((p) => !this.getUnitAt(p.col, p.row) && holds(this.getTileDefAt(p.col, p.row), active.movementClass)).reverse();
+    if (skill.effects.includes('revive')) return aims.filter((p) => this.fallenOn(active, [p]).length);
     const found = new Map<string, { aim: GridCoord; score: number }>();
     for (const aim of aims) {
       const affected = getSkillAffectedTiles(origin, aim, skill, this.map.cols, this.map.rows);
       let hits = affected
         .map((p) => this.getUnitAt(p.col, p.row))
         .filter((u): u is BattleUnitState => Boolean(u))
-        .filter((u) => (u.faction === active.faction ? aids : hurts))
-        .filter((u) => !skill.effects.includes('steal') || this.lootOf(u).length > 0);
+        .filter((u) => this.worksOn(skill, active, u));
       // A charge only ever strikes the first foe in its line.
       if (skill.effects.includes('dash_move')) hits = hits.slice(0, 1);
       if (hits.length === 0) continue;
@@ -1109,45 +1417,123 @@ export class BattleEngine {
     return msg;
   }
 
-  endActiveTurn(): { revertedCount: number; newTurn: boolean } {
-    this.turnOrigin = null;
-    this.hasMovedThisTurn = false;
-    this.checkOutcome();
-    if (this.outcome !== 'ongoing') return { revertedCount: 0, newTurn: false };
+  /** The ground went back to what it was: said once for each kind. */
+  private tellGround(was: readonly RuntimeTile[], back: readonly GridCoord[]) {
+    const kinds = new Map<string, GridCoord[]>();
+    for (const p of back) {
+      const from = this.tileRegistry.get(getRuntimeTileAt(was, this.map.cols, p.col, p.row)?.currentTileId ?? '');
+      const to = this.getTileDefAt(p.col, p.row);
+      if (!from || !to) continue;
+      const text = /\bice\b/i.test(from.name) && to.revertHazard === 'swept' ? 'The ice melts!' : `The ${from.name.toLowerCase()} turns back into ${to.name.toLowerCase()}!`;
+      kinds.set(text, [...(kinds.get(text) ?? []), { col: p.col, row: p.row }]);
+    }
+    for (const [text, squares] of kinds) {
+      this.news.push({ ...squares[0], text, squares });
+      this.pushLog(text);
+    }
+  }
 
+  /** Squares under a cloud. */
+  isUnder(cloud: Cloud, at: GridCoord) {
+    return manhattan(cloud, at) <= cloud.size;
+  }
+
+  /** Poison and fire hurt first, before they do anything. */
+  private openTurn(unit: BattleUnitState, rng: RngFn) {
+    unit.conditions = unit.conditions.filter((c) => c.id !== 'shelled');
+    const poison = unit.conditions.find((c) => c.id === 'poisoned' || c.id === 'plagued');
+    const fire = conditionOf(unit, 'burning');
+    const harm = (poison ? poisonHarm(unit.stats.hp, poison.stage ?? 0, unit.isBoss) : 0) + (fire ? soften(unit, fire.power ?? 1, 'fire') : 0);
+    if (harm) {
+      const before = unit.hp;
+      unit.hp = Math.max(0, unit.hp - harm);
+      this.tell(unit, `${unit.name} loses ${before - unit.hp} health to ${poison && fire ? 'poison and fire' : poison ? 'poison' : 'the flames'}.`);
+      const maker = this.getUnit((poison ?? fire)?.by ?? '');
+      this.applyKoIfNeeded(unit);
+      if (!unit.alive) {
+        if (unit.faction === 'enemy') this.payFor(unit, maker, before, rng);
+        return;
+      }
+      unit.conditions = unit.conditions.filter((c) => c.id !== 'asleep').map((c) => (c.id === poison?.id ? { ...c, stage: (c.stage ?? 0) + 1 } : c));
+    }
+  }
+
+  /** Their turn is over: sickness spreads, and what is on them wears off a little. */
+  private closeTurn(unit: BattleUnitState, rng: RngFn) {
+    if (!unit.alive) return;
+    const cloud = this.clouds.find((c) => c.side !== unit.faction && this.isUnder(c, unit));
+    const poison = unit.conditions.find((c) => c.id === 'plagued');
+    if (poison) {
+      for (const u of this.units) {
+        if (!u.alive || u.faction !== unit.faction || manhattan(u, unit) !== 1 || has(u, 'plagued')) continue;
+        if (this.afflict(u, { id: 'plagued' }, this.getUnit(poison.by ?? '') ?? unit, rng)) this.tell(u, `The plague spreads to ${u.name}!`);
+      }
+    }
+    unit.conditions = afterTurn(unit.conditions);
+    if (cloud && !isPoisoned(unit) && this.afflict(unit, { id: 'poisoned' }, this.getUnit(cloud.by) ?? unit, rng, { fresh: false })) this.tell(unit, `${unit.name} breathes in the poison!`);
+  }
+
+  /** Someone fell on their own turn. Whoever caused it earns it, and the gold is never lost. */
+  private payFor(unit: BattleUnitState, maker: BattleUnitState | undefined, dealt: number, rng: RngFn) {
+    if (maker?.alive && maker.faction === 'player') {
+      for (const line of this.reward(maker, [{ unit, dealt }], 0, rng)) this.news.push({ col: maker.col, row: maker.row, text: line });
+      return;
+    }
+    this.goldFound += unit.gold;
+    const found = [...(unit.gold ? [`${unit.gold} gold`] : []), ...unit.dropped.map((i) => i.name)];
+    if (found.length) this.tell(unit, `Found ${found.join(' and ')}.`);
+  }
+
+  endActiveTurn(rng: RngFn = Math.random): { revertedCount: number; newTurn: boolean } {
     let revertedCount = 0;
     const turnBefore = this.turnNumber;
-    if (this.roundQueue.filter((id) => this.getUnit(id)?.alive).length === 0) {
-      // Full round completed -> tick temporary terrain & refresh hazard rules
-      this.turnNumber += 1;
-      const tick = tickDynamicTiles(this.runtimeTiles, this.tileRegistry);
-      this.runtimeTiles = tick.nextTiles;
-      revertedCount = tick.reverted.length;
+    const done = () => ({ revertedCount, newTurn: this.turnNumber !== turnBefore });
+    this.checkOutcome();
+    if (this.outcome !== 'ongoing') { this.turnOrigin = null; this.hasMovedThisTurn = false; return done(); }
+    this.closeTurn(this.getActiveUnit(), rng);
 
-      for (const unit of this.dropWhoever(tick.reverted)) {
-        // Nobody earns experience for ground that gave way by itself, but the gold is still there.
-        if (unit.faction !== 'enemy') continue;
-        this.goldFound += unit.gold;
-        const found = [...(unit.gold ? [`${unit.gold} gold`] : []), ...unit.dropped.map((i) => i.name)];
-        if (found.length) this.tell(unit, `Found ${found.join(' and ')}.`);
-      }
-
+    // Whoever is asleep or frozen is passed over.
+    for (let tries = 0; tries < 200; tries++) {
+      this.turnOrigin = null;
+      this.hasMovedThisTurn = false;
       this.checkOutcome();
-      this.refillRoundQueue();
-    }
+      if (this.outcome !== 'ongoing') return done();
 
-    // Advance to next alive unit
-    while (this.roundQueue.length > 0) {
-      const nextId = this.roundQueue.shift()!;
-      const nextUnit = this.getUnit(nextId);
-      if (nextUnit && nextUnit.alive) {
-        this.activeUnitId = nextId;
-        this.turnOrigin = { unitId: nextUnit.id, col: nextUnit.col, row: nextUnit.row };
-        break;
+      if (this.roundQueue.filter((id) => this.getUnit(id)?.alive).length === 0) {
+        // Full round completed -> tick temporary terrain & refresh hazard rules
+        this.turnNumber += 1;
+        const was = this.runtimeTiles;
+        const tick = tickDynamicTiles(this.runtimeTiles, this.tileRegistry);
+        this.runtimeTiles = tick.nextTiles;
+        this.tellGround(was, tick.reverted);
+        revertedCount += tick.reverted.length;
+
+        // Nobody earns experience for ground that gave way by itself, but the gold is still there.
+        for (const unit of this.dropWhoever(tick.reverted)) if (unit.faction === 'enemy') this.payFor(unit, undefined, 0, rng);
+        this.clouds = this.clouds.flatMap((c) => {
+          if (c.left <= 1) return [];
+          const [dc, dr] = [[1, 0], [-1, 0], [0, 1], [0, -1]][Math.floor(rng() * 4) % 4];
+          const next = this.inside(c.col + dc, c.row + dr) ? { col: c.col + dc, row: c.row + dr } : {};
+          return [{ ...c, ...next, left: c.left - 1 }];
+        });
+
+        this.checkOutcome();
+        this.refillRoundQueue();
+        if (this.outcome !== 'ongoing') return done();
       }
-    }
 
-    return { revertedCount, newTurn: this.turnNumber !== turnBefore };
+      const next = this.getUnit(this.roundQueue.shift() ?? '');
+      if (!next?.alive) continue;
+      this.activeUnitId = next.id;
+      this.turnOrigin = { unitId: next.id, col: next.col, row: next.row };
+      this.openTurn(next, rng);
+      if (!next.alive) continue;
+      const held = heldBy(next);
+      if (!held) return done();
+      this.tell(next, `${next.name} is ${CONDITIONS[held.id].name.toLowerCase()}.`);
+      this.closeTurn(next, rng);
+    }
+    return done();
   }
 
   private findNearestDryTile(col: number, row: number, mv: MovementClass): GridCoord | null {
@@ -1164,6 +1550,23 @@ export class BattleEngine {
     return null;
   }
 
+  /** Runs away in fear, or stumbles around and hits whoever is closest. */
+  private loseControl(unit: BattleUnitState, rng: RngFn) {
+    const here = { col: unit.col, row: unit.row };
+    const spots = [here, ...[...this.getReachableForActive().keys()].map((k) => ({ col: Number(k.split(',')[0]), row: Number(k.split(',')[1]) })).filter((p) => !this.getUnitAt(p.col, p.row))];
+    const terror = conditionOf(unit, 'afraid');
+    const from = this.getUnit(terror?.by ?? '') ?? unit;
+    const to = terror ? spots.reduce((best, p) => (manhattan(p, from) > manhattan(best, from) ? p : best)) : spots[Math.floor(rng() * spots.length) % spots.length];
+    const movePath = this.getPathForActive(to.col, to.row);
+    [unit.col, unit.row] = [to.col, to.row];
+    const near = terror ? undefined : this.units
+      .filter((u) => u.alive && u !== unit && manhattan(u, unit) >= unit.weaponRange[0] && manhattan(u, unit) <= unit.weaponRange[1])
+      .sort((a, b) => manhattan(a, unit) - manhattan(b, unit))[0];
+    const message = terror ? 'Runs away!' : 'Confused';
+    if (!near) this.pushLog(`${unit.name} ${terror ? 'runs away in fear' : 'stumbles around'}.`);
+    return { movePath, message, cutscene: near ? (this.performBasicAttack(near.id, rng) ?? undefined) : undefined };
+  }
+
   stepEnemyAI(rng: RngFn = Math.random): {
     movePath: GridCoord[];
     cutscene?: BattleCutscenePayload;
@@ -1178,6 +1581,7 @@ export class BattleEngine {
       this.pushLog(`${unit.name}: ${message.toLowerCase()}.`);
       return { movePath, message };
     }
+    if (has(unit, 'afraid') || has(unit, 'confused')) return this.loseControl(unit, rng);
     const decision = decideEnemyAction(
       unit,
       this.units,

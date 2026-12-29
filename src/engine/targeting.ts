@@ -34,7 +34,7 @@ export function getSkillAimTiles(
   const out: GridCoord[] = [];
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
-      if (skill.shape === 'line' || skill.shape === 'cone') {
+      if (skill.shape === 'line' || skill.shape === 'cone' || skill.shape === 'arc') {
         // Cardinal rays for bolts/charges/cones
         const sameRow = r === origin.row;
         const sameCol = c === origin.col;
@@ -66,6 +66,11 @@ export function getSkillAffectedTiles(
     return inBounds(aim.col, aim.row) ? [{ col: aim.col, row: aim.row }] : [];
   }
 
+  if (skill.shape === 'all') return Array.from({ length: cols * rows }, (_, i) => ({ col: i % cols, row: Math.floor(i / cols) }));
+  if (skill.shape === 'adjacent') {
+    return [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([c, r]) => ({ col: origin.col + c, row: origin.row + r })).filter((p) => inBounds(p.col, p.row));
+  }
+
   if (skill.shape === 'diamond') {
     const out: GridCoord[] = [];
     const wide = skill.size ?? 1;
@@ -95,6 +100,10 @@ export function getSkillAffectedTiles(
       out.push({ col: nc, row: nr });
     }
     return out;
+  }
+
+  if (skill.shape === 'arc') {
+    return [0, -1, 1].map((s) => ({ col: origin.col + stepC + stepR * s, row: origin.row + stepR + stepC * s })).filter((p) => inBounds(p.col, p.row));
   }
 
   // Expanding cone

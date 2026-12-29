@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { setOf, tileSets } from '../../engine/layers';
-import { changesGround, isSpell, SPELL_EFFECTS, type SpellEffect } from '../../engine/spells';
+import { changesGround, isFixed, isSpell, SPELL_EFFECTS, type SpellEffect } from '../../engine/spells';
 import { usesOf } from '../../engine/uses';
 import { useWorkbenchStore } from '../../store/workbenchStore';
 import type { ElementType, HazardType, ItemDef, MovementClass, Skill, TileDef, WeaponKind } from '../../schemas/gameSchemas';
@@ -161,7 +161,7 @@ export function Spells({ id, alone }: FormProps) {
   const s = useWorkbenchStore();
   const [k, select] = useSelected(s.skills, id);
   const set = (p: Partial<Skill>) => s.updateSkill(k.id, p);
-  const move = isSpell(k) ? 'spell' : k.effects.join(',');
+  const move = isFixed(k) ? 'fixed' : isSpell(k) ? 'spell' : k.effects.join(',');
   const toggle = (e: SpellEffect) => {
     const next = SPELL_EFFECTS.filter((x) => (x === e) !== k.effects.includes(x));
     // A spell always does something.
@@ -189,16 +189,17 @@ export function Spells({ id, alone }: FormProps) {
           <Pick
             label="Hits"
             value={k.shape}
-            groups={[{ value: 'single', label: 'One target' }, { value: 'tile', label: 'One square' }, { value: 'line', label: 'A line' }, { value: 'cone', label: 'A cone' }, { value: 'diamond', label: 'A small area' }]}
+            groups={[{ value: 'single', label: 'One target' }, { value: 'tile', label: 'One square' }, { value: 'line', label: 'A line' }, { value: 'cone', label: 'A cone' }, { value: 'diamond', label: 'A small area' }, { value: 'arc', label: 'Three squares in front' }, { value: 'adjacent', label: 'Everyone around them' }, { value: 'all', label: 'The whole battlefield' }]}
             onChange={(v) => set({ shape: v as Skill['shape'] })}
           />
         </div>
-        <Pick
+        {move === 'fixed' && <small title="Change it in the spreadsheet and load it again.">Its rules come from the design sheet.</small>}
+        {move !== 'fixed' && <Pick
           label="What is it?"
           value={move}
           groups={[...(MOVES.some((x) => x.value === move) ? [] : [{ value: move, label: 'Built in' }]), ...MOVES]}
           onChange={(v) => set(v === 'spell' ? { effects: ['damage'] } : { effects: v.split(',') as Skill['effects'], groundTurns: undefined, ...(v === 'steal' ? { shape: 'single' as const } : {}) })}
-        />
+        />}
         {move === 'spell' && (
           <>
             <Heading tip="Pick as many as you like. They all happen in one cast, and Strength is used for both hurting and healing.">What it does</Heading>

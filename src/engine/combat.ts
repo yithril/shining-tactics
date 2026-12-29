@@ -8,6 +8,9 @@ export interface StrikeResult {
   damage: number;
 }
 
+/** How this attack differs from a normal one. */
+export interface AttackTwist { pct?: number; pierce?: number; times?: number; dodge?: number }
+
 export interface AttackResolution {
   strikes: StrikeResult[];
   totalDamage: number;
@@ -22,13 +25,14 @@ export function resolveBasicAttack(
   defender: StatBlock,
   defenderTileDefPct: number,
   rng: RngFn = Math.random,
+  { pct = 100, pierce = 0, times, dodge = 0 }: AttackTwist = {},
 ): AttackResolution {
-  const dodgeChance = Math.min(0.35, Math.max(0.03, 0.05 + (defender.agi - attacker.agi) * 0.02));
+  const dodgeChance = Math.min(0.35, Math.max(0.03, 0.05 + (defender.agi - attacker.agi) * 0.02)) + dodge;
   const critChance = Math.min(0.35, Math.max(0.05, 0.06 + (attacker.agi - defender.agi) * 0.015));
   const doubleAttack = attacker.agi - defender.agi >= 4;
-  const effectiveDef = Math.round(defender.def * (1 + defenderTileDefPct / 100));
+  const effectiveDef = Math.round(defender.def * (1 + defenderTileDefPct / 100) * (1 - pierce / 100));
 
-  const strikeCount = doubleAttack ? 2 : 1;
+  const strikeCount = times ?? (doubleAttack ? 2 : 1);
   const strikes: StrikeResult[] = [];
   let totalDamage = 0;
 
@@ -39,7 +43,8 @@ export function resolveBasicAttack(
     }
 
     const crit = rng() < critChance;
-    const raw = Math.max(1, attacker.att - Math.floor(effectiveDef * 0.6));
+    // From the design sheet: Attack (weapon included) minus Defense, at least 1.
+    const raw = Math.max(1, ((attacker.att - effectiveDef) * pct) / 100);
     const variance = 0.9 + rng() * 0.2;
     const damage = Math.max(1, Math.round(raw * variance * (crit ? 1.5 : 1)));
     strikes.push({ hit: true, crit, damage });

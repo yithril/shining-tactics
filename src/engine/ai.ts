@@ -1,6 +1,7 @@
 import type { AIProfileDef, BattleMap, Skill, TileDef } from '../schemas/gameSchemas';
 import type { BattleUnitState } from './battleEngine';
 import { canPay } from './kit';
+import { conditionOf, has, sideOf, statsNow } from './conditions';
 import { getReachableTiles, tileKey, type GridCoord } from './pathfinding';
 import { manhattan } from './targeting';
 import type { RuntimeTile } from './tiles';
@@ -33,8 +34,11 @@ export function decideEnemyAction(
   profiles: readonly AIProfileDef[] = [],
 ): EnemyAIDecision {
   const ai = profiles.find((p) => p.id === unit.aiProfile) ?? CHARGE_IN;
-  const alivePlayers = units.filter((u) => u.alive && u.faction === 'player');
-  const aliveAllies = units.filter((u) => u.alive && u.faction === unit.faction);
+  const side = sideOf(unit);
+  // Whoever has vanished cannot be picked out.
+  const alivePlayers = units.filter((u) => u.alive && u !== unit && sideOf(u) !== side && !has(u, 'vanished'));
+  const aliveAllies = units.filter((u) => u.alive && sideOf(u) === side);
+  const mov = statsNow(unit).mov;
 
   if (alivePlayers.length === 0) {
     return { kind: 'stay', moveTo: { col: unit.col, row: unit.row } };
@@ -42,7 +46,7 @@ export function decideEnemyAction(
 
   const occupants = units
     .filter((u) => u.alive)
-    .map((u) => ({ col: u.col, row: u.row, faction: u.faction, id: u.id }));
+    .map((u) => ({ col: u.col, row: u.row, faction: sideOf(u), id: u.id }));
 
   const canMove = !ai.stays;
   const reachable = canMove
@@ -52,16 +56,16 @@ export function decideEnemyAction(
         runtimeTiles,
         tileRegistry,
         { col: unit.col, row: unit.row },
-        unit.stats.mov,
+        mov,
         unit.movementClass,
         occupants,
         unit.id,
-        unit.faction,
+        side,
       )
     : new Map([[tileKey(unit.col, unit.row), 0]]);
 
   // Ensure current tile is always an option
-  reachable.set(tileKey(unit.col, unit.row), unit.stats.mov);
+  reachable.set(tileKey(unit.col, unit.row), mov);
 
   const candidates: GridCoord[] = Array.from(reachable.keys()).map((k) => {
     const [c, r] = k.split(',').map(Number);
@@ -97,6 +101,9 @@ export function decideEnemyAction(
     }
   }
 
+  // Someone who made them furious comes before everyone else.
+  const rival = alivePlayers.find((p) => p.id === conditionOf(unit, 'taunted')?.by);
+
   // Otherwise try to attack any player in weaponRange from any reachable tile
   const [minW, maxW] = unit.weaponRange;
   let bestAttack: { pos: GridCoord; target: BattleUnitState; distToTarget: number } | null = null;
@@ -107,8 +114,10 @@ export function decideEnemyAction(
         // Prefer attacking lowest HP target (classic Genesis feel)
         if (
           !bestAttack ||
+          (player === rival && bestAttack.target !== rival) ||
+          (bestAttack.target !== rival || player === rival) && (
           player.hp < bestAttack.target.hp ||
-          (player.hp === bestAttack.target.hp && dist < bestAttack.distToTarget)
+          (player.hp === bestAttack.target.hp && dist < bestAttack.distToTarget))
         ) {
           bestAttack = { pos, target: player, distToTarget: dist };
         }
@@ -137,7 +146,7 @@ export function decideEnemyAction(
   let bestMove: GridCoord = { col: unit.col, row: unit.row };
   let bestDist = Infinity;
   for (const pos of candidates) {
-    for (const player of alivePlayers) {
+    for (const player of rival ? [rival] : alivePlayers) {
       const dist = manhattan(pos, { col: player.col, row: player.row });
       if (dist < bestDist) {
         bestDist = dist;
