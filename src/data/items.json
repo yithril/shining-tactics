@@ -21,10 +21,10 @@
     },
     "weaponKind": "sword",
     "heldPicture": {
+      "assetId": "set__short_sword__held_my88nebx0",
       "gripX": 0.5,
       "gripY": 0.805,
-      "angle": 0,
-      "assetId": "set__short_sword__held_my88nebx0"
+      "angle": 0
     }
   },
   {
@@ -47,7 +47,13 @@
     "statBonus": {
       "att": 9
     },
-    "weaponKind": "spear"
+    "weaponKind": "spear",
+    "heldPicture": {
+      "gripX": 0.5,
+      "gripY": 0.634,
+      "angle": 0,
+      "assetId": "set__short_spear__held_my88yeg30"
+    }
   },
   {
     "id": "short_bow",

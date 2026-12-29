@@ -3,12 +3,13 @@ import { useFullDetail, SHARP_TEXT } from './artStyleConfig';
 import { beats, HIT_LINES, MOVE_BEAT, movesFor, travelOf } from '../engine/signature';
 import { audioManager, type SfxKind } from '../engine/audio';
 import { swingSound } from '../engine/sounds';
+import { roomFor } from '../engine/looks';
 import type { AttackCutscene, BattleCutscenePayload, CastCutscene, CutsceneUnit, StealCutscene, SuddenBlow } from '../engine/battleEngine';
 import type { AssetManifestEntry, CutsceneTiming, ElementType, HitLook, OwnMove, Travel } from '../schemas/gameSchemas';
 import { BACKDROP, placePicture, type FightPlace } from '../engine/backdrop';
 import { drawBackdrop } from './backdropArt';
 import { assetKey, BattleFigure, loadPictures, lookPictures } from './figures';
-import { blizzard, formBolt, landBolt, pour, shatter, spotAt, throwBolt, healingLight, missileOf, raiseLight, sendLight } from './spellFx';
+import { blizzard, FRONT, formBolt, landBolt, pour, shatter, spotAt, throwBolt, healingLight, missileOf, raiseLight, sendLight } from './spellFx';
 
 export interface CutsceneInitData {
   payload: BattleCutscenePayload;
@@ -211,7 +212,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
       // A long move takes the time it needs.
       const slow = Math.max(1, (before.length * MOVE_BEAT) / Math.max(1, t.windupMs + t.strikeMs));
       const [windupMs, strikeMs] = [t.windupMs * slow, t.strikeMs * slow * (p.ranged ? 1 : PACE[travel])];
-      const step = (n: number) => { if (!move) mover.figure.pose('attack', n); };
+      const step = (n: number) => { if (!move) mover.figure.pose('attack', n, p.ranged); };
       if (move) this.playMove(mover, move, before, windupMs + strikeMs);
       step(0);
       if (travel === 'swoop' && !p.ranged) await this.fly(mover, { x: mover.x - dir * 24, y: mover.y, lift: Math.min(48, mover.y - 66) }, windupMs, 'Sine.easeOut');
@@ -225,7 +226,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
           this.tween(mover.body, strikeMs * 0.4, { x: mover.x + dir * 10, y: mover.y }),
           this.projectile(mover, victim, p.attacker.weapon.kind, strikeMs),
         ]);
-      } else await this.reach(mover, victim, dir, travel, strikeMs, p.isCharge ? 70 : 48, color);
+      } else await this.reach(mover, victim, dir, travel, strikeMs, p.isCharge ? 70 : 48, color, roomFor(p.attacker.weapon.kind) * mover.scale);
       step(2);
       if (move) {
         mover.figure.own(move, before[before.length - 1]);
@@ -305,7 +306,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
     await this.wait(back ? 220 : 60);
     mover.figure.pose('attack', 1);
     this.sfx(swingSound(false, b.by.weapon.kind, b.by.look.hitLook));
-    await this.leap(mover, victim.x - way * 60, victim.y + (way < 0 ? 18 : -12), 46, back ? 260 : 420);
+    await this.leap(mover, victim.x - way * Math.max(60, roomFor(b.by.weapon.kind) * mover.scale), victim.y + (way < 0 ? 18 : -12), 46, back ? 260 : 420);
     mover.figure.pose('attack', 2);
     const s = b.strikes[0];
     const left = Math.max(0, b.hpBefore - s.damage);
@@ -604,11 +605,11 @@ export class BattleCutsceneScene extends Phaser.Scene {
   }
 
   /** Gets to the one they hit, each in their own way. */
-  private async reach(mover: Actor, victim: Actor, dir: number, travel: Travel, ms: number, height: number, color: number) {
-    const [x, y] = [victim.x - dir * 74, victim.y + (dir < 0 ? 20 : -14)];
+  private async reach(mover: Actor, victim: Actor, dir: number, travel: Travel, ms: number, height: number, color: number, room: number) {
+    const [x, y] = [victim.x - dir * Math.max(74, room), victim.y + (dir < 0 ? 20 : -14)];
     if (travel === 'leap') return this.leap(mover, x, y, height, ms);
     // Dives right at them, nose down.
-    if (travel === 'swoop') return this.fly(mover, { x: victim.x - dir * 34, y, lift: 6, tilt: dir * 20 }, ms, 'Quad.easeIn');
+    if (travel === 'swoop') return this.fly(mover, { x: victim.x - dir * Math.max(34, room), y, lift: 6, tilt: dir * 20 }, ms, 'Quad.easeIn');
     if (travel === 'stay') {
       await Promise.all([this.tween(mover.body, ms, { x: mover.x + dir * 18, y: mover.y, ease: 'Quad.easeIn' }), this.lash(mover, victim, dir, ms, color)]);
       return;
@@ -651,6 +652,24 @@ export class BattleCutsceneScene extends Phaser.Scene {
   }
 
   private async projectile(from: Actor, to: Actor, kind: string, ms: number) {
+    const spear = from.figure.thrown();
+    if (spear) {
+      // It leaves the hand when the arm comes forward, and flies in a low curve, point first.
+      spear.setVisible(false).setDepth(FRONT);
+      await this.wait(ms * 0.3);
+      const [ax, ay, bx, by] = [from.x + Math.sign(to.x - from.x) * 40, from.y - 24, to.x, to.y - 10];
+      const path = new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(ax, ay), new Phaser.Math.Vector2((ax + bx) / 2, Math.min(ay, by) - 30), new Phaser.Math.Vector2(bx, by));
+      const at = { t: 0 };
+      const move = () => {
+        const [p, way] = [path.getPoint(at.t), path.getTangent(at.t)];
+        spear.setPosition(p.x, p.y).setRotation(Math.atan2(way.y, way.x)).setScale(Phaser.Math.Linear(from.body.scaleY, to.body.scaleY, at.t));
+      };
+      move();
+      spear.setVisible(true);
+      await this.tween(at, ms * 0.8, { t: 1, ease: 'Linear', onUpdate: move });
+      spear.destroy();
+      return;
+    }
     const bolt = missileOf(this, kind).setPosition(from.x, from.y - 10).setRotation(Math.atan2(to.y - from.y, to.x - from.x));
     await this.tween(bolt, ms, { x: to.x, y: to.y - 10, ease: 'Linear' });
     bolt.destroy();

@@ -57,6 +57,12 @@ const EXTRA: Record<Exclude<AttackMotion, 'swing'>, GuidePose[]> = {
     { says: 'lunging far forward, front fist thrust straight out to the right', lead: [112, 56], trail: [44, 74], neck: [72, 56], hip: [58, 86], feet: LUNGE, aim: 90 },
     { says: 'pulling the front fist back a little after the lunge', lead: [100, 57], trail: [42, 76], neck: [66, 55], feet: LUNGE, aim: 90 },
   ],
+  throw: [
+    { says: 'about to throw a spear: leaning back, the throwing fist raised behind the head at ear height, the other arm stretched forward to aim', lead: [32, 36], trail: [100, 58], neck: [52, 53], hip: [56, 86], feet: [[82, 121], [34, 121]], aim: 82 },
+    { says: 'striding forward, the throwing fist high beside the head, the other arm coming down', lead: [62, 22], trail: [92, 76], neck: [62, 53], feet: [[88, 119], [34, 121]], aim: 88 },
+    { says: 'just let go of the throw: lunging far forward, the throwing arm flung straight out to the right with an open hand', lead: [114, 52], trail: [36, 78], neck: [72, 56], hip: [58, 86], feet: LUNGE, aim: 90 },
+    { says: 'after the throw: bent forward, the empty throwing hand swung down low in front of the knee', lead: [100, 92], trail: [36, 74], neck: [72, 60], hip: [58, 87], feet: LUNGE, aim: 90 },
+  ],
   shoot: [
     { says: 'front fist held straight out to the right, the other hand reaching to it', lead: [108, 60], trail: [88, 62], aim: 0 },
     { says: 'front fist held straight out to the right, the other hand pulled back to the cheek, elbow high', lead: [110, 58], trail: [50, 50], neck: [56, 52], aim: 0 },

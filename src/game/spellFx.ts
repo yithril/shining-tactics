@@ -7,7 +7,7 @@ const DEEP = 0x1f5fa8;
 const ICE = 0x74d4ff;
 const PALE = 0xc9f4ff;
 const WHITE = 0xffffff;
-const FRONT = 4;
+export const FRONT = 4;
 
 const run = (scene: Phaser.Scene, targets: object, duration: number, props: Record<string, unknown>) =>
   new Promise<void>((done) => scene.tweens.add({ targets, duration: Math.max(1, duration), ...props, onComplete: () => done() }));

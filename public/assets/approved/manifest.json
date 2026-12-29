@@ -1471,5 +1471,89 @@
     "tags": [],
     "usageCount": 0,
     "styleVersion": 2
+  },
+  {
+    "id": "set__short_spear__held_my88yeg30",
+    "category": "items",
+    "file": "/assets/approved/items/set__short_spear__held_my88yeg30.png",
+    "width": 112,
+    "height": 112,
+    "prompt": "Curled wooden staff, shaft made longer",
+    "createdAt": "2026-12-29T05:09:40.906Z",
+    "tags": [],
+    "usageCount": 0,
+    "styleVersion": 2
+  },
+  {
+    "id": "set__pheodon__front_my8904wb0",
+    "category": "characters",
+    "file": "/assets/approved/characters/set__pheodon__front_my8904wb0.png",
+    "width": 128,
+    "height": 128,
+    "prompt": "",
+    "createdAt": "2026-12-29T05:11:01.842Z",
+    "tags": [],
+    "usageCount": 0,
+    "styleVersion": 2
+  },
+  {
+    "id": "set__pheodon__back_my8916g00",
+    "category": "characters",
+    "file": "/assets/approved/characters/set__pheodon__back_my8916g00.png",
+    "width": 128,
+    "height": 128,
+    "prompt": "",
+    "createdAt": "2026-12-29T05:11:50.502Z",
+    "tags": [],
+    "usageCount": 0,
+    "styleVersion": 2
+  },
+  {
+    "id": "set__pheodon__throw_my8920730",
+    "category": "characters",
+    "file": "/assets/approved/characters/set__pheodon__throw_my8920730.png",
+    "width": 512,
+    "height": 128,
+    "prompt": "",
+    "createdAt": "2026-12-29T05:12:29.063Z",
+    "tags": [],
+    "usageCount": 0,
+    "styleVersion": 2
+  },
+  {
+    "id": "set__pheodon__thrust_my8920td0",
+    "category": "characters",
+    "file": "/assets/approved/characters/set__pheodon__thrust_my8920td0.png",
+    "width": 512,
+    "height": 128,
+    "prompt": "",
+    "createdAt": "2026-12-29T05:12:29.868Z",
+    "tags": [],
+    "usageCount": 0,
+    "styleVersion": 2
+  },
+  {
+    "id": "set__pheodon__map_my8931n30",
+    "category": "characters",
+    "file": "/assets/approved/characters/set__pheodon__map_my8931n30.png",
+    "width": 192,
+    "height": 192,
+    "prompt": "",
+    "createdAt": "2026-12-29T05:13:17.596Z",
+    "tags": [],
+    "usageCount": 0,
+    "styleVersion": 2
+  },
+  {
+    "id": "set__pheodon__battle_my893zkw0",
+    "category": "characters",
+    "file": "/assets/approved/characters/set__pheodon__battle_my893zkw0.png",
+    "width": 896,
+    "height": 256,
+    "prompt": "",
+    "createdAt": "2026-12-29T05:14:01.587Z",
+    "tags": [],
+    "usageCount": 0,
+    "styleVersion": 2
   }
 ]

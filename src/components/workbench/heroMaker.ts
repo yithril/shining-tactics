@@ -3,7 +3,7 @@ import { followHand, guessHit, MOVE_SIZE, type MoveSlot } from '../../engine/sig
 import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { backRequest, battleRequest, changeRequest, extraRequests, faceRequest, frontRequest, mapRequest, moveRequest, type PictureRequest, type SizedPicture } from '../../engine/heroArt';
-import { BATTLE_COLS, BATTLE_FRAMES, BATTLE_SIZE, lookOf, mainColours, MAP_SIZE, weaponOf, type AttackMotion, type Look } from '../../engine/looks';
+import { attacksFor, BATTLE_COLS, BATTLE_FRAMES, BATTLE_SIZE, lookOf, mainColours, MAP_SIZE, weaponOf, type AttackMotion, type Look } from '../../engine/looks';
 import { fitHands } from '../../engine/grip';
 import { respectLock, respectPromotionLock } from '../../engine/pictureLock';
 import { evenness, sidesAgree } from '../../engine/pictureChecks';
@@ -70,7 +70,7 @@ async function joinUp(frames: readonly string[], cols: number, size: number): Pr
   }));
 }
 
-const ATTACK_NAMES: Record<Extra, string> = { thrust: 'thrusting', shoot: 'shooting', bare: 'fighting bare-handed' };
+const ATTACK_NAMES: Record<Extra, string> = { thrust: 'thrusting', throw: 'throwing', shoot: 'shooting', bare: 'fighting bare-handed' };
 const EXTRAS = Object.keys(ATTACK_NAMES) as Extra[];
 
 /** Which pictures to make again. The body changes everything after it. */
@@ -123,18 +123,17 @@ async function findHands(hero: boolean, assetId: string, motion: Extra | null, s
 }
 const NO_HANDS = 'Their hands could not be found, so check how they hold things.';
 
-/** Only the way of attacking that suits what they hold. A sword, axe or staff uses the main poses. */
-export function ownAttackOf(c: CharacterDef): Extra | null {
+/** Every way of attacking they could need: for what they hold now, and for every weapon they are able to use. */
+export function ownAttacksOf(c: CharacterDef): readonly Extra[] {
   // A creature has nothing in its hands, so its one way of attacking is always right.
-  if (c.creature) return null;
-  const kind = weaponOf(now().items.find((i) => i.id === c.gear?.weaponId)).kind;
-  return ({ none: 'bare', spear: 'thrust', bow: 'shoot', gun: 'shoot' } as const)[kind as 'none' | 'spear' | 'bow' | 'gun'] ?? null;
+  if (c.creature) return [];
+  const holds = weaponOf(now().items.find((i) => i.id === c.gear?.weaponId)).kind;
+  return attacksFor([holds, ...(c.kit?.weapons ?? [])]);
 }
 export function whatIsMissing(c: CharacterDef, promotion?: Promotion): boolean {
   const own: Parts = promotion ?? c;
   if (promotion?.look === 'extra') return !own.assetId || !own.battleArt;
-  const attack = ownAttackOf(c);
-  return !own.frontAssetId || !own.backAssetId || !own.assetId || !own.battleArt || Boolean(attack && !own.battleArt.attacks?.[attack]);
+  return !own.frontAssetId || !own.backAssetId || !own.assetId || !own.battleArt || ownAttacksOf(c).some((a) => !own.battleArt?.attacks?.[a]);
 }
 
 /** Portraits a new one should look painted alongside: the one picked in Game style, then the heroes'. */
@@ -178,7 +177,7 @@ export async function makeHero(c: CharacterDef, promotion?: Promotion, redo?: { 
   const own: Parts = promotion ?? c;
   const fix = redo?.wrong ?? '';
   const words = own.artWords ?? '';
-  const ownAttack = ownAttackOf(c);
+  const ownAttacks = ownAttacksOf(c);
   const staff = !c.creature && weaponOf(now().items.find((i) => i.id === c.gear?.weaponId)).kind === 'staff';
   const put = putVillager ?? ((patch: Patch) => putPictures(c.id, promotion?.disciplineId, patch));
   const notes: string[] = [];
@@ -299,10 +298,10 @@ export async function makeHero(c: CharacterDef, promotion?: Promotion, redo?: { 
       () => battleRequest(style, hero, { front, back, guide: asPicture(creature ? ovals(guideCols(motion), BATTLE_SIZE, says(motion).length) : poseGuide(motion, c.castPose)) }, says(motion), motion ? '' : c.castWords, seed(), fix, creature ? { attackWords: c.attackWords } : undefined),
       BATTLE_SIZE, says(motion).length, async (b) => finishPoses(b, motion));
     let art = had.battleArt;
-    let attack: { assetId: string; marks: HandMark[] } | undefined;
+    const attacks: NonNullable<NonNullable<Parts['battleArt']>['attacks']> = {};
     const saveArt = () => {
       if (!art) return;
-      if (attack && ownAttack) art = { ...art, attacks: { ...art.attacks, [ownAttack]: attack } };
+      if (Object.keys(attacks).length) art = { ...art, attacks: { ...art.attacks, ...attacks } };
       put({ battleArt: art });
     };
     /** Saved with the guide's marks first, so a finished picture is never lost while the hands are found. */
@@ -321,7 +320,7 @@ export async function makeHero(c: CharacterDef, promotion?: Promotion, redo?: { 
     const jobs: Array<Promise<unknown>> = [];
     if (!had.assetId) jobs.push(sheet('walking', 'map', () => mapRequest(style, front, back, asPicture(mapGuide()), seed(), fix, creature, c.movementClass === 'flyer'), MAP_SIZE, 9, (b) => tidied(b, MAP_SIZE), (px) => sidesAgree(px, MAP_SIZE, creature ? 0.05 : 0)).then((assetId) => put({ assetId })));
     if (!art && !putVillager) jobs.push(withHands(null, (a) => { art = { ...art, ...a }; }));
-    if (ownAttack && !putVillager && !had.battleArt?.attacks?.[ownAttack]) jobs.push(withHands(ownAttack, (a) => { attack = a; }));
+    for (const m of ownAttacks) if (!putVillager && !had.battleArt?.attacks?.[m]) jobs.push(withHands(m, (a) => { attacks[m] = a; }));
     const results = await Promise.allSettled(jobs);
     for (const r of results) if (r.status === 'rejected') notes.push(r.reason instanceof Error ? r.reason.message : 'Some pictures could not be made.');
   };

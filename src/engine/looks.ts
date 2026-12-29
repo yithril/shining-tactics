@@ -71,9 +71,30 @@ export const weaponOf = (item: ItemDef | undefined, shield?: ItemDef): Weapon =>
   ...(shield && item?.weaponKind !== 'bow' && item?.weaponKind !== 'gun' ? { shield: { picture: shield.heldPicture } } : {}),
 });
 
-export type AttackMotion = 'swing' | 'thrust' | 'shoot' | 'bare';
-export const motionOf = (kind: WeaponKind): AttackMotion =>
-  kind === 'none' ? 'bare' : kind === 'spear' ? 'thrust' : kind === 'bow' || kind === 'gun' ? 'shoot' : 'swing';
+export type AttackMotion = 'swing' | 'thrust' | 'throw' | 'shoot' | 'bare';
+/**
+ * How each weapon attacks, next to someone and from further away. This is the only place that says so:
+ * the battle scene asks for an attack, and the figure and the hero maker look here for which pictures it needs.
+ */
+const ATTACKS: Record<WeaponKind, { near: AttackMotion; far: AttackMotion }> = {
+  none: { near: 'bare', far: 'bare' },
+  sword: { near: 'swing', far: 'swing' },
+  axe: { near: 'swing', far: 'swing' },
+  staff: { near: 'swing', far: 'swing' },
+  dagger: { near: 'swing', far: 'swing' },
+  spear: { near: 'thrust', far: 'throw' },
+  bow: { near: 'shoot', far: 'shoot' },
+  gun: { near: 'shoot', far: 'shoot' },
+};
+export const motionOf = (kind: WeaponKind, far = false): AttackMotion => ATTACKS[kind][far ? 'far' : 'near'];
+/** How much room a long weapon needs in the battle scene, or it comes out the other side of the enemy. */
+export const roomFor = (kind: WeaponKind) => (motionOf(kind) === 'thrust' ? 110 : 0);
+/** The pictures needed for these weapons, besides the main poses, which show a swing. */
+export const attacksFor = (kinds: readonly WeaponKind[]) =>
+  [...new Set(kinds.flatMap((k) => [motionOf(k), motionOf(k, true)]))].filter((m) => m !== 'swing');
+/** Thrown weapons fly by themselves, and the hand is empty from this picture on. */
+export const LET_GO = 2;
+export const isThrown = (kind: WeaponKind) => motionOf(kind, true) === 'throw';
 
 // ---------- Pictures inside a sheet ----------
 

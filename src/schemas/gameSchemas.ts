@@ -224,7 +224,7 @@ const PoseSheetSchema = z.object({ assetId: z.string().min(1), marks: z.array(Ha
 
 /** One sheet of 14 battle pictures, and 4 more for any other way of attacking. */
 export const BattleArtSchema = PoseSheetSchema.extend({
-  attacks: z.object({ thrust: PoseSheetSchema.optional(), shoot: PoseSheetSchema.optional(), bare: PoseSheetSchema.optional() }).optional(),
+  attacks: z.object({ thrust: PoseSheetSchema.optional(), throw: PoseSheetSchema.optional(), shoot: PoseSheetSchema.optional(), bare: PoseSheetSchema.optional() }).optional(),
 });
 
 /** How someone gets to the one they hit. The game moves them, so it needs no pictures. */

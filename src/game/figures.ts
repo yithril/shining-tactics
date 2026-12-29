@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { ARROW_COLOUR, bowTips, FIST, PULLED, pullTo, splitAtHand, STRING_COLOUR, stringOf, turnedRound } from '../engine/grip';
 import { MOVE_SIZE, QUIET_BEAT, shownIn } from '../engine/signature';
-import { BATTLE_COLS, BATTLE_SIZE, hover, MAP_SIZE, motionOf, POSES, recolor, stepShifts, walkFrame, walkSheet, type AttackMotion, type Facing, type Look, type Pose, type Weapon } from '../engine/looks';
+import { BATTLE_COLS, BATTLE_SIZE, hover, isThrown, LET_GO, MAP_SIZE, motionOf, POSES, recolor, stepShifts, walkFrame, walkSheet, type AttackMotion, type Facing, type Look, type Pose, type Weapon } from '../engine/looks';
 import { resolveAssetUrl } from '../engine/publish';
 import type { AssetManifestEntry, HandMark, HeldPicture, OwnMove } from '../schemas/gameSchemas';
 import { drawBattleSheet, drawMapSheet, drawShield, drawWeapon, sheetSize, SHIELD_GRIP, STAND_IN_GRIP, standInMarks } from './standIns';
@@ -188,6 +188,8 @@ export class BattleFigure {
   private readonly shieldTurn: number;
   private readonly base: { key: string; marks: HandMark[] };
   private readonly attack: { key: string; marks: HandMark[] } | null;
+  /** For throwing what they hold, if they can. */
+  private readonly toss: { key: string; marks: HandMark[] } | null;
   /** Rows drawn only for them, by picture id. */
   private readonly rows = new Map<string, Row>();
   private readonly look: Look;
@@ -203,6 +205,7 @@ export class BattleFigure {
     this.kind = weapon.kind;
     this.base = this.sheet(scene, look, hero, null)!;
     this.attack = motion === 'swing' ? null : this.sheet(scene, look, hero, motion);
+    this.toss = isThrown(weapon.kind) ? this.sheet(scene, look, hero, 'throw') : null;
     this.scene = scene;
     this.look = look;
     for (const m of [look.signature, ...Object.values(look.moves ?? {})]) {
@@ -268,7 +271,8 @@ export class BattleFigure {
     return { key, marks: standInMarks(look, hero, motion) };
   }
 
-  pose(name: Pose, step = 0) {
+  /** `far` is an attack from two squares away or more. */
+  pose(name: Pose, step = 0, far = false) {
     this.down = name === 'fallen';
     // Both hands are busy casting or holding something up. Only a staff belongs there.
     this.away = (name === 'cast' || name === 'item') && this.kind !== 'staff';
@@ -279,9 +283,19 @@ export class BattleFigure {
     if (row) return this.start(row, shownIn(move), QUIET_BEAT, name === 'ready');
     if (name === 'ready') return this.start(this.base, [0, 1], 380, true);
     const n = Math.min(step, POSES[name].count - 1);
-    const own = name === 'attack' && this.attack;
+    const thrown = far && name === 'attack' && isThrown(this.kind);
+    // It has left the hand.
+    if (thrown && n >= LET_GO) this.away = true;
+    const own = (thrown && this.toss) || (name === 'attack' && this.attack);
     const sheet = own || this.base;
     this.show(sheet, own ? n : POSES[name].from + n);
+  }
+
+  /** The weapon by itself, to fly through the air pointing right. Nothing if it stays in the hand. */
+  thrown(): Phaser.GameObjects.Container | null {
+    if (!isThrown(this.kind) || !this.weapon) return null;
+    const flying = this.scene.add.image(0, 0, this.weapon.texture.key).setAngle(90 + this.held.angle);
+    return this.scene.add.container(0, 0, [flying]);
   }
 
   /** Faces the other way. */

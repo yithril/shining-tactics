@@ -94,6 +94,12 @@ const FORWARD: Pose[] = [
   { lean: 9, hand: [40, 26], aim: [1, 0] },
   { lean: 5, hand: [36, 28], aim: [1, 0.05] },
 ];
+const HURL: Pose[] = [
+  { lean: -4, hand: [15, 13], aim: [1, -0.15] },
+  { rise: -2, hand: [24, 11], aim: [1, -0.05] },
+  { lean: 9, hand: [40, 22], aim: [1, 0] },
+  { lean: 5, hand: [36, 32], aim: [1, 0.05] },
+];
 const DRAWN: Pose[] = [
   { hand: [36, 24], aim: [0.1, -1], reach: [32, 24] },
   { hand: [37, 24], aim: [0.1, -1], reach: [22, 24] },
@@ -101,7 +107,7 @@ const DRAWN: Pose[] = [
   { hand: [35, 27], aim: [0.3, -0.95] },
 ];
 const posesFor = (motion: AttackMotion | null): Pose[] =>
-  motion === null ? BASE : motion === 'swing' ? BASE.slice(2, 6) : motion === 'shoot' ? DRAWN : FORWARD;
+  motion === null ? BASE : motion === 'swing' ? BASE.slice(2, 6) : motion === 'shoot' ? DRAWN : motion === 'throw' ? HURL : FORWARD;
 
 const GRID = { w: 56, h: 44, scale: BATTLE_SIZE / 64, x: 4, y: 19 };
 
