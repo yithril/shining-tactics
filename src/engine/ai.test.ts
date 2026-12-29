@@ -44,6 +44,23 @@ describe('whom an enemy goes for', () => {
   });
 });
 
+describe('an enemy on guard', () => {
+  it('joins the fight for good once hurt, or once enough friends have fallen', () => {
+    const moves = (change: (e: BattleEngine) => void, joinsAfter?: number) => {
+      const e = start();
+      const boss = e.getUnit('boss_varn')!;
+      change(e);
+      const mine = { id: 'mine', name: 'Mine', aggression: 0, healThresholdPct: 0, guardRadius: 1, description: '', joinsAfter };
+      boss.aiProfile = 'mine';
+      const { moveTo } = decideEnemyAction(boss, e.units, e.map, e.runtimeTiles, e.tileRegistry, e.skillRegistry, [mine]);
+      return moveTo.col !== boss.col || moveTo.row !== boss.row;
+    };
+    const hurt = (e: BattleEngine) => { e['lose'](e.getUnit('boss_varn')!, 1); e.getUnit('boss_varn')!.hp += 1; };
+    const lost = (e: BattleEngine) => { e.getUnit('goblin_raider')!.alive = false; };
+    expect([moves(() => undefined, 1), moves(hurt, 1), moves(lost, 1), moves(lost, 2), moves(hurt)]).toEqual([false, true, true, false, false]);
+  });
+});
+
 describe('strategies for a kind of enemy in one battle', () => {
   it('are shared out before any is used twice', () => {
     expect(dealOut(['a', 'b', 'c'], 3, Math.random).sort()).toEqual(['a', 'b', 'c']);

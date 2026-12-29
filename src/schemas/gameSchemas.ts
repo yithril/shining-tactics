@@ -557,6 +557,8 @@ export const AIProfileDefSchema = z.object({
   goesFor: z.enum(['weakest', 'closest', 'healer', 'toughest', 'leader']).optional(),
   /** How often, out of 100, it goes for the leader instead when the leader is close by. */
   leaderPull: z.number().int().min(0).max(100).optional(),
+  /** Stops guarding for good once hurt, or once this many friends have fallen, and comes for the heroes wherever they are. */
+  joinsAfter: z.number().int().min(1).optional(),
 });
 
 export const TownThingSchema = z.object({

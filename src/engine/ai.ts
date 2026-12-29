@@ -12,7 +12,7 @@ export type EnemyAIDecision =
   | { kind: 'skill'; moveTo: GridCoord; skillId: string; aim: GridCoord };
 
 /** Used when an enemy has no behaviour of its own. */
-const CHARGE_IN: Pick<AIProfileDef, 'aggression' | 'healThresholdPct' | 'guardRadius' | 'stays' | 'goesFor' | 'leaderPull'> = {
+const CHARGE_IN: Pick<AIProfileDef, 'aggression' | 'healThresholdPct' | 'guardRadius' | 'stays' | 'goesFor' | 'leaderPull' | 'joinsAfter'> = {
   aggression: 100,
   healThresholdPct: 0,
   guardRadius: 0,
@@ -118,8 +118,10 @@ export function decideEnemyAction(
     }
   }
 
-  // A guard waits until a hero comes close
-  if (!ai.stays && ai.guardRadius > 0) {
+  const roused = Boolean(ai.joinsAfter) && (Boolean(unit.hurtOnce) || units.filter((u) => !u.alive && sideOf(u) === side).length >= ai.joinsAfter!);
+
+  // A guard waits until a hero comes close, or until it has seen enough
+  if (!ai.stays && ai.guardRadius > 0 && !roused) {
     if (Math.min(...alivePlayers.map((p) => manhattan(unit, p))) > ai.guardRadius + 1) {
       return { kind: 'stay', moveTo: { col: unit.col, row: unit.row } };
     }
@@ -164,7 +166,7 @@ export function decideEnemyAction(
   }
 
   const nearest = Math.min(...alivePlayers.map((p) => manhattan(unit, p)));
-  if (nearest > noticeDistance(ai.aggression)) {
+  if (!roused && nearest > noticeDistance(ai.aggression)) {
     return { kind: 'stay', moveTo: { col: unit.col, row: unit.row } };
   }
 

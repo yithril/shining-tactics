@@ -80,7 +80,8 @@
     "aggression": 45,
     "healThresholdPct": 0,
     "guardRadius": 3,
-    "description": "Waits for heroes to come close, then goes for their leader.",
-    "goesFor": "leader"
+    "description": "Waits for heroes to come close, to be hurt, or to lose two friends. Then goes for their leader.",
+    "goesFor": "leader",
+    "joinsAfter": 2
   }
 ]

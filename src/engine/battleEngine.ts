@@ -87,6 +87,8 @@ export interface BattleUnitState {
   aiProfile?: AIProfileId | string;
   /** Has its own orders here, so it gets none at random. */
   toldHow?: boolean;
+  /** Has lost health in this battle, even if it was healed since. */
+  hurtOnce?: boolean;
   look: Look;
   weapon: Weapon;
   skills: string[];
@@ -461,6 +463,7 @@ export class BattleEngine {
   private lose(u: BattleUnitState, amount: number): number {
     const before = u.hp;
     u.hp = Math.max(0, u.hp - amount);
+    if (u.hp < before) u.hurtOnce = true;
     if (u.hp === 0 && before > 0 && !u.stoodUp && knows(u, 'Last Stand')) {
       u.hp = 1;
       u.stoodUp = true;

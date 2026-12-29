@@ -67,6 +67,11 @@
       "row": 3
     },
     {
+      "characterId": "goblin_raider",
+      "col": 16,
+      "row": 6
+    },
+    {
       "characterId": "goblin_shaman",
       "col": 17,
       "row": 6

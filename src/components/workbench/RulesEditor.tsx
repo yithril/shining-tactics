@@ -522,10 +522,11 @@ export function Behaviour({ id, alone }: FormProps) {
           <NumberField label="Heals friends below (% health)" max={100} value={p.healThresholdPct} onCommit={(healThresholdPct) => s.updateAiProfile(p.id, { healThresholdPct })} />
           <NumberField label="Guards an area (squares)" max={10} value={p.guardRadius} onCommit={(guardRadius) => s.updateAiProfile(p.id, { guardRadius })} />
           <NumberField label="Drawn to the leader (0 to 100)" max={100} value={p.leaderPull ?? 0} onCommit={(n) => s.updateAiProfile(p.id, { leaderPull: n || undefined })} />
+          {p.guardRadius > 0 && <NumberField label="Stops guarding after friends lost" max={20} value={p.joinsAfter ?? 0} onCommit={(n) => s.updateAiProfile(p.id, { joinsAfter: n || undefined })} />}
         </div>
         <Pick label="Goes for" value={p.goesFor ?? ''} groups={[{ options: [{ value: '', label: 'Walks to the closest, hits the weakest' }, { value: 'weakest', label: 'The weakest' }, { value: 'healer', label: 'The healer' }, { value: 'closest', label: 'The closest' }, { value: 'toughest', label: 'The toughest' }, { value: 'leader', label: 'The leader' }] }]} onChange={(v) => s.updateAiProfile(p.id, { goesFor: (v || undefined) as typeof p.goesFor })} />
         <label className="check"><input type="checkbox" checked={Boolean(p.stays)} onChange={(e) => s.updateAiProfile(p.id, { stays: e.target.checked || undefined })} /> Never leaves its square</label>
-        <Heading tip="Boldness is how far it will go after heroes. It always hits one it can already reach. Guarding means it waits until one comes this close. Healing needs a healing spell. Drawn to the leader is how often it goes for the leader instead when the leader is within three squares.">Used by</Heading>
+        <Heading tip="Boldness is how far it will go after heroes. It always hits one it can already reach. Guarding means it waits until one comes this close. If it stops guarding after friends are lost, being hurt also sets it off; 0 means it always guards. Healing needs a healing spell. Drawn to the leader is how often it goes for the leader instead when the leader is within three squares.">Used by</Heading>
         <div className="steps">{uses.map((u) => <div key={u} className="wb-subcard">{u}</div>)}{!uses.length && <small>Nobody yet.</small>}</div>
         <DeleteButton what="behaviour" uses={uses} onDelete={() => s.removeEntity('aiProfiles', p.id)} />
       </section>
