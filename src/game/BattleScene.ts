@@ -6,7 +6,7 @@ import { resolveCutsceneTiming } from '../engine/cutscenePreview';
 import { CONDITIONS, playsItself } from '../engine/conditions';
 import { canPay, costWords, groupSpells, levelOf, type SpellGroup } from '../engine/kit';
 import { itemIcon, spellIcon, type MenuIconKind } from './menuIcons';
-import type { GameEventBus } from '../engine/events';
+import type { GameEventBus, GameEvents } from '../engine/events';
 import { tileKey, type GridCoord } from '../engine/pathfinding';
 import { getSkillAffectedTiles, getSkillAimTiles, getWeaponTargetTiles } from '../engine/targeting';
 import { HEALTH } from '../engine/looks';
@@ -18,7 +18,7 @@ import { loadPictures, type MapFigure } from './figures';
 import { createPerson } from './thingArt';
 import type { AssetManifestEntry, AudioTrack, CutsceneConfig, GameSettings, Skill } from '../schemas/gameSchemas';
 
-type TurnPhase = 'move' | 'menu' | 'level' | 'attack' | 'skill' | 'loot' | 'busy';
+type TurnPhase = GameEvents['battle:phase'];
 
 export interface BattleSceneConfig {
   engine: BattleEngine;
@@ -73,6 +73,8 @@ export class BattleScene extends Phaser.Scene {
   private activeSkillId: string | null = null;
   /** What is being handed to someone, while choosing who. */
   private activeItemId: string | null = null;
+  /** The phase the screen was last told about. */
+  private phaseTold: TurnPhase | null = null;
   private walkable = new Map<string, number>();
   private targetTiles: GridCoord[] = [];
   private lockTargets: GridCoord[] = [];
@@ -137,6 +139,7 @@ export class BattleScene extends Phaser.Scene {
 
     useFullDetail(this);
     this.groundShown = '';
+    this.phaseTold = null;
     this.tileArt = new TileArt(this, [...engine.tileRegistry.values()]);
     this.overlayGfx = this.add.graphics().setDepth(5);
 
@@ -282,6 +285,7 @@ export class BattleScene extends Phaser.Scene {
 
   update(_time: number, delta: number) {
     if (this.isDestroyed) return;
+    if (this.phase !== this.phaseTold) this.cfg.bus.emit('battle:phase', (this.phaseTold = this.phase));
     // The menu already stands around whoever is choosing.
     this.cursorContainer.setVisible(!this.squareHidden && this.phase !== 'menu');
     this.showMenu();

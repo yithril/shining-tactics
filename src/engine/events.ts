@@ -7,6 +7,8 @@ import type { RevertedTileEvent } from './tiles';
 export type GameEvents = {
   'unit:selected': { characterId: string | null };
   'turn:start': { unitId: string; turnNumber: number };
+  /** What the player can do right now. */
+  'battle:phase': 'move' | 'menu' | 'level' | 'attack' | 'skill' | 'loot' | 'busy';
   /** Whose name, HP and MP to show over the battle, and on which side. Null hides it. */
   'turn:card': { unitId: string; side: 'left' | 'right' } | null;
   /** The four squares around whoever is acting. The place is in the 480 x 270 picture. Null closes them. */

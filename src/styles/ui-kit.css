@@ -433,7 +433,7 @@ button:disabled {
 }
 
 .demo .play-frame {
-  width: min(calc(100vw - 16px), calc((100vh - 64px) * 16 / 9), 1440px);
+  width: min(calc(100vw - 16px), calc((100vh - 122px) * 16 / 9), 1440px);
   max-width: none;
 }
 
@@ -452,14 +452,53 @@ button:disabled {
 }
 
 .demo-help {
+  --size: 9px;
+  justify-self: center;
+  box-sizing: border-box;
+  max-width: 100%;
+  margin-top: 8px;
+  padding: 8px 20px;
+  text-align: center;
+  font-size: 15px;
+}
+
+/* Keeps its height while there is nothing to say, so the picture does not jump. */
+.demo-help p {
+  min-height: 1.4em;
+  margin: 0 0 7px;
+  line-height: 1.4;
+  font-size: 17px;
+  font-weight: 700;
+  color: #ffe9a8;
+}
+
+.demo-help > div {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 4px 18px;
-  padding-top: 8px;
-  font-size: 13px;
-  color: var(--muted);
+  gap: 6px 20px;
+}
+
+.demo-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.demo-key kbd {
+  min-width: 14px;
+  padding: 2px 6px;
+  font: inherit;
+  font-weight: 700;
+  color: #1b2340;
+  background: #f3efe2;
+  border-radius: 5px;
+  box-shadow: 0 2px 0 #a99f83;
+}
+
+.demo-key kbd:last-of-type {
+  margin-right: 5px;
 }
 
 .demo-help button {
@@ -467,7 +506,8 @@ button:disabled {
   font: inherit;
   color: inherit;
   background: none;
-  border: 1px solid var(--border-strong);
+  border: 1px solid;
+  border-color: #dba940;
   border-radius: 6px;
   cursor: pointer;
 }

@@ -32,6 +32,7 @@ import { WorldMapScene } from '../../game/WorldMapScene';
 import { HqRosterView } from '../HqRosterView';
 import { ShopForgeView } from '../ShopForgeView';
 import { BattlePanel } from './BattlePanel';
+import { DemoHelp } from './DemoHelp';
 import { GameTitle } from './GameTitle';
 import { GearView } from './GearView';
 import { MeetTheCast } from './MeetTheCast';
@@ -232,13 +233,7 @@ export function GamePlayer({ data, approvedAssets, audioTracks, musicMode = 'bos
         )}
       </div>
 
-      {demo && (
-        <div className="demo-help">
-          <span>Arrow keys or click: move</span><span>Enter: choose</span><span>Esc: go back</span>
-          {view === 'battle' && <button onClick={() => bus.emit('ui:command', { type: 'undo_move' })}>Back</button>}
-          <button aria-pressed={!muted} onClick={toggleSound}>Sound: {muted ? 'off' : 'on'}</button>
-        </div>
-      )}
+      {demo && <DemoHelp bus={bus} inBattle={view === 'battle'} talking={Boolean(session.playing)} muted={muted} onSound={toggleSound} />}
 
       {view === 'hq' && (
         <HqPanel session={session} assets={approvedAssets} selectedId={selectedId} open={panel === 'roster'} onOpen={(open) => setPanel(open ? 'roster' : null)} feedback={feedback} setFeedback={setFeedback} />
