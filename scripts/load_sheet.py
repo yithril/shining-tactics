@@ -34,6 +34,8 @@ STARTER_PRICE = 100
 WEAPON_WORDS = [('axe', 'axe'), ('light blade', 'dagger'), ('lance', 'spear'), ('bow', 'bow'), ('blunderbuss', 'gun'), ('staff', 'staff'), ('sword', 'sword'), ('unarmed', 'none')]
 STATS = [('hp', 'HP'), ('mp', 'MP'), ('att', 'Attack'), ('def', 'Defense'), ('agi', 'Agility')]
 STAT_ID = {name: key for key, name in STATS}
+# Starting numbers decided after the sheet was written. Nyala can cast Blizzard three times.
+START_NOW = {'Nyala': {'mp': 9}}
 ELEMENTS = {'Fire': 'fire', 'Ice': 'ice', 'Lightning': 'lightning', 'Shadow': 'shadow', 'Holy': 'holy', 'Healing': 'holy', 'Buff': 'holy', 'Cleanse': 'holy', 'Poison': 'earth', 'Death': 'shadow', 'Debuff': 'shadow', 'Status': 'shadow'}
 DIAMOND = {5: 1, 13: 2, 25: 3, 41: 4, 61: 5}
 CONE = {4: 2, 9: 3, 16: 4, 25: 5}
@@ -408,7 +410,7 @@ for r in table(book['Characters'], 'Role'):
         kit['startsPromoted'] = True
     level = JOIN_LEVEL.get(name, 20) if ready else 1
     usual = {k: sum(i * p for i, p in enumerate(kit['growth'][k])) * (level - 1) for k, _ in STATS}
-    numbers = {k: stats['start'][k] + round(usual[k]) for k, _ in STATS}
+    numbers = {k: START_NOW.get(name, stats['start']).get(k, stats['start'][k]) + round(usual[k]) for k, _ in STATS}
     kept = old.get(cid, {})
     face = kept.get('portraitAssetId')
     # One made in the Workbench is left alone.
