@@ -777,3 +777,49 @@ button:disabled {
 .spell-now { font-family: var(--font-mono); font-weight: 700; }
 .spell-now b { font-weight: 700; }
 .cross-menu > b { font-family: var(--font-mono); font-weight: 700; font-size: 2.3cqw; }
+
+/* Everyone who can join, opened from the title */
+.meet {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 34cqw 1fr;
+  gap: 2cqw;
+  padding: 2.4cqw;
+  box-sizing: border-box;
+  background: rgba(3, 6, 24, 0.82);
+  color: #fff;
+  font-family: 'Pixelify Sans', var(--font-mono);
+}
+.meet-one { position: relative; display: flex; flex-direction: column; min-height: 0; }
+.meet-picture {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: end center;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 38%, #4a63e0 0, #1420a0 48%, #000060 100%);
+  border: 0.42cqw solid #fff;
+  border-bottom: 0;
+  border-radius: 0.9cqw 0.9cqw 0 0;
+  box-shadow: 0 0 0 0.42cqw #000;
+}
+.meet-picture img { width: 100%; height: 100%; min-height: 0; object-fit: contain; object-position: bottom; animation: meet-in 0.24s ease-out; }
+@keyframes meet-in { from { transform: translateX(-6%); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .meet-picture img { animation: none; } }
+.meet-name {
+  display: grid;
+  padding: 0.9cqw 1.8cqw 1.1cqw;
+  background: #0000a0;
+  border: 0.42cqw solid #fff;
+  border-radius: 0 0 0.9cqw 0.9cqw;
+  box-shadow: 0 0 0 0.42cqw #000;
+  text-shadow: 0.25cqw 0.25cqw 0 #000;
+}
+.meet-name strong { font-size: 4cqw; font-weight: 500; line-height: 1.15; }
+.meet-name span { font-size: 2.4cqw; color: #ffe040; }
+.meet-back { position: absolute; top: 1.2cqw; left: 1.2cqw; padding: 0.4cqw 1.4cqw; font: 500 2cqw 'Pixelify Sans', var(--font-mono); color: #fff; background: #0000a0; border: 0.3cqw solid #fff; border-radius: 0.6cqw; cursor: pointer; }
+.meet-all { display: grid; grid-template-columns: repeat(6, 1fr); grid-auto-rows: 1fr; gap: 0.9cqw; min-height: 0; overflow-y: auto; padding: 0.4cqw; }
+.meet-all button { min-width: 0; min-height: 0; padding: 0; overflow: hidden; background: #0000a0; border: 0.35cqw solid #8890d0; border-radius: 0.6cqw; box-shadow: 0 0 0 0.3cqw #000; cursor: pointer; }
+.meet-all button[aria-pressed='true'] { background: #2038e0; border-color: #ffe040; }
+.meet-all img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }

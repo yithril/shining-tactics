@@ -8,6 +8,8 @@ export interface Hands { lead: Spot; trail: Spot }
 
 /** Half the width of the patch of hand drawn over a handle, in pixels of a 128 picture. */
 export const FIST = 6;
+/** What sticks out behind the hand goes behind the arm and body, or it shows through them. A bow is held in front, whole. */
+export const splitAtHand = (kind: string) => kind !== 'bow';
 /** From the wrist, which is what PixelLab finds, to the middle of the fist. */
 const TO_FIST = 5 / 128;
 /** Further than this from where the pose put it, a hand is more likely a mistake. */

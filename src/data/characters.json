@@ -12,7 +12,11 @@
     "startBond": 0,
     "quote": "I lead the Shining Force. Up to 11 allies can ride with me.",
     "gear": {
-      "weaponId": "short_sword"
+      "weaponId": "short_sword",
+      "itemIds": [
+        "herb",
+        "healing_seed"
+      ]
     },
     "assetId": "set__kael__map_my6kjo190",
     "portraitAssetId": "set__kael__face_my6j41hn0",
@@ -38,9 +42,9 @@
           }
         },
         {
-          "x": 0.651,
-          "y": 0.341,
-          "angle": 45,
+          "x": 0.2,
+          "y": 0.695,
+          "angle": -160,
           "shield": {
             "x": 0.282,
             "y": 0.641
@@ -306,7 +310,7 @@
       "accent": "#b45424"
     },
     "portraitMood": "mage",
-    "joins": "start",
+    "joins": "ask",
     "minBond": 0,
     "startBond": 0,
     "quote": "",
@@ -440,12 +444,15 @@
       "accent": "#cccccc"
     },
     "portraitMood": "mage",
-    "joins": "ask",
+    "joins": "start",
     "minBond": 0,
     "startBond": 0,
     "quote": "",
     "gear": {
-      "weaponId": "wooden_staff"
+      "weaponId": "wooden_staff",
+      "itemIds": [
+        "herb"
+      ]
     },
     "id": "nyala",
     "name": "Nyala",
@@ -1114,7 +1121,11 @@
     "startBond": 0,
     "quote": "",
     "gear": {
-      "weaponId": "wooden_staff"
+      "weaponId": "wooden_staff",
+      "itemIds": [
+        "herb",
+        "antidote"
+      ]
     },
     "id": "kel",
     "name": "Kel",
@@ -1621,12 +1632,15 @@
       "accent": "#9c8484"
     },
     "portraitMood": "hero",
-    "joins": "ask",
+    "joins": "start",
     "minBond": 0,
     "startBond": 0,
     "quote": "",
     "gear": {
-      "weaponId": "short_bow"
+      "weaponId": "short_bow",
+      "itemIds": [
+        "herb"
+      ]
     },
     "id": "aldric",
     "name": "Aldric",
@@ -2449,7 +2463,11 @@
     "startBond": 0,
     "quote": "",
     "gear": {
-      "weaponId": "short_sword"
+      "weaponId": "short_sword",
+      "itemIds": [
+        "herb",
+        "healing_seed"
+      ]
     },
     "assetId": "set__toren__map_my6myrcy0",
     "portraitAssetId": "set__toren__face_my6mvuqg0",
@@ -2475,9 +2493,9 @@
           }
         },
         {
-          "x": 0.6796875,
-          "y": 0.3671875,
-          "angle": 45,
+          "x": 0.2,
+          "y": 0.656,
+          "angle": -160,
           "shield": {
             "x": 0.375,
             "y": 0.496875
@@ -3611,12 +3629,15 @@
       "accent": "#e4b484"
     },
     "portraitMood": "hero",
-    "joins": "ask",
+    "joins": "start",
     "minBond": 0,
     "startBond": 0,
     "quote": "",
     "gear": {
-      "weaponId": "short_spear"
+      "weaponId": "short_spear",
+      "itemIds": [
+        "herb"
+      ]
     },
     "id": "pheodon",
     "name": "Pheodon",

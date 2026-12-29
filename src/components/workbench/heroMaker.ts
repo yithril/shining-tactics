@@ -113,8 +113,8 @@ function putPictures(id: string, disciplineId: string | undefined, patch: Patch)
 }
 
 /** Finds the hands in a finished sheet. Whatever cannot be found keeps its old mark, or the one from the guide. */
-async function findHands(hero: boolean, assetId: string, motion: Extra | null, old?: readonly HandMark[]): Promise<{ marks: HandMark[]; count: number }> {
-  const start = guideMarks(hero, motion).map((m, i) => ({ ...m, angle: old?.[i]?.angle ?? m.angle }));
+async function findHands(hero: boolean, assetId: string, motion: Extra | null, staff: boolean, old?: readonly HandMark[]): Promise<{ marks: HandMark[]; count: number }> {
+  const start = guideMarks(hero, motion, staff).map((m, i) => ({ ...m, angle: old?.[i]?.angle ?? m.angle }));
   const p = await readPixels(fileOf(assetId));
   const picture = blank(p.w, p.h, (g) => g.putImageData(new ImageData(new Uint8ClampedArray(p.pixels), p.w, p.h), 0, 0));
   const joints = await findJoints(cutUp(picture, motion ? 4 : BATTLE_COLS, start.length, BATTLE_SIZE));
@@ -179,6 +179,7 @@ export async function makeHero(c: CharacterDef, promotion?: Promotion, redo?: { 
   const fix = redo?.wrong ?? '';
   const words = own.artWords ?? '';
   const ownAttack = ownAttackOf(c);
+  const staff = !c.creature && weaponOf(now().items.find((i) => i.id === c.gear?.weaponId)).kind === 'staff';
   const put = putVillager ?? ((patch: Patch) => putPictures(c.id, promotion?.disciplineId, patch));
   const notes: string[] = [];
   const doing = new Set<string>();
@@ -189,7 +190,7 @@ export async function makeHero(c: CharacterDef, promotion?: Promotion, redo?: { 
   if (wasLocked) put({ picturesLocked: undefined });
 
   const { creature } = c;
-  const says = (motion: Extra | null): readonly string[] => (creature ? CREATURE_POSES : poseWords(motion));
+  const says = (motion: Extra | null): readonly string[] => (creature ? CREATURE_POSES : poseWords(motion, staff));
   const guideLook: Look = { palette: lookOf(c, promotion).palette, mood: c.portraitMood, mounted: false };
   const mapGuide = () => creature ? ovals(3, MAP_SIZE, 9) : blank(MAP_SIZE * 3, MAP_SIZE * 3, (g) => drawMapSheet(g, guideLook));
   const finishPoses = async (b: string, motion: Extra | null) => base64Of(layOut(await opened(await tidied(b, BATTLE_SIZE)), guideCols(motion), says(motion).length, motion ? 4 : BATTLE_COLS, hero));
@@ -267,13 +268,13 @@ export async function makeHero(c: CharacterDef, promotion?: Promotion, redo?: { 
     const base = own.battleArt;
     if (!base) return;
     show('how they hold things', true);
-    const main = await findHands(hero, base.assetId, null, base.marks);
+    const main = await findHands(hero, base.assetId, null, staff, base.marks);
     const attacks = { ...base.attacks };
     let { count } = main;
     for (const m of EXTRAS) {
       const a = attacks[m];
       if (!a) continue;
-      const f = await findHands(hero, a.assetId, m, a.marks);
+      const f = await findHands(hero, a.assetId, m, staff, a.marks);
       count += f.count;
       attacks[m] = { ...a, marks: f.marks };
     }
@@ -306,11 +307,11 @@ export async function makeHero(c: CharacterDef, promotion?: Promotion, redo?: { 
     /** Saved with the guide's marks first, so a finished picture is never lost while the hands are found. */
     const withHands = async (motion: Extra | null, take: (a: { assetId: string; marks: HandMark[] }) => void) => {
       const assetId = await poses(motion);
-      take({ assetId, marks: guideMarks(hero, motion) });
+      take({ assetId, marks: guideMarks(hero, motion, staff) });
       saveArt();
       if (creature) return;
       show('how they hold things', true);
-      const f = await findHands(hero, assetId, motion).catch(() => null);
+      const f = await findHands(hero, assetId, motion, staff).catch(() => null);
       show('how they hold things', false);
       if (!f?.count) { if (!notes.includes(NO_HANDS)) notes.push(NO_HANDS); return; }
       take({ assetId, marks: f.marks });

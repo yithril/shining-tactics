@@ -8,7 +8,7 @@ import type { AssetManifestEntry, CutsceneTiming, ElementType, HitLook, OwnMove,
 import { BACKDROP, placePicture, type FightPlace } from '../engine/backdrop';
 import { drawBackdrop } from './backdropArt';
 import { assetKey, BattleFigure, loadPictures, lookPictures } from './figures';
-import { blizzard, formBolt, landBolt, pour, shatter, spotAt, throwBolt } from './spellFx';
+import { blizzard, formBolt, landBolt, pour, shatter, spotAt, throwBolt, healingLight, missileOf, raiseLight, sendLight } from './spellFx';
 
 export interface CutsceneInitData {
   payload: BattleCutscenePayload;
@@ -223,7 +223,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
         this.time.delayedCall(strikeMs * 0.3, () => step(2));
         await Promise.all([
           this.tween(mover.body, strikeMs * 0.4, { x: mover.x + dir * 10, y: mover.y }),
-          this.projectile(mover, victim, 0xe8f1ff, strikeMs),
+          this.projectile(mover, victim, p.attacker.weapon.kind, strikeMs),
         ]);
       } else await this.reach(mover, victim, dir, travel, strikeMs, p.isCharge ? 70 : 48, color);
       step(2);
@@ -382,6 +382,9 @@ export class BattleCutsceneScene extends Phaser.Scene {
     /** A spell that hurts is thrown; one that only slows or helps just gathers. Ice is a crystal, anything else a ball of light. */
     const missile = { spot, color: icy ? undefined : fx.color };
     const bolt = p.kind === 'spell' && !p.physical && (p.targets.some((x) => x.hp < x.hpBefore) || !p.targets.length);
+    /** Healing is a golden ball that goes up from the healer and comes down on whoever needs it. */
+    const heals = !p.physical && p.targets.some((x) => x.hp > x.hpBefore) && p.targets.every((x) => x.hp >= x.hpBefore);
+    const power = p.kind === 'spell' ? Number(p.skillId?.split(':')[0].match(/_(\d+)$/)?.[1] ?? 1) : 1;
     (p.caster.faction === 'player' ? this.rightBox : this.leftBox).show(p.caster);
 
     await this.slideIn(caster);
@@ -390,6 +393,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
     // Everyone casts in their own pictures: gather, hold, then let go.
     this.sfx(p.kind === 'item' ? 'item' : p.physical ? 'windup' : 'cast');
     let flying: Phaser.GameObjects.Graphics | null = null;
+    let light: Phaser.GameObjects.Container | null = null;
     const move = p.kind === 'spell' ? this.ready(caster, movesFor(p.caster.look, { spell: !p.physical, skillId: p.skillId })) : null;
     const { before, after } = move ? beats(move) : { before: [], after: [] };
     const windupMs = Math.max(t.windupMs, before.length * MOVE_BEAT);
@@ -399,6 +403,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
       this.time.delayedCall(windupMs * 0.4, () => caster.figure.pose(pose, 1));
     }
     if (p.kind === 'item') await this.raiseItem(caster, windupMs);
+    else if (heals) light = await raiseLight(this, caster, dir, Math.max(700, windupMs), power);
     else if (bolt) flying = await formBolt(this, caster, dir, windupMs, missile);
     else if (p.physical) await this.wait(windupMs);
     else await this.gather(caster, spotAt(caster, dir, spot), fx.color, windupMs);
@@ -406,7 +411,10 @@ export class BattleCutsceneScene extends Phaser.Scene {
     else caster.figure.pose(pose, 2);
     if (p.physical) this.sfx(swingSound(false, p.caster.weapon.kind, p.caster.look.hitLook));
     else this.cameras.main.flash(Math.min(200, t.strikeMs), (fx.color >> 16) & 255, (fx.color >> 8) & 255, fx.color & 255);
-    if (flying) {
+    if (light) {
+      await sendLight(this, light, Math.max(420, t.strikeMs));
+      await this.wait(t.recoverMs);
+    } else if (flying) {
       this.sfx('swing');
       await throwBolt(this, flying, dir, t.strikeMs, missile);
       await this.wait(t.recoverMs);
@@ -427,6 +435,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
 
       const damaging = target.hp < target.hpBefore;
       if (bolt && damaging) await landBolt(this, shown, dir, Math.max(160, t.strikeMs * 0.6), missile);
+      else if (heals) await healingLight(this, shown, 760, power);
       else if (spot === 'sky' || spot === 'ground') pour(this, shown, fx.color, t.impactMs, spot === 'sky');
       this.sfx(p.kind === 'item' ? 'holy' : p.physical ? 'hit' : fx.sfx);
       const words = this.say(target.line);
@@ -434,7 +443,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
         if (damaging) shatter(this, shown, FEET * shown.scale, t.impactMs + 500);
         // Keeps blowing while the words are read.
         blizzard(this, shown, t.impactMs + 900);
-      } else this.burst(shown, fx.color, t.impactMs, damaging);
+      } else if (!heals) this.burst(shown, fx.color, t.impactMs, damaging);
       if (damaging) {
         shown.figure.pose('hurt');
         this.cameras.main.shake(Math.min(400, t.impactMs), 0.012);
@@ -641,13 +650,8 @@ export class BattleCutsceneScene extends Phaser.Scene {
     void this.tween(progress, 200, { t: 0, onUpdate: draw }).then(() => g.destroy());
   }
 
-  private async projectile(from: Actor, to: Actor, color: number, ms: number) {
-    const bolt = this.add.graphics();
-    bolt.fillStyle(color, 1);
-    bolt.fillRect(-14, -2, 28, 4);
-    bolt.fillTriangle(-20, 0, -12, -6, -12, 6);
-    bolt.setPosition(from.x, from.y - 10);
-    bolt.setRotation(Math.atan2(to.y - from.y, to.x - from.x) + Math.PI);
+  private async projectile(from: Actor, to: Actor, kind: string, ms: number) {
+    const bolt = missileOf(this, kind).setPosition(from.x, from.y - 10).setRotation(Math.atan2(to.y - from.y, to.x - from.x));
     await this.tween(bolt, ms, { x: to.x, y: to.y - 10, ease: 'Linear' });
     bolt.destroy();
   }

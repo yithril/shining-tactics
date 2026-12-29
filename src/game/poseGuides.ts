@@ -26,7 +26,8 @@ const LUNGE: [Spot, Spot] = [[92, 121], [28, 121]];
 const MAIN: GuidePose[] = [
   { says: 'ready to fight, knees bent, one fist held forward', lead: [107, 71], trail: [40, 80], aim: 35 },
   { says: 'the same ready stance, crouched slightly lower', lead: [104, 80], trail: [40, 83], neck: [60, 55], hip: [58, 88], aim: 35 },
-  { says: 'winding up, leaning back, one fist pulled back behind the head', lead: [41, 47], trail: [80, 70], neck: [50, 52], feet: [[78, 121], [36, 121]], aim: -45 },
+  // The front hand holds the weapon in every picture, so it never changes hands halfway.
+  { says: 'winding up, leaning back, the front fist held low beside the knee, the other arm bent up behind', lead: [100, 90], trail: [36, 46], neck: [50, 52], feet: [[78, 121], [36, 121]], aim: 160 },
   { says: 'leaping in the air, one fist raised high overhead, knees bent', lead: [90, 17], trail: [34, 54], neck: [62, 42], hip: [56, 74], feet: [[74, 102], [38, 104]], aim: -15 },
   { says: 'landing a strike, lunging far forward, one fist thrust straight out to the right', lead: [116, 61], trail: [38, 72], neck: [72, 56], hip: [58, 86], feet: LUNGE, aim: 90 },
   { says: 'after the strike, crouched forward, the front fist swung down low near the ground', lead: [98, 106], trail: [40, 78], neck: [72, 60], hip: [58, 87], feet: LUNGE, aim: 130 },
@@ -63,7 +64,7 @@ type Motion = Exclude<AttackMotion, 'swing'> | null;
 const posesOf = (motion: Motion) => (motion ? EXTRA[motion] : MAIN);
 
 /** What each picture on the guide shows, in order. */
-export const poseWords = (motion: Motion) => posesOf(motion).map((p) => p.says);
+export const poseWords = (motion: Motion, staff = false) => posesOf(motion).map((p) => (staff && p.other ? p.says.replace(/open hand|open palm|closed hand/, 'closed fist') : p.says));
 /** The guide is square: 4 by 4 for the main poses, 2 by 2 for one way of attacking. */
 export const guideCols = (motion: Motion) => (motion ? 2 : 4);
 
@@ -111,13 +112,14 @@ export function drawPoseGuide(g: CanvasRenderingContext2D, motion: Motion) {
   });
 }
 
-/** Where the weapon goes in each picture. Heroes are flipped to face left. */
-export const guideMarks = (hero: boolean, motion: Motion = null): HandMark[] =>
+/** Where the weapon goes in each picture. Heroes are flipped to face left. A staff is what they cast with, so it is in that hand. */
+export const guideMarks = (hero: boolean, motion: Motion = null, staff = false): HandMark[] =>
   posesOf(motion).map((p) => {
-    const [x, y] = p.other ? p.trail : p.lead;
-    const turn = ((p.aim + 540) % 360) - 180;
+    const waits = p.other && !staff;
+    const [x, y] = waits ? p.trail : p.lead;
+    const turn = (((p.other && staff ? 12 : p.aim) + 540) % 360) - 180;
     const { trail } = spots(p, hero);
-    return { x: (hero ? BATTLE_SIZE - x : x) / BATTLE_SIZE, y: y / BATTLE_SIZE, angle: hero ? -turn : turn, ...(p.other ? { behind: true } : {}), shield: { x: trail.x, y: Math.max(0, trail.y - 0.05) } };
+    return { x: (hero ? BATTLE_SIZE - x : x) / BATTLE_SIZE, y: y / BATTLE_SIZE, angle: hero ? -turn : turn, ...(waits ? { behind: true } : {}), shield: { x: trail.x, y: Math.max(0, trail.y - 0.05) } };
   });
 
 const spots = (p: GuidePose, hero: boolean): Hands => {

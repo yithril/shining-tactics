@@ -283,7 +283,7 @@ export const CarriedSchema = z.object({
   drops: z.boolean().optional(),
 });
 export type Carried = z.infer<typeof CarriedSchema>;
-const GearSchema = z.object({ weaponId: z.string().optional(), shieldId: z.string().optional() });
+const GearSchema = z.object({ weaponId: z.string().optional(), shieldId: z.string().optional(), itemIds: z.array(z.string()).optional() });
 
 /** The chance of +0, +1, +2 and +3 at each level. */
 const OddsSchema = z.tuple([z.number(), z.number(), z.number(), z.number()]);

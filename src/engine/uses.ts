@@ -25,7 +25,7 @@ export function usesOf(d: Omit<GameData, 'gameStyle'>, kind: UseKind, id: string
     uses = [
       ...d.townMaps.flatMap((t) => t.things.filter((x) => x.itemId === id).map((x) => `${t.name}: ${x.name}`)),
       ...d.townMaps.flatMap((t) => t.things.filter((x) => x.sells?.includes(id)).map((x) => `${t.name}: ${x.name} sells it`)),
-      ...d.characters.filter((c) => c.gear?.weaponId === id || c.gear?.shieldId === id).map((c) => `${c.name} ${c.faction === 'enemy' ? 'holds' : 'starts with'} it`),
+      ...d.characters.filter((c) => c.gear?.weaponId === id || c.gear?.shieldId === id || c.gear?.itemIds?.includes(id)).map((c) => `${c.name} ${c.faction === 'enemy' ? 'holds' : 'starts with'} it`),
       ...d.characters.filter((c) => c.carries?.some((x) => x.itemId === id)).map((c) => `${c.name} carries it`),
       ...d.battleMaps.flatMap((m) => m.placements
         .filter((p) => p.gear?.weaponId === id || p.gear?.shieldId === id || p.carries?.some((x) => x.itemId === id))

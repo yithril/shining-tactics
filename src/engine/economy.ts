@@ -41,7 +41,7 @@ export function createInitialEconomyState(
   let state: EconomyState = { gold: 320, inventory: [], hqSpecialists: ['garrick'], nextInstanceNum: 1, worn: {} };
   for (const hero of heroes) state = giveStartingGear(state, hero, items);
   const herb = items.find((i) => i.id === 'herb' || i.id === 'healing_herb');
-  return herb ? addItem(state, herb) : state;
+  return herb && !heroes.some((h) => h.gear?.itemIds) ? addItem(state, herb) : state;
 }
 
 /** There is only one, and the Force has it. */
@@ -91,6 +91,12 @@ export function giveStartingGear(state: EconomyState, hero: CharacterDef, items:
     if (!def || hasTheOnlyOne(next, def)) continue;
     next = addItem(next, def);
     next = wearItem(next, hero.id, slot, next.inventory[next.inventory.length - 1].instanceId);
+  }
+  for (const id of hero.gear?.itemIds ?? []) {
+    const def = items.find((i) => i.id === id);
+    if (!def || hasTheOnlyOne(next, def)) continue;
+    next = addItem(next, def);
+    next = carryItem(next, hero.id, next.inventory[next.inventory.length - 1].instanceId);
   }
   return next;
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { cutBehind } from '../engine/portraitCut';
-import { FIST } from '../engine/grip';
+import { FIST, splitAtHand } from '../engine/grip';
 import { MOVE_SIZE, QUIET_BEAT, shownIn } from '../engine/signature';
 import { BATTLE_COLS, BATTLE_SIZE, hover, IDLE_MS, MAP_SIZE, motionOf, POSES, recolor, stepShifts, walkFrame, walkSheet, type Facing, type Look, type Pose, type Weapon } from '../engine/looks';
 import { resolveAssetUrl } from '../engine/publish';
@@ -208,15 +208,17 @@ export function BattlePicture({ look, assets, weapon: holds, hero, pose = 'ready
       const mark = calm ? calm.marks[at] ?? undefined : (shownMarks ?? (own ? parts.attackMarks : parts.baseMarks))[at];
       const cell = sheet.width / (own ? 4 : BATTLE_COLS);
       const body = () => calm ? g.drawImage(parts.rest!, (at * parts.rest!.width) / calm.pictures, 0, parts.rest!.height, parts.rest!.height, edge, edge, size, size) : g.drawImage(sheet, (at % BATTLE_COLS) * cell, Math.floor(at / BATTLE_COLS) * cell, cell, cell, 32, 32, BATTLE_SIZE, BATTLE_SIZE);
-      const put = (thing: Sheet | null, spot: { x: number; y: number } | undefined, by: typeof grip, turn: number) => {
+      const put = (thing: Sheet | null, spot: { x: number; y: number } | undefined, by: typeof grip, turn: number, part?: 'front' | 'heel') => {
         if (!spot || !thing) return;
         g.save();
         g.translate(edge + spot.x * size, edge + spot.y * size);
         g.rotate(((turn + by.angle) * Math.PI) / 180);
+        // The hand sits at 0, 0, with the blade above it.
+        if (part) { g.beginPath(); g.rect(-64, part === 'front' ? -64 : 0, 128, 64); g.clip(); }
         g.drawImage(thing, -by.x * 64, -by.y * 64, 64, 64);
         g.restore();
       };
-      const hand = () => put(parts.held, mark, grip, mark?.angle ?? 0);
+      const hand = (part?: 'front' | 'heel') => put(parts.held, mark, grip, mark?.angle ?? 0, part);
       /** The body once more, only around the hand, so the fingers close over the handle. */
       const fist = () => {
         if (!mark || !parts.held) return;
@@ -227,7 +229,7 @@ export function BattlePicture({ look, assets, weapon: holds, hero, pose = 'ready
         body();
         g.restore();
       };
-      if (mark?.behind) { hand(); body(); } else { body(); hand(); fist(); }
+      if (mark?.behind) { hand(); body(); } else if (splitAtHand(weapon.kind)) { hand('heel'); body(); hand('front'); fist(); } else { body(); hand(); fist(); }
       put(parts.shield, mark?.shield, strap, 0);
       g.restore();
       const dot = showMark === 'shield' ? mark?.shield : showMark && mark;
@@ -236,7 +238,7 @@ export function BattlePicture({ look, assets, weapon: holds, hero, pose = 'ready
         g.fillRect(32 + dot.x * BATTLE_SIZE - 4, 32 + dot.y * BATTLE_SIZE - 4, 8, 8);
       }
     });
-  }, [parts, pose, frame, shownMarks, showMark, weapon.picture, weapon.shield, look.flies, look.moves?.rest]);
+  }, [parts, pose, frame, shownMarks, showMark, weapon.kind, weapon.picture, weapon.shield, look.flies, look.moves?.rest]);
   const ref = useCanvas(paint, frame !== undefined, look.flies || look.moves?.rest ? QUIET_BEAT / 2 : undefined);
   // The canvas has room around the body so a long weapon is not cut off.
   return <canvas ref={ref} width={BATTLE_SIZE + 64} height={BATTLE_SIZE + 64} className="wb-pixel" style={{ width: size, height: size }} aria-hidden="true" />;

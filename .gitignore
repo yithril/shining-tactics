@@ -8,3 +8,4 @@ public/assets/staging/
 dist-itch/
 .DS_Store
 *.log
+__pycache__/

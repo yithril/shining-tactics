@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadValidatedGameData } from './data';
 import { demoData } from './demo';
+import { createInitialEconomyState, packOf } from './engine/economy';
 import { GameSession } from './engine/gameSession';
 
 const talk = (s: GameSession) => {
@@ -33,5 +34,13 @@ describe('the demo', () => {
     talk(s);
     expect(s.battle!.map.exitSquare).toBeUndefined();
     expect([...s.battle!.skillRegistry.values()].some((k) => k.effects.includes('egress'))).toBe(false);
+  });
+});
+
+describe('starting things', () => {
+  it('are carried by the hero they were given to', () => {
+    const data = loadValidatedGameData();
+    const kael = { ...data.characters.find((c) => c.isLeader)!, id: 'packed', gear: { itemIds: [data.items.find((i) => i.kind === 'consumable')!.id] } };
+    expect(packOf(createInitialEconomyState(data.items, [kael]), 'packed').map((i) => i.itemId)).toEqual(kael.gear.itemIds);
   });
 });

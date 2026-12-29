@@ -194,10 +194,12 @@ export function drawWeapon(g: Ctx, kind: WeaponKind) {
   };
   const wood = '#7d5533';
   const steel = '#e6edf8';
-  if (kind === 'sword') { for (let d = 2; d < 17; d++) at(steel, d, 2); at('#f0c44d', 1, 2, -2); at('#f0c44d', 1, 2, 2); at(wood, -1, 2); }
-  if (kind === 'dagger') { for (let d = 2; d < 10; d++) at(steel, d, 2); at('#f0c44d', 1, 2, -1); at('#f0c44d', 1, 2, 1); at(wood, -1, 2); }
+  // The fist covers three steps each way from the grip. The guard and the pommel have to show past it.
+  const hilt = (wide: number) => { for (let d = -3; d < 4; d++) at(wood, d, 2); for (let o = -wide; o <= wide; o++) at('#f0c44d', 4, 2, o); at('#f0c44d', -4, 3); };
+  if (kind === 'sword') { for (let d = 5; d < 19; d++) at(steel, d, 2); hilt(3); }
+  if (kind === 'dagger') { for (let d = 5; d < 12; d++) at(steel, d, 2); hilt(2); }
   if (kind === 'gun') { for (let d = -3; d < 3; d++) at(wood, d, 3); for (let d = 3; d < 13; d++) at('#8a93a5', d, 2); at('#f0c44d', 13, 4); at('#f0c44d', 14, 5); }
-  if (kind === 'axe') { for (let d = -3; d < 14; d++) at(wood, d, 2); for (let d = 8; d < 14; d++) for (let o = 2; o < 6; o++) at(o > 4 ? '#ffffff' : '#b9c6dc', d, 1, o); }
+  if (kind === 'axe') { for (let d = -6; d < 14; d++) at(wood, d, 2); for (let d = 8; d < 14; d++) for (let o = 2; o < 6; o++) at(o > 4 ? '#ffffff' : '#b9c6dc', d, 1, o); }
   if (kind === 'spear') { for (let d = -8; d < 15; d++) at(wood, d, 2); at(steel, 15, 4); at(steel, 18, 3); at(steel, 20, 2); }
   if (kind === 'staff') { for (let d = -8; d < 13; d++) at(wood, d, 2); at('#f0c44d', 12, 5); at('#7af0ff', 15, 5); at('#ffffff', 15, 2); }
   if (kind === 'bow') { for (let d = -11; d < 12; d++) { at(wood, d, 2, 4 - (d * d) / 22); at('#dfe6f2', d, 0.5, -2); } }

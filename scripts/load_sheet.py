@@ -21,7 +21,7 @@ APPROVED = os.path.join(ROOT, 'public/assets/approved')
 
 # ---------- Choices the sheet does not make yet ----------
 LEADER = 'Amos'
-START_WITH = ['Thane', 'Kel', 'Tristran']
+START_WITH = ['Nyala', 'Thane', 'Kel', 'Aldric', 'Pheodon']
 # Also joins promoted, and the level each one joins at.
 JOINS_PROMOTED = {'Kados', 'Bastion'}
 JOIN_LEVEL = {'Kados': 10, 'Bastion': 10, 'Teodor': 20, 'Zath': 20}

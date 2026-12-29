@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { FIST } from '../engine/grip';
+import { FIST, splitAtHand } from '../engine/grip';
 import { MOVE_SIZE, QUIET_BEAT, shownIn } from '../engine/signature';
 import { BATTLE_COLS, BATTLE_SIZE, hover, MAP_SIZE, motionOf, POSES, recolor, stepShifts, walkFrame, walkSheet, type AttackMotion, type Facing, type Look, type Pose, type Weapon } from '../engine/looks';
 import { resolveAssetUrl } from '../engine/publish';
@@ -159,8 +159,12 @@ export class BattleFigure {
   /** Moves on its own inside the body, so floating never gets in the way of leaps and blows. */
   private readonly inner: Phaser.GameObjects.Container;
   private down = false;
+  private away = false;
+  private readonly kind: Weapon['kind'];
   private readonly image: Phaser.GameObjects.Image;
   private readonly weapon: Phaser.GameObjects.Image | null;
+  /** The end of the handle behind the hand, drawn behind the body. */
+  private readonly heel: Phaser.GameObjects.Image | null = null;
   /** The same picture as the body, showing only the hand, so fingers close over the handle. */
   private readonly fist: Phaser.GameObjects.Image;
   private readonly shield: Phaser.GameObjects.Image | null;
@@ -179,6 +183,7 @@ export class BattleFigure {
     // Nothing is put in the hands of something that has none.
     const weapon: Weapon = look.creature ? { kind: 'none' } : holds;
     const motion = motionOf(weapon.kind);
+    this.kind = weapon.kind;
     this.base = this.sheet(scene, look, hero, null)!;
     this.attack = motion === 'swing' ? null : this.sheet(scene, look, hero, motion);
     this.scene = scene;
@@ -200,13 +205,20 @@ export class BattleFigure {
       if (!scene.textures.exists(key)) canvasTexture(scene, key, 64, 64, (g) => drawWeapon(g, weapon.kind));
     }
     this.weapon = key ? scene.add.image(0, 0, key).setDisplaySize(64, 64).setOrigin(this.held.x, this.held.y) : null;
+    if (key && this.weapon && splitAtHand(weapon.kind)) {
+      this.heel = scene.add.image(0, 0, key).setDisplaySize(64, 64).setOrigin(this.held.x, this.held.y);
+      const { width, height } = this.weapon.frame;
+      const grip = height * this.held.y;
+      this.weapon.setCrop(0, 0, width, grip);
+      this.heel.setCrop(0, grip, width, height - grip);
+    }
     const shieldArt = ready(weapon.shield?.picture);
     if (weapon.shield && !shieldArt && !scene.textures.exists('shield')) canvasTexture(scene, 'shield', 64, 64, drawShield);
     this.shield = weapon.shield
       ? scene.add.image(0, 0, shieldArt ? assetKey(shieldArt.assetId) : 'shield').setDisplaySize(64, 64).setOrigin(shieldArt?.gripX ?? SHIELD_GRIP.x, shieldArt?.gripY ?? SHIELD_GRIP.y)
       : null;
     this.shieldTurn = shieldArt?.angle ?? 0;
-    this.inner = scene.add.container(0, 0, [this.image, this.weapon, this.fist, this.shield].filter((i) => i !== null));
+    this.inner = scene.add.container(0, 0, [this.heel, this.image, this.weapon, this.fist, this.shield].filter((i) => i !== null));
     this.body = scene.add.container(x, y, [this.inner]);
     const tick = () => this.tick();
     scene.events.on('update', tick);
@@ -234,6 +246,8 @@ export class BattleFigure {
 
   pose(name: Pose, step = 0) {
     this.down = name === 'fallen';
+    // Both hands are busy casting or holding something up. Only a staff belongs there.
+    this.away = (name === 'cast' || name === 'item') && this.kind !== 'staff';
     this.playing = null;
     const quiet = name === 'ready' ? 'rest' : name === 'hurt' || name === 'fallen' ? name : null;
     const move = quiet && this.look.moves?.[quiet];
@@ -259,6 +273,7 @@ export class BattleFigure {
   own(move: OwnMove, n: number) {
     const row = this.rows.get(move.assetId);
     if (!row) return;
+    this.away = false;
     this.playing = null;
     this.show(row, n);
   }
@@ -286,10 +301,13 @@ export class BattleFigure {
     const mark = sheet.marks[frame];
     this.shield?.setVisible(Boolean(mark?.shield)).setAngle(this.shieldTurn);
     if (mark?.shield) this.shield?.setPosition((mark.shield.x - 0.5) * size, (mark.shield.y - 0.5) * size);
-    this.fist.setVisible(Boolean(this.weapon && mark && !mark.behind));
-    this.weapon?.setVisible(Boolean(mark));
-    if (!this.weapon || !mark) return;
+    const holds = Boolean(mark) && !this.away;
+    this.fist.setVisible(Boolean(this.weapon && holds && !mark?.behind));
+    this.weapon?.setVisible(holds);
+    this.heel?.setVisible(holds);
+    if (!this.weapon || !mark || !holds) return;
     this.weapon.setPosition((mark.x - 0.5) * size, (mark.y - 0.5) * size).setAngle(mark.angle + this.held.angle);
+    this.heel?.setPosition(this.weapon.x, this.weapon.y).setAngle(this.weapon.angle);
     if (mark.behind) this.inner.sendToBack(this.weapon);
     else {
       this.fist.setTexture(sheet.key, String(frame)).setDisplaySize(size, size);
