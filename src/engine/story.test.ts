@@ -59,6 +59,7 @@ describe('the story from start to finish', () => {
     g.goTo('ch1_frozen_bridge');
     g.battle!.outcome = 'defeat';
     g.battleOver();
+    while (!(g.overlay?.kind === 'say' && g.overlay.who)) g.advance();
     expect(g.overlay).toMatchObject({ who: 'storyteller' });
     skipScene(g);
     expect([g.view, g.mapId]).toEqual(['town', 'oakhaven_town']);
@@ -355,6 +356,7 @@ describe('every kind of link', () => {
     expect(resumed).toBe(true);
     g.battle!.outcome = 'defeat';
     g.battleOver();
+    while (!(g.overlay?.kind === 'say' && g.overlay.who)) g.advance();
     expect(said(g)).toBe('lose');
   });
 

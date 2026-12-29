@@ -160,3 +160,18 @@ Until a picture is made, the game uses simple stand-in drawings in the same pose
 - [x] Sharp battle menu icons and lettering
 - [ ] Try making a sound with a real PixelLab key
 - [ ] Listen to the starter sounds and swap the ones that do not fit
+
+## Falling, wisps and priests
+
+- [x] After healing, the fight goes back to the healer, who gains experience
+- [x] A press rushes the movement in a fight, not only the words
+- [x] Ice that melts drops whoever is on it into the water, unhurt; climbing out takes their whole turn
+- [x] A bridge over a pit that gives way defeats whoever is on it; flyers do not care
+- [x] A warning before stopping on ground that is about to give way
+- [x] Fallen heroes keep their place in the Force, stay out of battle, and float at HQ as a wisp in their own color
+- [x] Priests in towns and at HQ bring them back for gold; the price for each level is in the Library, Pace
+- [x] Losing the leader is game over and costs half the gold
+- [x] Spells can do several things in one cast, and can say how long changed ground lasts
+- [x] Fire Bolt melts ice and Rock Slide bridges pits; mages learn them at levels 5 and 7
+- [ ] Each spell picks its own look, so fire looks like fire (today only ice has its own)
+- [ ] River currents, for a map of their own

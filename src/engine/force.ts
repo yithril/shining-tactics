@@ -2,7 +2,7 @@ import type { BattleMap, CharacterDef, ItemDef, TileDef } from '../schemas/gameS
 import { gearBonus, type EconomyState, type GearSlot } from './economy';
 import { codeAt } from './layers';
 import { lookOf, weaponOf, type Look, type Weapon } from './looks';
-import { getMemberDisciplines, getMemberProgress, getMemberPromotion, type RecruitCandidate, type RosterState } from './roster';
+import { isFallen, getMemberDisciplines, getMemberProgress, getMemberPromotion, type RecruitCandidate, type RosterState } from './roster';
 
 /** A hero as they go into battle: levels, promotion and gear already added. */
 export interface Fighter extends CharacterDef {
@@ -29,10 +29,11 @@ export function toCandidates(characters: readonly CharacterDef[]): RecruitCandid
       rivalId: c.rivalId,
       quote: c.quote ?? '',
       palette: c.spritePalette,
+      wisp: c.wispColor ?? c.spritePalette.accent,
     }));
 }
 
-/** The heroes picked at HQ, with promotions and gear applied, leader first. */
+/** The living heroes picked at HQ, with promotions and gear applied, leader first. */
 export function buildForce(
   characters: readonly CharacterDef[],
   roster: RosterState,
@@ -40,6 +41,7 @@ export function buildForce(
   items: readonly ItemDef[] = [],
 ): Fighter[] {
   return roster.activeIds
+    .filter((id) => !isFallen(roster, id))
     .map((id) => characters.find((c) => c.id === id && c.faction === 'player'))
     .filter((c): c is CharacterDef => Boolean(c))
     .sort((a, b) => Number(b.isLeader) - Number(a.isLeader))

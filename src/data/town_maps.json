@@ -36,7 +36,8 @@
         "col": 2,
         "row": 3,
         "color": "#e6eefc",
-        "accent": "#f0c44d"
+        "accent": "#f0c44d",
+        "priest": true
       },
       {
         "id": "lyra_town",
@@ -202,6 +203,16 @@
         "col": 7,
         "row": 0,
         "look": "fireplace"
+      },
+      {
+        "id": "hq_priest",
+        "kind": "person",
+        "name": "HQ Priest",
+        "col": 2,
+        "row": 5,
+        "color": "#e8e6f0",
+        "accent": "#f0c44d",
+        "priest": true
       }
     ],
     "start": {

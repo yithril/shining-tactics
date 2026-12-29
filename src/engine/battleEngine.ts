@@ -24,6 +24,8 @@ import { addGains, earnExp, expForFoe, growthLines, growthOf, NO_GAINS, type Gai
 import { lookOf, spotFor, weaponOf, type Look, type Weapon } from './looks';
 import { findGridPath, getReachableTiles, getRuntimeTileAt, tileKey, type GridCoord } from './pathfinding';
 import { getSkillAffectedTiles, getSkillAimTiles, getWeaponTargetTiles, manhattan } from './targeting';
+import { changesGround, harms, helps, isKind, SPELL_EFFECTS, type SpellEffect } from './spells';
+import { holds, isDeep, paddleFrom } from './water';
 import {
   applyElementToTile,
   buildTileRegistry,
@@ -55,6 +57,8 @@ export interface BattleUnitState {
   herbsLeft: number;
   alive: boolean;
   permadead: boolean;
+  /** Went down a hole, instead of being beaten where they stood. */
+  fell?: boolean;
   aiProfile?: AIProfileId | string;
   look: Look;
   weapon: Weapon;
@@ -155,6 +159,8 @@ export function toCutsceneUnit(u: BattleUnitState): CutsceneUnit {
 
 export type BattleOutcome = 'ongoing' | 'victory' | 'defeat' | 'egressed';
 
+const CLIMBING = 'Climbing out takes the whole turn.';
+
 export interface SkillExecutionResult {
   ok: boolean;
   message: string;
@@ -163,6 +169,9 @@ export interface SkillExecutionResult {
   frozeTiles?: GridCoord[];
   dashPath?: GridCoord[];
 }
+
+/** What happened to the ground, and to whoever stood on it. */
+export interface GroundNews { col: number; row: number; text: string }
 
 export class BattleEngine {
   readonly map: BattleMap;
@@ -197,6 +206,8 @@ export class BattleEngine {
   leftBehind: ItemDef[] = [];
   /** What the Force already has, so there is never a second one of a one-of-a-kind item. */
   owned: string[] = [];
+  /** Splashes and falls the map has not shown yet. */
+  private news: GroundNews[] = [];
 
   constructor(
     map: BattleMap,
@@ -356,6 +367,82 @@ export class BattleEngine {
     });
   }
 
+  takeNews(): GroundNews[] {
+    const out = this.news;
+    this.news = [];
+    return out;
+  }
+
+  private tell(unit: BattleUnitState, text: string) {
+    this.news.push({ col: unit.col, row: unit.row, text });
+    this.pushLog(text);
+  }
+
+  /** In water that they can neither walk on nor swim in. */
+  inWater(unit: BattleUnitState): boolean {
+    return isDeep(this.getTileDefAt(unit.col, unit.row), unit.movementClass);
+  }
+
+  /** Whoever began their turn in the water spends it getting out. */
+  isClimbingOut(): boolean {
+    const { unitId, col, row } = this.ensureTurnOrigin();
+    return isDeep(this.getTileDefAt(col, row), this.getUnit(unitId)!.movementClass);
+  }
+
+  /** What gives way under them when this round ends, if they stop here. */
+  aboutToGive(unit: BattleUnitState): 'water' | 'hole' | null {
+    const tile = this.getTileAt(unit.col, unit.row);
+    if (tile?.remainingTurns !== 1) return null;
+    const below = this.tileRegistry.get(tile.baseTileId);
+    if (holds(below, unit.movementClass)) return null;
+    return below?.revertHazard === 'swept' ? 'water' : below?.revertHazard === 'instant_death' ? 'hole' : null;
+  }
+
+  /** The ground changed: whoever it no longer holds falls or splashes down. Returns those who fell. */
+  private dropWhoever(squares: readonly GridCoord[]): BattleUnitState[] {
+    return squares.flatMap(({ col, row }) => {
+      const unit = this.getUnitAt(col, row);
+      const tile = this.getTileDefAt(col, row);
+      if (!unit || !tile || holds(tile, unit.movementClass)) return [];
+      if (tile.revertHazard === 'swept') this.tell(unit, `${unit.name} falls into the water!`);
+      else if (tile.revertHazard === 'instant_death') {
+        this.tell(unit, `${unit.name} falls into the ${tile.name.toLowerCase()}!`);
+        unit.hp = 0;
+        unit.fell = true;
+        this.applyKoIfNeeded(unit);
+        return [unit];
+      }
+      return [];
+    });
+  }
+
+  private paddleWays() {
+    const active = this.getActiveUnit();
+    return paddleFrom(this.ensureTurnOrigin(), active.movementClass, (c, r) => this.inside(c, r) ? this.getTileDefAt(c, r) : undefined, (c, r) => {
+      const there = this.getUnitAt(c, r);
+      return Boolean(there && there.id !== active.id);
+    });
+  }
+
+  private inside(col: number, row: number) {
+    return col >= 0 && row >= 0 && col < this.map.cols && row < this.map.rows;
+  }
+
+  private paddleCosts(): Map<string, number> {
+    return new Map([...this.paddleWays()].map(([key, way]) => [key, way.length - 1]));
+  }
+
+  /** The best square to make for: land close to the foe, or the water closest to land. */
+  wayOut(): GridCoord[] {
+    const { movementClass: mv, faction } = this.getActiveUnit();
+    const land = this.runtimeTiles.filter((t) => holds(this.tileRegistry.get(t.currentTileId), mv) && !this.getUnitAt(t.col, t.row));
+    const foes = this.units.filter((u) => u.alive && u.faction !== faction);
+    const nearest = (from: GridCoord, to: readonly GridCoord[]) => Math.min(999, ...to.map((x) => manhattan(from, x)));
+    const score = (at: GridCoord) => (holds(this.getTileDefAt(at.col, at.row), mv) ? nearest(at, foes) : 1000 + nearest(at, land));
+    const end = (way: GridCoord[]) => way[way.length - 1];
+    return [...this.paddleWays().values()].sort((a, b) => score(end(a)) - score(end(b)))[0];
+  }
+
   /** Who has fallen since this was last called. */
   takeFallen(): string[] {
     const out = this.newlyFallen;
@@ -405,6 +492,7 @@ export class BattleEngine {
   }
 
   getReachableForActive(): Map<string, number> {
+    if (this.isClimbingOut()) return this.paddleCosts();
     const active = this.getActiveUnit();
     const occupants = this.units
       .filter((u) => u.alive)
@@ -424,6 +512,7 @@ export class BattleEngine {
   }
 
   getPathForActive(toCol: number, toRow: number): GridCoord[] {
+    if (this.isClimbingOut()) return this.pathInWater(toCol, toRow);
     const active = this.getActiveUnit();
     const blocked = new Set<string>();
     for (const u of this.units) {
@@ -441,6 +530,19 @@ export class BattleEngine {
     );
   }
 
+  /** From where they are now, which may be partway already. */
+  private pathInWater(col: number, row: number): GridCoord[] {
+    const at = this.getActiveUnit();
+    const here = { col: at.col, row: at.row };
+    const way = this.paddleWays().get(tileKey(col, row));
+    if (!way) return [here];
+    const from = way.findIndex((p) => p.col === here.col && p.row === here.row);
+    if (from >= 0) return way.slice(from);
+    // They went another way first, so go back past the start.
+    const back = (this.paddleWays().get(tileKey(here.col, here.row)) ?? [here]).slice().reverse();
+    return [...back, ...way.slice(1)];
+  }
+
   private ensureTurnOrigin() {
     const active = this.getActiveUnit();
     if (!this.turnOrigin || this.turnOrigin.unitId !== active.id) {
@@ -450,6 +552,7 @@ export class BattleEngine {
   }
 
   getWalkableFromTurnOrigin(): Map<string, number> {
+    if (this.isClimbingOut()) return this.paddleCosts();
     const active = this.getActiveUnit();
     const origin = this.ensureTurnOrigin();
     const occupants = this.units
@@ -471,6 +574,7 @@ export class BattleEngine {
   }
 
   getStoppableFromTurnOrigin(): Map<string, number> {
+    if (this.isClimbingOut()) return this.paddleCosts();
     const active = this.getActiveUnit();
     const origin = this.ensureTurnOrigin();
     const occupants = this.units
@@ -678,7 +782,7 @@ export class BattleEngine {
   ): AttackCutscene | null {
     const attacker = this.getActiveUnit();
     const defender = this.getUnit(targetUnitId);
-    if (!defender || !defender.alive) return null;
+    if (!defender || !defender.alive || this.isClimbingOut()) return null;
 
     const dist = manhattan({ col: attacker.col, row: attacker.row }, { col: defender.col, row: defender.row });
     const reaction = this.checkIncomingReaction(attacker, defender, dist);
@@ -735,6 +839,7 @@ export class BattleEngine {
     const caster = this.getActiveUnit();
     const skill = this.skillRegistry.get(skillId);
     if (!skill) return { ok: false, message: 'Unknown skill', affectedTiles: [] };
+    if (this.isClimbingOut()) return { ok: false, message: CLIMBING, affectedTiles: [] };
     if (caster.mp < skill.mpCost) return { ok: false, message: 'Not enough MP', affectedTiles: [] };
 
     if (skill.effects.includes('steal')) {
@@ -787,6 +892,10 @@ export class BattleEngine {
       const dRow = Math.sign(target.row - caster.row);
       const landCol = target.col - dCol;
       const landRow = target.row - dRow;
+      if (!holds(this.getTileDefAt(landCol, landRow), caster.movementClass)) {
+        caster.mp += skill.mpCost;
+        return { ok: false, message: 'There is no ground to charge onto.', affectedTiles: affected };
+      }
       const dashPath: GridCoord[] = [{ col: caster.col, row: caster.row }];
 
       if (!this.getUnitAt(landCol, landRow) || (landCol === caster.col && landRow === caster.row)) {
@@ -805,124 +914,96 @@ export class BattleEngine {
       };
     }
 
-    if (skill.effects.includes('transform_tile')) {
-      const frozeTiles: GridCoord[] = [];
-      let hitCount = 0;
-      const struck: CastTarget[] = [];
-      const foes: Array<{ unit: BattleUnitState; dealt: number }> = [];
-
-      for (const pos of affected) {
-        const idx = pos.row * this.map.cols + pos.col;
-        const curr = this.runtimeTiles[idx];
-        if (curr) {
-          const next = applyElementToTile(curr, skill.element, this.tileRegistry);
-          if (next.currentTileId !== curr.currentTileId) {
-            this.runtimeTiles[idx] = next;
-            frozeTiles.push(pos);
-          }
-        }
-        const unit = this.getUnitAt(pos.col, pos.row);
-        if (unit && unit.faction !== caster.faction && skill.power > 0) {
-          const before = unit.hp;
-          unit.hp = Math.max(0, unit.hp - skill.power);
-          hitCount += 1;
-          this.applyKoIfNeeded(unit);
-          struck.push(this.castTarget(unit, before, `-${before - unit.hp}`, `${unit.name} takes ${before - unit.hp} damage.`));
-          foes.push({ unit, dealt: before - unit.hp });
-        }
-      }
-      const after = this.reward(caster, foes, 0, rng);
-
-      const freezeNote = frozeTiles.length > 0 ? ` Froze ${frozeTiles.length} water tile(s)!` : '';
-      const msg = `${caster.name} casts ${skill.name}! Hit ${hitCount} foe(s).${freezeNote}`;
-      this.pushLog(msg);
-      return {
-        ok: true,
-        message: msg,
-        affectedTiles: affected,
-        frozeTiles,
-        cutscene: this.castCutscene(skill, shown, struck, msg, after),
-      };
-    }
-
-    if (skill.effects.includes('heal')) {
-      const target = this.getUnitAt(aimCol, aimRow) ?? caster;
-      const before = target.hp;
-      target.hp = Math.min(target.stats.hp, target.hp + skill.power);
-      const msg = `${caster.name} heals ${target.name} (+${target.hp - before} HP).`;
-      this.pushLog(msg);
-      return {
-        ok: true,
-        message: msg,
-        affectedTiles: [{ col: target.col, row: target.row }],
-        cutscene: this.castCutscene(
-          skill,
-          shown,
-          [this.castTarget(target, before, `+${target.hp - before}`, `${target.name} recovers ${target.hp - before} health.`)],
-          msg,
-          this.reward(caster, [], target.hp > before ? 10 : 0, rng),
-        ),
-      };
-    }
-
-    if (skill.effects.includes('apply_haste')) {
-      const target = this.getUnitAt(aimCol, aimRow) ?? caster;
-      target.agiMod = Math.min(6, target.agiMod + 4);
-      const msg = `${caster.name} hastes ${target.name} (+4 AGI)!`;
-      this.pushLog(msg);
-      return {
-        ok: true,
-        message: msg,
-        affectedTiles: [{ col: target.col, row: target.row }],
-        cutscene: this.castCutscene(skill, shown, [this.castTarget(target, target.hp, 'FASTER', `${target.name} speeds up!`)], msg, this.reward(caster, [], 6, rng)),
-      };
-    }
-
-    if (skill.effects.includes('apply_slow')) {
-      let slowed = 0;
-      const struck: CastTarget[] = [];
-      for (const pos of affected) {
-        const u = this.getUnitAt(pos.col, pos.row);
-        if (u && u.faction !== caster.faction) {
-          u.agiMod = Math.max(-5, u.agiMod - 3);
-          slowed += 1;
-          struck.push(this.castTarget(u, u.hp, 'SLOWER', `${u.name} slows down!`));
-        }
-      }
-      const msg = `${caster.name} casts Slow (${slowed} foe(s) -3 AGI)!`;
-      this.pushLog(msg);
-      return {
-        ok: true,
-        message: msg,
-        affectedTiles: affected,
-        cutscene: this.castCutscene(skill, shown, struck, msg, this.reward(caster, [], slowed ? 6 : 0, rng)),
-      };
-    }
-
-    if (skill.effects.includes('damage')) {
-      const struck: CastTarget[] = [];
-      const foes: Array<{ unit: BattleUnitState; dealt: number }> = [];
-      for (const pos of affected) {
-        const u = this.getUnitAt(pos.col, pos.row);
-        if (!u || u.faction === caster.faction) continue;
-        const before = u.hp;
-        u.hp = Math.max(0, u.hp - skill.power);
-        this.applyKoIfNeeded(u);
-        struck.push(this.castTarget(u, before, `-${before - u.hp}`, `${u.name} takes ${before - u.hp} damage.`));
-        foes.push({ unit: u, dealt: before - u.hp });
-      }
-      const msg = `${caster.name} casts ${skill.name}! Hit ${struck.length} foe(s).`;
-      this.pushLog(msg);
-      return {
-        ok: true,
-        message: msg,
-        affectedTiles: affected,
-        cutscene: this.castCutscene(skill, shown, struck, msg, this.reward(caster, foes, 0, rng)),
-      };
-    }
+    if (SPELL_EFFECTS.some((e) => skill.effects.includes(e))) return this.castSpell(skill, caster, shown, affected, rng);
 
     caster.mp += skill.mpCost;
     return { ok: false, message: 'This skill has no effect yet.', affectedTiles: [] };
+  }
+
+  /** Runs everything a spell does, one effect after another, and shows it as one scene. */
+  private castSpell(skill: Skill, caster: BattleUnitState, shown: CutsceneUnit, affected: GridCoord[], rng: RngFn): SkillExecutionResult {
+    const there = affected.flatMap((p) => this.getUnitAt(p.col, p.row) ?? []);
+    const foes = there.filter((u) => u.faction !== caster.faction);
+    const near = there.filter((u) => u.faction === caster.faction);
+    // A spell that only helps is never wasted on an empty square.
+    const friends = near.length || !isKind(skill) ? near : [caster];
+
+    const told = new Map<BattleUnitState, { before: number; after: number; notes: string[]; lines: string[] }>();
+    const tell = (u: BattleUnitState, before: number, note: string, line: string) => {
+      const said = told.get(u) ?? { before, after: u.hp, notes: [], lines: [] };
+      told.set(u, { before: said.before, after: u.hp, notes: [...said.notes, note], lines: [...said.lines, line] });
+    };
+    const beaten = new Map<BattleUnitState, number>();
+    const changed: GridCoord[] = [];
+    let extra = 0;
+
+    const run: Record<SpellEffect, () => void> = {
+      damage: () => {
+        if (skill.power <= 0) return;
+        for (const u of foes.filter((x) => x.alive)) {
+          const before = u.hp;
+          u.hp = Math.max(0, u.hp - skill.power);
+          this.applyKoIfNeeded(u);
+          beaten.set(u, before - u.hp);
+          tell(u, before, `-${before - u.hp}`, `${u.name} takes ${before - u.hp} damage.`);
+        }
+      },
+      apply_slow: () => {
+        const slowed = foes.filter((x) => x.alive);
+        for (const u of slowed) {
+          u.agiMod = Math.max(-5, u.agiMod - 3);
+          tell(u, u.hp, 'SLOWER', `${u.name} slows down!`);
+        }
+        if (slowed.length) extra += 6;
+      },
+      heal: () => {
+        let healed = 0;
+        for (const u of friends.filter((x) => x.alive)) {
+          const before = u.hp;
+          u.hp = Math.min(u.stats.hp, u.hp + skill.power);
+          healed += u.hp - before;
+          tell(u, before, `+${u.hp - before}`, `${u.name} recovers ${u.hp - before} health.`);
+        }
+        if (healed) extra += 10;
+      },
+      apply_haste: () => {
+        const sped = friends.filter((x) => x.alive);
+        for (const u of sped) {
+          u.agiMod = Math.min(6, u.agiMod + 4);
+          tell(u, u.hp, 'FASTER', `${u.name} speeds up!`);
+        }
+        if (sped.length) extra += 6;
+      },
+      transform_tile: () => {
+        for (const pos of affected) {
+          const at = pos.row * this.map.cols + pos.col;
+          const next = this.runtimeTiles[at] && applyElementToTile(this.runtimeTiles[at], skill.element, this.tileRegistry, skill.groundTurns);
+          if (!next || next.currentTileId === this.runtimeTiles[at].currentTileId) continue;
+          this.runtimeTiles[at] = next;
+          changed.push(pos);
+        }
+        // Whoever took the ground away earns what falls with it.
+        for (const u of this.dropWhoever(changed)) if (u.faction !== caster.faction) beaten.set(u, u.stats.hp);
+      },
+    };
+    for (const e of new Set(skill.effects)) if (e in run) run[e as SpellEffect]();
+
+    const targets = [...told].map(([u, t]): CastTarget => ({
+      ...this.castTarget(u, t.before, t.notes.join(' '), t.lines.join(' ')),
+      hp: t.after,
+      // Someone who fell down a hole is shown falling on the map instead.
+      ko: !u.alive && !u.fell,
+    }));
+    const message = [`${caster.name} casts ${skill.name}!`, ...targets.map((t) => t.line), ...(changed.length ? ['The ground changes!'] : [])].join(' ');
+    this.pushLog(message);
+    const after = this.reward(caster, [...beaten].map(([unit, dealt]) => ({ unit, dealt })), extra, rng);
+    return {
+      ok: true,
+      message,
+      affectedTiles: harms(skill) || changesGround(skill) ? affected : friends.map((u) => ({ col: u.col, row: u.row })),
+      frozeTiles: changesGround(skill) ? changed : undefined,
+      cutscene: this.castCutscene(skill, shown, targets, changed.length ? 'The ground changes!' : 'Nothing happens.', after),
+    };
   }
 
   private castTarget(unit: BattleUnitState, hpBefore: number, note: string, line: string): CastTarget {
@@ -946,7 +1027,7 @@ export class BattleEngine {
   /** Uses a herb and returns its cutscene; returns nothing (and spends nothing) if none are left or HP is full. */
   performHerb(): CastCutscene | null {
     const u = this.getActiveUnit();
-    if (u.herbsLeft <= 0 || u.hp >= u.stats.hp) return null;
+    if (u.herbsLeft <= 0 || u.hp >= u.stats.hp || this.isClimbingOut()) return null;
     const before = u.hp;
     const message = this.useHealingHerb();
     return {
@@ -973,7 +1054,7 @@ export class BattleEngine {
     const u = this.getActiveUnit();
     const at = this.bag.indexOf(itemId);
     const item = this.items.find((i) => i.id === itemId);
-    if (at < 0 || !item) return null;
+    if (at < 0 || !item || this.isClimbingOut()) return null;
     const before = u.hp;
     const hp = Math.min(u.stats.hp - u.hp, item.statBonus.healHp ?? 0);
     const mp = Math.min(u.stats.mp - u.mp, item.statBonus.mp ?? 0);
@@ -1012,7 +1093,7 @@ export class BattleEngine {
     const skill = this.skillRegistry.get(skillId);
     if (!skill) return [];
 
-    const supportive = skill.effects.includes('heal') || skill.effects.includes('apply_haste');
+    const [hurts, aids] = [harms(skill), helps(skill)];
     const aims = getSkillAimTiles(origin, skill, this.map.cols, this.map.rows).sort(nearest);
     const found = new Map<string, { aim: GridCoord; score: number }>();
     for (const aim of aims) {
@@ -1020,7 +1101,7 @@ export class BattleEngine {
       let hits = affected
         .map((p) => this.getUnitAt(p.col, p.row))
         .filter((u): u is BattleUnitState => Boolean(u))
-        .filter((u) => (u.faction === active.faction) === supportive)
+        .filter((u) => (u.faction === active.faction ? aids : hurts))
         .filter((u) => !skill.effects.includes('steal') || this.lootOf(u).length > 0);
       // A charge only ever strikes the first foe in its line.
       if (skill.effects.includes('dash_move')) hits = hits.slice(0, 1);
@@ -1028,23 +1109,27 @@ export class BattleEngine {
       const key = hits.map((u) => u.id).sort().join('+');
       const onUnit = hits.some((u) => u.col === aim.col && u.row === aim.row);
       // Prefer aim points that sit on a unit; wounded allies come before healthy ones.
-      const wounded = supportive && hits.some((u) => u.hp < u.stats.hp);
+      const wounded = isKind(skill) && hits.some((u) => u.hp < u.stats.hp);
       const score = (wounded ? 0 : 1000) + (onUnit ? 0 : 100) + manhattan(origin, aim);
       const prev = found.get(key);
       if (!prev || score < prev.score) found.set(key, { aim, score });
     }
-    if (found.size > 0) {
-      return [...found.values()].sort((a, b) => a.score - b.score).map((f) => f.aim);
-    }
+    const onUnits = [...found.values()].sort((a, b) => a.score - b.score).map((f) => f.aim);
+    if (!changesGround(skill)) return onUnits;
 
-    // No foe in reach, but a terrain spell can still be worth casting (e.g. freezing water).
-    if (!skill.effects.includes('transform_tile')) return [];
-    return aims.filter((aim) =>
-      getSkillAffectedTiles(origin, aim, skill, this.map.cols, this.map.rows).some((p) => {
+    // Ground worth changing comes after anyone it would hit, one aim for each different result.
+    const seen = new Set<string>();
+    const onGround = aims.filter((aim) => {
+      const squares = getSkillAffectedTiles(origin, aim, skill, this.map.cols, this.map.rows).filter((p) => {
         const rt = this.getTileAt(p.col, p.row);
-        return rt ? applyElementToTile(rt, skill.element, this.tileRegistry).currentTileId !== rt.currentTileId : false;
-      }),
-    );
+        return rt && applyElementToTile(rt, skill.element, this.tileRegistry).currentTileId !== rt.currentTileId;
+      });
+      const key = squares.map((p) => tileKey(p.col, p.row)).join(' ');
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    return [...onUnits, ...onGround.filter((g) => !onUnits.some((u) => u.col === g.col && u.row === g.row))];
   }
 
   useHealingHerb(): string {
@@ -1073,24 +1158,12 @@ export class BattleEngine {
       this.runtimeTiles = tick.nextTiles;
       revertedCount = tick.reverted.length;
 
-      for (const ev of tick.reverted) {
-        const unit = this.getUnitAt(ev.col, ev.row);
-        if (!unit || unit.movementClass === 'flyer') continue;
-        if (ev.hazard === 'instant_death') {
-          unit.hp = 0;
-          this.applyKoIfNeeded(unit);
-          this.pushLog(`${unit.name} plunged into the ${ev.toTileId}!`);
-        } else if (ev.hazard === 'swept') {
-          // Sweep to nearest adjacent dry walkable tile (and take 3 cold-water dmg)
-          const safeSpot = this.findNearestDryTile(ev.col, ev.row, unit.movementClass);
-          if (safeSpot) {
-            unit.col = safeSpot.col;
-            unit.row = safeSpot.row;
-          }
-          unit.hp = Math.max(0, unit.hp - 3);
-          this.pushLog(`Ice melted! ${unit.name} is swept ashore (-3 HP).`);
-          this.applyKoIfNeeded(unit);
-        }
+      for (const unit of this.dropWhoever(tick.reverted)) {
+        // Nobody earns experience for ground that gave way by itself, but the gold is still there.
+        if (unit.faction !== 'enemy') continue;
+        this.goldFound += unit.gold;
+        const found = [...(unit.gold ? [`${unit.gold} gold`] : []), ...unit.dropped.map((i) => i.name)];
+        if (found.length) this.tell(unit, `Found ${found.join(' and ')}.`);
       }
 
       this.checkOutcome();
@@ -1132,6 +1205,14 @@ export class BattleEngine {
     message: string;
   } {
     const unit = this.getActiveUnit();
+    if (this.isClimbingOut()) {
+      const movePath = this.wayOut();
+      const end = movePath[movePath.length - 1];
+      [unit.col, unit.row] = [end.col, end.row];
+      const message = this.inWater(unit) ? 'Swims for it' : 'Climbs out';
+      this.pushLog(`${unit.name}: ${message.toLowerCase()}.`);
+      return { movePath, message };
+    }
     const decision = decideEnemyAction(
       unit,
       this.units,

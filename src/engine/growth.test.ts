@@ -46,7 +46,8 @@ describe('levels', () => {
     const gold = g.economy.gold;
     b.outcome = 'defeat';
     g.battleOver();
-    expect(g.economy.gold).toBe(gold + foe.gold);
+    // Losing costs half of everything, what was just found included.
+    expect(g.economy.gold).toBe(Math.ceil((gold + foe.gold) / 2));
     expect(g.roster.progress.kael).toMatchObject({ level: 2, exp: 14 });
     // The next battle starts from there, and a save remembers it.
     const again = new GameSession(data, { testing: true });

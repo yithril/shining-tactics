@@ -31,6 +31,7 @@ export function upgradeSave(raw: unknown): GameSave | null {
       promotions: (s.promotions ?? {}) as Record<string, string[]>,
       progress: {},
       met: [],
+      fallen: [],
     },
     economy: {
       gold: Number(s.gold ?? 0),

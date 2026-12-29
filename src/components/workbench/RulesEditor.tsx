@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { setOf, tileSets } from '../../engine/layers';
+import { changesGround, isSpell, SPELL_EFFECTS, type SpellEffect } from '../../engine/spells';
 import { usesOf } from '../../engine/uses';
 import { useWorkbenchStore } from '../../store/workbenchStore';
 import type { ElementType, HazardType, ItemDef, MovementClass, Skill, TileDef, WeaponKind } from '../../schemas/gameSchemas';
@@ -46,6 +47,8 @@ export function Pace() {
       {speeds(settings.textSpeed, [[13, 'Slow'], [22, 'Steady'], [45, 'Quick']], (textSpeed) => setSettings({ textSpeed }))}
       <Heading tip="Heroes gain a level every 100 experience. Stronger enemies give more.">Levels</Heading>
       <div className="fields three"><NumberField label="Promotion from level" min={1} max={99} value={settings.promoteLevel} onCommit={(promoteLevel) => setSettings({ promoteLevel })} /></div>
+      <Heading tip="A hero who falls in battle is a wisp until a priest brings them back. This is the price for each of their levels, so 10 means 30 gold at level 3.">Bringing back the fallen</Heading>
+      <div className="fields three"><NumberField label="Gold for each level" min={0} max={999} value={settings.raiseCost} onCommit={(raiseCost) => setSettings({ raiseCost })} /></div>
       <Heading tip="Every hero gets this many in each battle, on top of what you buy. Set it to 0 to make shops matter more.">Free herbs</Heading>
       <div className="fields three"><NumberField label="Each hero, each battle" min={0} max={9} value={settings.freeHerbs} onCommit={(freeHerbs) => setSettings({ freeHerbs })} /></div>
     </section>
@@ -136,7 +139,7 @@ export function Tiles({ id, alone }: FormProps) {
         <Pick
           label="If it changes back under someone, they"
           value={t.revertHazard}
-          groups={[{ value: 'none', label: 'are fine' }, { value: 'swept', label: 'are washed to land and lose 3 health' }, { value: 'instant_death', label: 'fall' }]}
+          groups={[{ value: 'none', label: 'are fine' }, { value: 'swept', label: 'fall in, and spend a turn climbing out' }, { value: 'instant_death', label: 'fall and are defeated' }]}
           onChange={(v) => set({ revertHazard: v as HazardType })}
         />
         </div>
@@ -147,21 +150,23 @@ export function Tiles({ id, alone }: FormProps) {
   );
 }
 
-const SKILL_KINDS = [
-  { value: 'damage', label: 'Hurts enemies' },
-  { value: 'damage,transform_tile', label: 'Hurts enemies and changes the ground' },
-  { value: 'dash_move,damage', label: 'Charges and strikes' },
-  { value: 'heal', label: 'Heals an ally' },
-  { value: 'apply_haste', label: 'Speeds up an ally' },
-  { value: 'apply_slow', label: 'Slows enemies' },
-  { value: 'steal', label: 'Steals from an enemy' },
+const EFFECT_NAMES: Record<SpellEffect, string> = { damage: 'Hurts enemies', apply_slow: 'Slows enemies', heal: 'Heals allies', apply_haste: 'Speeds up allies', transform_tile: 'Changes the ground' };
+const MOVES = [
+  { value: 'spell', label: 'A spell' },
+  { value: 'dash_move,damage', label: 'A charge that strikes' },
+  { value: 'steal', label: 'Stealing from an enemy' },
 ];
 
 export function Spells({ id, alone }: FormProps) {
   const s = useWorkbenchStore();
   const [k, select] = useSelected(s.skills, id);
   const set = (p: Partial<Skill>) => s.updateSkill(k.id, p);
-  const effects = k.effects.join(',');
+  const move = isSpell(k) ? 'spell' : k.effects.join(',');
+  const toggle = (e: SpellEffect) => {
+    const next = SPELL_EFFECTS.filter((x) => (x === e) !== k.effects.includes(x));
+    // A spell always does something.
+    if (next.length) set({ effects: next, ...(next.includes('transform_tile') ? {} : { groundTurns: undefined }) });
+  };
   const uses = usesOf(s, 'skills', k.id);
   return (
     <div className={alone ? undefined : 'list-side'}>
@@ -189,11 +194,18 @@ export function Spells({ id, alone }: FormProps) {
           />
         </div>
         <Pick
-          label="What it does"
-          value={effects}
-          groups={[...(SKILL_KINDS.some((x) => x.value === effects) ? [] : [{ value: effects, label: 'Built in' }]), ...SKILL_KINDS]}
-          onChange={(v) => set({ effects: v.split(',') as Skill['effects'], ...(v === 'steal' ? { shape: 'single' as const, timing: 'action' as const } : {}) })}
+          label="What is it?"
+          value={move}
+          groups={[...(MOVES.some((x) => x.value === move) ? [] : [{ value: move, label: 'Built in' }]), ...MOVES]}
+          onChange={(v) => set(v === 'spell' ? { effects: ['damage'] } : { effects: v.split(',') as Skill['effects'], groundTurns: undefined, ...(v === 'steal' ? { shape: 'single' as const, timing: 'action' as const } : {}) })}
         />
+        {move === 'spell' && (
+          <>
+            <Heading tip="Pick as many as you like. They all happen in one cast, and Strength is used for both hurting and healing.">What it does</Heading>
+            <div className="row">{SPELL_EFFECTS.map((e) => <label key={e} className="check"><input type="checkbox" checked={k.effects.includes(e)} onChange={() => toggle(e)} /> {EFFECT_NAMES[e]}</label>)}</div>
+            {changesGround(k) && <div className="fields three" title="Each tile says what an element turns it into. Open a tile and look under When a spell hits it."><NumberField label="Rounds the ground stays changed (0 = the tile decides)" max={99} value={k.groundTurns ?? 0} onCommit={(v) => set({ groundTurns: v || undefined })} /></div>}
+          </>
+        )}
         {k.timing === 'action' && !k.effects.includes('dash_move') && !k.effects.includes('steal') && <SpotButton skill={k} back={k.name} />}
         <TextField label="Description" value={k.description} onCommit={(description) => set({ description })} />
         <Heading tip="Change this in Classes.">Learned by</Heading>

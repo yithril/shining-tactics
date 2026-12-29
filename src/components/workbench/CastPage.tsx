@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { resolveClassTitle, withPlainNames } from '../../engine/disciplines';
 import { lookOf, weaponOf } from '../../engine/looks';
 import { respectLock, respectPromotionLock } from '../../engine/pictureLock';
+import { isKind } from '../../engine/spells';
 import { usesOf } from '../../engine/uses';
 import type { CharacterDef, Palette, Promotion } from '../../schemas/gameSchemas';
 import { useWorkbenchStore } from '../../store/workbenchStore';
 import { BattlePicture, FacePicture, MapPicture } from '../Figure';
+import { WispPicture } from '../WispPicture';
 import { BattleStage, foeFor, usePreview } from './BattleStage';
 import { makeFaces, makeHero, ownerOf, useJobs, usePixelLab, whatIsMissing, type Redo } from './heroMaker';
 import { FightButton } from './HowTheyFight';
@@ -182,7 +184,7 @@ function Finished({ c }: { c: CharacterDef }) {
   const spells = [...new Set(c.disciplines.flatMap((d) => s.disciplines.find((x) => x.id === d)?.unlocks ?? []).sort((a, b) => a.level - b.level).map((u) => u.skillId))]
     .map((id) => s.skills.find((k) => k.id === id))
     .filter((k) => k && k.timing === 'action' && !k.effects.includes('egress'));
-  const kind = Boolean(spells.find((k) => k!.id === action)?.effects.some((e) => e === 'heal' || e === 'apply_haste'));
+  const kind = spells.some((k) => k!.id === action && isKind(k!));
   const { payload, timing } = usePreview(c, foeFor(s.characters, c, kind), action ?? 'attack');
   const play = (id: string) => { setAction(id); setLast(id); setRun((n) => n + 1); };
   const spell = spells.find((k) => k!.id === last && !k!.effects.includes('dash_move') && !k!.effects.includes('steal'));
@@ -318,6 +320,14 @@ function Details({ c, onGone }: { c: CharacterDef; onGone: () => void }) {
             <PicturePick label="On the map" kinds={['characters']} value={c.assetId} onChange={(assetId) => set({ assetId })} />
           </fieldset>
           <fieldset disabled={c.picturesLocked}><Colours value={c.spritePalette} onChange={(spritePalette) => set({ spritePalette })} tip="Read from their body when it is drawn. Promotions swap these for new ones." /></fieldset>
+          {!foe && !c.isLeader && (
+            <div className="colours">
+              <WispPicture color={c.wispColor ?? c.spritePalette.accent} />
+              <label className="wb-label">Wisp<input type="color" value={c.wispColor ?? c.spritePalette.accent} onChange={(e) => set({ wispColor: e.target.value })} /></label>
+              {c.wispColor && <button className="wb-btn plain" onClick={() => set({ wispColor: undefined })}>Use their trim color</button>}
+              <Tip>After they fall in battle, they float at HQ as a wisp of this color until a priest brings them back.</Tip>
+            </div>
+          )}
           <div className="row">
             <button className="wb-btn" onClick={() => { const id = s.copyEntity('characters', c.id); s.updateCharacter(id, { picturesLocked: undefined }); go(`cast/${id}`); }}>Make a copy</button>
             <DeleteButton what={foe ? 'monster' : 'hero'} uses={[...(c.isLeader && !foe ? ['the leader of the Force'] : []), ...usesOf(s, 'characters', c.id)]} onDelete={() => { s.removeEntity('characters', c.id); onGone(); }} />

@@ -14,7 +14,7 @@ export function BattleMenu({ bus }: { bus: GameEventBus }) {
   const [note, setNote] = useState<{ text: string } | null>(null);
   useEffect(() => {
     if (!note) return;
-    const timer = window.setTimeout(() => setNote(null), 2200);
+    const timer = window.setTimeout(() => setNote(null), Math.max(2200, note.text.length * 55));
     return () => window.clearTimeout(timer);
   }, [note]);
   useEffect(() => {

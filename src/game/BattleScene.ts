@@ -8,7 +8,7 @@ import type { GameEventBus } from '../engine/events';
 import { tileKey, type GridCoord } from '../engine/pathfinding';
 import { getSkillAffectedTiles, getSkillAimTiles, getWeaponTargetTiles } from '../engine/targeting';
 import { followOnMap, useFullDetail, viewCentre, SHARP_TEXT } from './artStyleConfig';
-import { spinAndBurst } from './defeatFx';
+import { fallDown, spinAndBurst, splash } from './defeatFx';
 import { TileArt } from './tileArt';
 import { loadPictures, type MapFigure } from './figures';
 import { createPerson } from './thingArt';
@@ -84,6 +84,8 @@ export class BattleScene extends Phaser.Scene {
   /** True while the square travels to the next person, so it does not blink out on the way. */
   private seeking = false;
   private isDestroyed = false;
+  /** Where the player has already been warned that the ground is about to give way. */
+  private warned = '';
   private lastHeldDir: Direction | null = null;
   private dirRepeatTimer = 0;
   private gamepadActionLock = 0;
@@ -403,7 +405,7 @@ export class BattleScene extends Phaser.Scene {
 
   private selectMenu(idx: number) {
     if (this.phase !== 'menu') return;
-    if (idx === (this.spellIdx ?? this.menuIdx)) return;
+    if (idx === (this.spellIdx ?? this.menuIdx) || !this.menu?.squares[idx]) return;
     if (this.spellIdx === null) this.menuIdx = idx;
     else if (this.spellSquares()[idx]) this.spellIdx = idx;
     else return; // An empty square.
@@ -532,10 +534,19 @@ export class BattleScene extends Phaser.Scene {
         return;
       }
 
+      // Everything in the menu ends the turn, so this is the moment to say it.
+      const gives = engine.aboutToGive(active);
+      const spot = `${engine.turnNumber}/${active.id}/${active.col},${active.row}`;
+      if (gives && this.warned !== spot) {
+        this.warned = spot;
+        this.showRefusal(`This gives way after this round, and ${active.name} would fall ${gives === 'water' ? 'in the water' : 'and be defeated'}. Press again to stop here.`);
+        return;
+      }
+
       audioManager.playSfx('ui_confirm');
       this.phase = 'menu';
       this.spellIdx = null;
-      this.menuIdx = 0;
+      this.menuIdx = engine.isClimbingOut() ? 3 : 0;
       this.drawCrossMenu();
       this.redrawOverlay();
       bus.emit('state:changed', undefined);
@@ -783,15 +794,24 @@ export class BattleScene extends Phaser.Scene {
           this.phase = 'move';
           this.walkable = engine.getWalkableFromTurnOrigin();
           this.redrawOverlay();
+          if (engine.isClimbingOut()) bus.emit('battle:note', `${active.name} is in the water, and can only climb out this turn.`);
         }
       },
     });
+  }
+
+  /** Someone in the water can only climb out. */
+  private refuseInWater(): boolean {
+    if (!this.cfg.engine.isClimbingOut()) return false;
+    this.showRefusal('Climbing out of the water takes the whole turn.');
+    return true;
   }
 
   private enterAttackMode() {
     this.spellIdx = null;
     const { engine } = this.cfg;
     const active = engine.getActiveUnit();
+    if (this.refuseInWater()) return;
     if (!engine.canStopActiveUnitHere()) {
       this.showRefusal('Someone is already here. Stop on another square.');
       return;
@@ -824,6 +844,7 @@ export class BattleScene extends Phaser.Scene {
   private enterSkillMode(skillId: string) {
     const { engine, bus } = this.cfg;
     const active = engine.getActiveUnit();
+    if (this.refuseInWater()) return;
     if (!engine.canStopActiveUnitHere()) {
       this.showRefusal('Someone is already here. Stop on another square.');
       return;
@@ -867,6 +888,7 @@ export class BattleScene extends Phaser.Scene {
 
   /** Uses a herb or something from the bag, if it would help. */
   private useSomething(use: () => BattleCutscenePayload | null) {
+    if (this.refuseInWater()) return;
     const { engine, bus } = this.cfg;
     if (!engine.canStopActiveUnitHere()) {
       this.showRefusal('Someone is already here. Stop on another square.');
@@ -896,7 +918,16 @@ export class BattleScene extends Phaser.Scene {
     bus.emit('state:changed', undefined);
     this.phase = 'busy';
     this.placeCursor();
+    this.showNews();
     this.playDefeats(() => this.beat({ turn: res.newTurn ? engine.turnNumber : undefined, fallen: engine.takeFallen() }));
+  }
+
+  /** Splashes and falls, told over the square where they happened. */
+  private showNews() {
+    const news = this.cfg.engine.takeNews();
+    if (!news.length) return;
+    this.cfg.bus.emit('battle:note', news.map((n) => n.text).join(' '));
+    for (const { col, row } of news.filter((n) => n.text.includes('into the water'))) splash(this, col * 32 + 16, row * 32 + 20);
   }
 
   /** Lets the story play a scene, then carries on with the battle. */
@@ -1031,7 +1062,7 @@ export class BattleScene extends Phaser.Scene {
       x: Math.max(62, Math.min(w - 62, active.col * 32 + 16)),
       y: Math.max(58, Math.min(h - 78, active.row * 32 + 16)),
       squares: this.spellIdx === null
-        ? [
+        ? engine.isClimbingOut() ? [null, null, null, { label: 'Stay', kind: 'stay', action: nothing }] : [
             { label: 'Attack', kind: 'attack', action: nothing },
             tricks ? { label: 'Skills', kind: 'skills', action: nothing } : { label: 'Magic', kind: 'magic', action: nothing },
             { label: 'Item', kind: 'item', action: nothing },
@@ -1186,7 +1217,7 @@ export class BattleScene extends Phaser.Scene {
   private playDefeats(done: () => void) {
     const gone = this.cfg.engine.units.flatMap((u) => {
       const container = this.unitContainers.get(u.id);
-      return !u.alive && container ? [{ id: u.id, container, figure: this.figures.get(u.id) }] : [];
+      return !u.alive && container ? [{ id: u.id, container, figure: this.figures.get(u.id), fell: u.fell }] : [];
     });
     if (gone.length === 0) {
       done();
@@ -1199,9 +1230,14 @@ export class BattleScene extends Phaser.Scene {
     // Keeps the yellow square out of the way.
     this.seeking = true;
     this.cursorContainer.setVisible(false);
-    spinAndBurst(this, gone, () => {
-      if (!this.isDestroyed) done();
-    });
+    const [down, beaten] = [gone.filter((x) => x.fell), gone.filter((x) => !x.fell)];
+    let left = Number(down.length > 0) + Number(beaten.length > 0);
+    const over = () => {
+      left -= 1;
+      if (left === 0 && !this.isDestroyed) done();
+    };
+    if (down.length) fallDown(this, down, over);
+    if (beaten.length) spinAndBurst(this, beaten, over);
   }
 
   private createUnitSprite(u: BattleUnitState): Phaser.GameObjects.Container {
@@ -1209,6 +1245,7 @@ export class BattleScene extends Phaser.Scene {
     const { container, figure } = createPerson(this, u.look, [hpGfx]);
     this.figures.set(u.id, figure);
     container.setPosition(u.col * 32 + 16, u.row * 32 + 16).setDepth(10);
+    container.addAt(this.add.graphics().setName('water'), 2);
     this.redrawUnitBar(container, u);
     return container;
   }
@@ -1216,6 +1253,15 @@ export class BattleScene extends Phaser.Scene {
   private redrawUnitBar(c: Phaser.GameObjects.Container, u: BattleUnitState) {
     const bar = c.getByName('hpBar') as Phaser.GameObjects.Graphics | null;
     if (!bar) return;
+    // Up to the waist in it.
+    const water = c.getByName('water') as Phaser.GameObjects.Graphics | null;
+    water?.clear();
+    if (water && this.cfg.engine.inWater(u)) {
+      const colours = this.cfg.engine.getTileDefAt(u.col, u.row)!.palette;
+      const paint = (colour: string) => Phaser.Display.Color.HexStringToColor(colour).color;
+      water.fillStyle(paint(colours.base), 0.88).fillRect(-15, 3, 30, 13);
+      water.fillStyle(paint(colours.highlight), 0.9).fillRect(-11, 2, 22, 1).fillRect(-14, 5, 5, 1).fillRect(9, 6, 5, 1);
+    }
     bar.clear();
     bar.fillStyle(0x060c1a, 1);
     bar.fillRect(-12, 12, 24, 4);

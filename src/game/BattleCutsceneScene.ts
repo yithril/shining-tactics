@@ -61,6 +61,9 @@ const ELEMENT_FX: Record<ElementType, { color: number; sfx: SfxKind }> = {
  * Enemy stands smaller in upper-left midground; Hero stands larger in lower-right foreground.
  * Every beat's length comes from the CutsceneTiming passed in.
  */
+/** How much faster everything moves after a press. */
+const RUSH = 5;
+
 export class BattleCutsceneScene extends Phaser.Scene {
   private payload!: BattleCutscenePayload;
   private timing!: CutsceneTiming;
@@ -317,7 +320,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
     const spot = p.spot ?? 'hand';
     /** A spell that hurts is thrown; one that only slows or helps just gathers. Ice is a crystal, anything else a ball of light. */
     const missile = { spot, color: icy ? undefined : fx.color };
-    const bolt = p.kind === 'spell' && (p.targets.some((x) => x.hp < x.hpBefore) || (icy && !p.targets.length));
+    const bolt = p.kind === 'spell' && (p.targets.some((x) => x.hp < x.hpBefore) || !p.targets.length);
     (p.caster.faction === 'player' ? this.rightBox : this.leftBox).show(p.caster);
 
     await this.slideIn(caster);
@@ -384,6 +387,16 @@ export class BattleCutsceneScene extends Phaser.Scene {
     }
 
     if (p.targets.length === 0) await this.sayAndPause(p.message);
+    // Back to whoever cast it, so what they earn is shown over them.
+    else if (shown !== caster && (p.after.length || p.targets.some((x) => x.hp > x.hpBefore))) {
+      this.hide(shown);
+      this.leftBox.show(null);
+      this.rightBox.show(null);
+      caster.body.setVisible(true).setPosition(caster.x, caster.y);
+      caster.shadow.setVisible(true);
+      caster.figure.pose('ready');
+      (p.caster.faction === 'player' ? this.rightBox : this.leftBox).show(p.caster);
+    }
     for (const line of p.after) await this.sayAndPause(line);
   }
 
@@ -405,6 +418,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
   /** Types a line out. Resolves when the last letter is there. */
   private say(text: string): Promise<void> {
     this.keepAlive();
+    this.pace(1);
     this.more.setVisible(false);
     this.line.done?.();
     return new Promise((done) => {
@@ -414,6 +428,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
 
   /** Leaves a finished line up for a moment, or until a press. */
   private pause(ms = this.timing.holdMs): Promise<void> {
+    this.pace(1);
     this.more.setVisible(true);
     return new Promise((resolve) => {
       const go = () => {
@@ -432,10 +447,16 @@ export class BattleCutsceneScene extends Phaser.Scene {
     await this.pause();
   }
 
-  /** A press finishes the line being typed, or moves on from a finished one. */
+  /** A press finishes the line being typed, moves on from a finished one, or rushes the movement in between. */
   private hurry() {
     if (this.line.done) this.line.shown = this.line.text.length;
-    else this.nudge?.();
+    else if (this.nudge) this.nudge();
+    else this.pace(RUSH);
+  }
+
+  private pace(speed: number) {
+    this.tweens.timeScale = speed;
+    this.time.timeScale = speed;
   }
 
   private type(delta: number) {

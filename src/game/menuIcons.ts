@@ -13,7 +13,7 @@ export function spellIcon(skill: Skill): MenuIconKind {
   if (skill.effects.includes('steal')) return 'steal';
   if (skill.effects.includes('heal')) return 'heal';
   if (skill.effects.includes('apply_haste')) return 'haste';
-  if (skill.effects.includes('apply_slow')) return 'slow';
+  if (skill.effects.includes('apply_slow') && !skill.effects.includes('damage')) return 'slow';
   if (skill.element === 'holy') return 'heal';
   return skill.element === 'none' ? 'charge' : skill.element;
 }

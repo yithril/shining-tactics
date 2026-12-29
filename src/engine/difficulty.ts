@@ -53,6 +53,11 @@ function heroTurn(e: BattleEngine, rng: RngFn) {
   const home = { col: u.col, row: u.row };
   const foes = e.units.filter((x) => x.alive && x.faction !== u.faction);
   if (!foes.length) return;
+  if (e.isClimbingOut()) {
+    const way = e.wayOut();
+    [u.col, u.row] = [way[way.length - 1].col, way[way.length - 1].row];
+    return;
+  }
   if (u.hp < u.stats.hp * 0.35 && e.performHerb()) return;
   const spots = [...new Set([tileKey(home.col, home.row), ...e.getReachableForActive().keys()])].map((k) => k.split(',').map(Number));
   const skills = u.skills.flatMap((id) => e.skillRegistry.get(id) ?? [])

@@ -64,6 +64,7 @@ export function ThingPanel({ thing, mapId, onChange, onGone, onCast, onItem, onP
       {person && <Talk thing={thing} mapId={mapId} first={first} />}
       {/* Above the parts that appear once they speak, so it never moves under the pointer. */}
       {person && <Shop thing={thing} everything={links.some((l) => everyStep(l.steps).some((x) => x.do === 'shop'))} onChange={onChange} onItem={onItem} />}
+      {person && <label className="check" title="After they have spoken, the player can pay them to bring back heroes who fell in battle. Set the price in the Library, under Pace."><input type="checkbox" checked={Boolean(thing.priest)} onChange={(e) => onChange({ priest: e.target.checked || undefined })} /> Brings back fallen heroes</label>}
       {person && links.length > 1 && <div className="steps">{links.filter((l) => l !== first).map((l) => <div key={l.id} className="event"><button className="event-row" onClick={() => onTalk(l.id)}><small>{needsWords(s, l)}</small><span>{firstWords(s, l.steps)}</span></button></div>)}</div>}
       {person && <div><button className="wb-btn" onClick={() => onTalk(first?.id)}>{links.length > 1 ? `Open all ${links.length} talks` : '+ Questions, answers and later talks'}</button></div>}
       {!person && when && (

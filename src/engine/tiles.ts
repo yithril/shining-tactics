@@ -46,6 +46,8 @@ export function applyElementToTile(
   tile: RuntimeTile,
   element: ElementType,
   registry: ReadonlyMap<string, TileDef>,
+  /** How long the spell makes it last, instead of what the tile says. */
+  turns?: number,
 ): RuntimeTile {
   const currentDef = registry.get(tile.currentTileId);
   if (!currentDef) return tile;
@@ -56,7 +58,7 @@ export function applyElementToTile(
   return {
     ...tile,
     currentTileId: reaction.into,
-    remainingTurns: reaction.durationTurns,
+    remainingTurns: turns ?? reaction.durationTurns,
   };
 }
 

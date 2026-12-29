@@ -1,5 +1,6 @@
 import type { CharacterDef, CutsceneConfig, CutsceneTiming, Skill } from '../schemas/gameSchemas';
 import type { BattleCutscenePayload, CastTarget, CutsceneUnit } from './battleEngine';
+import { isKind } from './spells';
 import { lookOf, spotFor, type Weapon } from './looks';
 
 /** A skill's own timing if it has one, otherwise the default for that kind of action. */
@@ -66,23 +67,18 @@ export function buildPreviewCutscene(
   }
 
   if (skill && !skill.effects.includes('dash_move')) {
-    const supportive = skill.effects.includes('heal') || skill.effects.includes('apply_haste');
-    const heals = skill.effects.includes('heal');
-    const damage = !supportive && skill.power > 0 ? (outcome === 'ko' ? t.maxHp : Math.min(t.maxHp - 1, skill.power)) : 0;
-    const gained = heals ? Math.min(skill.power, t.maxHp - 1) : 0;
-    const hpBefore = heals ? t.maxHp - gained : t.maxHp;
-    const note = heals
-      ? `+${gained}`
-      : damage > 0
-        ? `-${damage}`
-        : skill.effects.includes('apply_haste')
-          ? 'FASTER'
-          : 'SLOWER';
-    const line = heals
-      ? `${t.name} recovers ${gained} health.`
-      : damage > 0
-        ? `${t.name} takes ${damage} damage.`
-        : `${t.name} ${supportive ? 'speeds up' : 'slows down'}!`;
+    const has = (e: Skill['effects'][number]) => skill.effects.includes(e);
+    // The other one is a friend for a spell that only helps, and an enemy for the rest.
+    const friend = isKind(skill);
+    const gained = friend && has('heal') ? Math.min(skill.power, t.maxHp - 1) : 0;
+    const damage = !friend && has('damage') && skill.power > 0 ? (outcome === 'ko' ? t.maxHp : Math.min(t.maxHp - 1, skill.power)) : 0;
+    const hpBefore = t.maxHp - gained;
+    const shown: Array<[string, string]> = [
+      ...(damage ? [[`-${damage}`, `${t.name} takes ${damage} damage.`] as [string, string]] : []),
+      ...(!friend && has('apply_slow') ? [['SLOWER', `${t.name} slows down!`] as [string, string]] : []),
+      ...(gained ? [[`+${gained}`, `${t.name} recovers ${gained} health.`] as [string, string]] : []),
+      ...(friend && has('apply_haste') ? [['FASTER', `${t.name} speeds up!`] as [string, string]] : []),
+    ];
     return {
       kind: 'spell',
       skillId: skill.id,
@@ -90,8 +86,8 @@ export function buildPreviewCutscene(
       element: skill.element,
       spot: spotFor(a.look, skill),
       caster: a,
-      targets: [{ ...t, hp: t.maxHp - damage, hpBefore, note, line, ko: damage >= t.maxHp }],
-      message: `${a.name} casts ${skill.name}!`,
+      targets: shown.length ? [{ ...t, hp: t.maxHp - damage, hpBefore, note: shown.map((x) => x[0]).join(' '), line: shown.map((x) => x[1]).join(' '), ko: damage >= t.maxHp }] : [],
+      message: 'The ground changes!',
       after: a.faction === 'player' ? [`${a.name} gains 10 experience.`] : [],
     };
   }

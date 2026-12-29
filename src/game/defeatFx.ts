@@ -83,3 +83,39 @@ function burst(scene: Phaser.Scene, x: number, y: number) {
     });
   }
 }
+
+/** The ground is gone: they drop, getting smaller, until they are out of sight. */
+export function fallDown(scene: Phaser.Scene, fallen: Defeated[], done: () => void) {
+  audioManager.playSfx('ko');
+  const targets = fallen.map((f) => f.container);
+  for (const c of targets) (c.getByName('hpBar') as Phaser.GameObjects.Graphics | null)?.clear();
+  scene.tweens.add({
+    targets,
+    scale: 0,
+    angle: 200,
+    alpha: { from: 1, to: 0.2 },
+    duration: 750,
+    ease: 'Quad.easeIn',
+    onComplete: () => {
+      for (const c of targets) c.destroy();
+      scene.time.delayedCall(500, done);
+    },
+  });
+}
+
+/** Drops and dust thrown up where someone went down. */
+export function splash(scene: Phaser.Scene, x: number, y: number) {
+  audioManager.playSfx('ice');
+  for (let i = 0; i < 10; i++) {
+    const drop = scene.add.rectangle(x, y, 2, 3, i % 3 ? 0x8dd0ff : 0xffffff).setDepth(27);
+    scene.tweens.add({
+      targets: drop,
+      x: x + (i - 4.5) * 4,
+      y: { from: y, to: y - 10 - (i % 4) * 5 },
+      alpha: 0,
+      duration: 420 + (i % 3) * 90,
+      ease: 'Quad.easeOut',
+      onComplete: () => drop.destroy(),
+    });
+  }
+}

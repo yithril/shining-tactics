@@ -13,6 +13,7 @@ import {
   getMemberProgress,
   getPromotionOptions,
   increaseBond,
+  isFallen,
   MAX_FORCE_SIZE,
   promoteMember,
   recruitMember,
@@ -362,10 +363,13 @@ function HqFrame({ session, assets, onSelect }: { session: GameSession; assets: 
       lookFor: (id) => lookFor(session, id),
       walkSpeed: session.data.settings.walkSpeed,
       onExit: (portal) => session.walkedTo(portal, portal),
+      onTalk: (thing) => session.interact(thing, thing),
     });
+    scene.current.setFrozen(session.playing);
     return [scene.current];
   });
-  const { roster } = session;
+  const { roster, playing } = session;
+  useEffect(() => scene.current?.setFrozen(playing), [playing]);
   const shown = useRef(roster);
   useEffect(() => {
     if (roster === shown.current) return;
@@ -412,6 +416,7 @@ function HqPanel({ session, assets, selectedId, open, onOpen, feedback, setFeedb
 
   const hero = roster.candidates.find((c) => c.id === selectedId);
   const inForce = hero ? roster.activeIds.includes(hero.id) : false;
+  const fallen = hero ? isFallen(roster, hero.id) : false;
   const canPromoteNow =
     hero && getMemberProgress(roster, hero.id).level >= data.settings.promoteLevel && getPromotionOptions(roster, hero.id, data.disciplines, data.comboTitles).length > 0;
   return (
@@ -444,17 +449,18 @@ function HqPanel({ session, assets, selectedId, open, onOpen, feedback, setFeedb
             <strong>{hero.name}</strong>
             <span style={{ fontSize: 13 }}>
               Level {getMemberProgress(roster, hero.id).level} {getMemberTitle(roster, hero.id, data.comboTitles)}
-              {!inForce && hero.minBond > 0 && ` · Friendship ${roster.bonds[hero.id] ?? 0}/${hero.minBond}`}
+              {fallen && ' · Fallen. A priest can bring them back.'}
+              {!fallen && !inForce && hero.minBond > 0 && ` · Friendship ${roster.bonds[hero.id] ?? 0}/${hero.minBond}`}
             </span>
             <span style={{ flex: 1 }} />
-            {!inForce ? (
+            {!inForce ? !fallen && (
               <>
                 <button className="wb-btn" onClick={() => chat(hero.id)}>Talk</button>
                 <button className={`wb-btn ${canRecruitMember(roster, hero.id).ok ? 'wb-btn-success' : ''}`} onClick={() => recruit(hero.id)}>Ask to join</button>
               </>
             ) : (
               <>
-                {canPromoteNow && <button className="wb-btn wb-btn-gold" onClick={() => onOpen(true)}>Ready to be promoted</button>}
+                {canPromoteNow && !fallen && <button className="wb-btn wb-btn-gold" onClick={() => onOpen(true)}>Ready to be promoted</button>}
                 {!hero.isLeader && <button className="wb-btn wb-btn-danger" onClick={() => dismiss(hero.id)}>Stay behind</button>}
               </>
             )}

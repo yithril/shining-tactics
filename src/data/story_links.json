@@ -241,5 +241,18 @@
         "text": "The End"
       }
     ]
+  },
+  {
+    "id": "hq_priest_talk",
+    "mapId": "oakhaven_hq",
+    "when": "talk",
+    "target": "hq_priest",
+    "steps": [
+      {
+        "do": "say",
+        "who": "hq_priest",
+        "text": "No light goes out for good. I can call the fallen back."
+      }
+    ]
   }
 ]

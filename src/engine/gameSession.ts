@@ -8,7 +8,7 @@ import { addItem, hasTheOnlyOne, createInitialEconomyState, giveStartingGear, ty
 import { battleProblems, buildForce, toCandidates } from './force';
 import { filterCampaignForRelease } from './publish';
 import { addGains } from './growth';
-import { createInitialRoster, getMemberProgress, joinByScene, type RosterState } from './roster';
+import { createInitialRoster, getMemberProgress, joinByScene, markFallen, raiseCost, raiseMember, type RosterState } from './roster';
 import type { GameSave } from './saves';
 import type { StoryStop } from './storyCheck';
 import {
@@ -86,6 +86,8 @@ export class GameSession {
   private queue: Queued[] = [];
   /** The question on screen, waiting for an answer. */
   private asked: { step: AskStep; key: string } | null = null;
+  /** The priest being spoken to, and what each answer on screen does. */
+  private praying: { priest: { id: string; name: string }; choices: Array<() => void> } | null = null;
   /** Steps that have run while trying one talk in the Workbench. */
   tried: SceneStep[] | null = null;
   private done: (() => void) | null = null;
@@ -400,6 +402,7 @@ export class GameSession {
   private stopScene() {
     this.queue = [];
     this.asked = null;
+    this.praying = null;
     this.tried = null;
     this.done = null;
     this.pages = [];
@@ -463,6 +466,15 @@ export class GameSession {
 
   /** The player picked an answer: what belongs to it comes first, then the rest of the scene. */
   answer(n: number) {
+    if (this.praying && this.overlay?.kind === 'ask') {
+      const pick = this.praying.choices[n];
+      if (!pick) return;
+      this.praying = null;
+      this.overlay = null;
+      pick();
+      this.next();
+      return;
+    }
     const picked = this.asked?.step.answers[n];
     if (!this.asked || !picked || this.overlay?.kind !== 'ask') return;
     this.queue.unshift(...this.fresh(picked.steps, `${this.asked.key}.${n}`));
@@ -471,7 +483,46 @@ export class GameSession {
     this.next();
   }
 
+  /** A priest asks who to bring back, a few at a time. */
+  private pray(priest: { id: string; name: string }, from = 0) {
+    const down = this.roster.fallen.filter((id) => this.nameOf(id));
+    if (!down.length) return;
+    const shown = down.slice(from, from + 3);
+    const price = (id: string) => raiseCost(this.roster, id, this.data.settings.raiseCost);
+    const more = down.length > 3;
+    this.praying = {
+      priest,
+      choices: [
+        ...shown.map((id) => () => this.bringBack(priest, id, price(id))),
+        ...(more ? [() => this.pray(priest, from + 3 < down.length ? from + 3 : 0)] : []),
+        () => undefined,
+      ],
+    };
+    this.overlay = {
+      kind: 'ask',
+      who: priest.id,
+      name: priest.name,
+      text: `Who shall I bring back? You have ${this.economy.gold} gold.`,
+      answers: [...shown.map((id) => `${this.nameOf(id)}: ${price(id)} gold`), ...(more ? ['Someone else'] : []), 'Not now'],
+    };
+    this.changed();
+  }
+
+  private bringBack(priest: { id: string; name: string }, id: string, price: number) {
+    if (this.economy.gold < price) {
+      this.sayBoxes(priest.id, priest.name, `That takes ${price} gold. Come back when you have earned it.`);
+      return;
+    }
+    this.economy = { ...this.economy, gold: this.economy.gold - price };
+    this.roster = raiseMember(this.roster, id);
+    audioManager.playSfx('holy');
+    this.sayBoxes(priest.id, priest.name, `${this.nameOf(id)}, come back to us!`);
+    this.done = () => this.pray(priest);
+  }
+
   private next() {
+    // The question is already on screen.
+    if (this.praying && this.overlay) return;
     for (;;) {
       const page = this.pages.shift();
       if (page) {
@@ -628,11 +679,16 @@ export class GameSession {
     this.note = null;
     this.keeper = thing?.kind === 'person' && thing.sells ? { name: thing.name, sells: thing.sells } : null;
     const shop = this.keeper;
-    // A shopkeeper opens their shop once they have spoken, unless the talk led somewhere else.
-    const after = shop && (() => { if (this.view === 'town' && !this.moved && !this.playing) this.openShop(shop); });
+    const priest = thing?.kind === 'person' && thing.priest ? { id: thing.id, name: thing.name } : null;
+    // A shopkeeper opens their shop once they have spoken, and a priest brings back the fallen, unless the talk led somewhere else.
+    const after = (shop || priest) && (() => {
+      if ((this.view !== 'town' && this.view !== 'hq') || this.moved || this.playing) return;
+      if (priest && this.roster.fallen.length) this.pray(priest);
+      else if (shop && this.view === 'town') this.openShop(shop);
+    });
     const carrying = this.economy.inventory.map((i) => i.itemId);
     if (this.react({ when: 'use', target: thing?.id, ...square, carrying })) return;
-    if (!thing || !this.town) return;
+    if (!thing || (!this.town && thing.kind !== 'person')) return;
     if (thing.kind === 'chest') {
       if (thing.opened) return;
       this.openChest(thing);
@@ -642,6 +698,7 @@ export class GameSession {
     if (after) {
       this.moved = false;
       after();
+      if (priest && !shop && !this.playing) this.speak(priest.id, priest.name, 'Everyone in your Force is well.', () => undefined);
       return;
     }
     if (thing.text) this.speak(thing.id, thing.name, thing.text, () => undefined);
@@ -711,7 +768,7 @@ export class GameSession {
       const { gains } = getMemberProgress(this.roster, u.characterId);
       progress[u.characterId] = { level: u.level, exp: u.exp, gains: addGains(gains, u.gains) };
     }
-    this.roster = { ...this.roster, progress };
+    this.roster = markFallen({ ...this.roster, progress }, engine.units.filter((u) => u.faction === 'player' && !u.alive).map((u) => u.characterId));
     for (const id of engine.found) {
       const item = this.data.items.find((i) => i.id === id);
       if (item) this.economy = addItem(this.economy, item);
@@ -735,12 +792,18 @@ export class GameSession {
       return;
     }
     if (engine.outcome === 'defeat') {
-      this.overlay = null;
-      this.play(this.find({ when: 'lose', mapId }) ?? this.find({ when: 'lost', mapId: '' }), () => {
+      const lost = Math.floor(this.economy.gold / 2);
+      this.economy = { ...this.economy, gold: this.economy.gold - lost };
+      this.queue = [];
+      this.pages = [];
+      if (lost) this.sayBoxes('', '', `You lost ${lost} gold.`);
+      this.done = () => this.play(this.find({ when: 'lose', mapId }) ?? this.find({ when: 'lost', mapId: '' }), () => {
         if (this.moved) this.settle();
         else if (this.townOf(this.story.lastTownId)) this.visitMap('@last');
         else this.toTitle();
       });
+      this.overlay = { kind: 'title', text: 'Game over' };
+      this.changed();
       return;
     }
     const at = this.stops.findIndex((s, i) => i > this.stopIndex() && s.kind === 'battle' && s.refId === mapId);

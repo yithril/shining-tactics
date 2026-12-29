@@ -36,6 +36,42 @@
     "description": "Fire a piercing ice bolt that freezes water tiles into walkable ice."
   },
   {
+    "id": "fire_bolt",
+    "name": "Fire Bolt",
+    "timing": "action",
+    "mpCost": 5,
+    "range": [
+      1,
+      4
+    ],
+    "shape": "line",
+    "element": "fire",
+    "power": 10,
+    "effects": [
+      "damage",
+      "transform_tile"
+    ],
+    "description": "Hurl fire in a line. Melts ice under whoever stands on it."
+  },
+  {
+    "id": "rock_slide",
+    "name": "Rock Slide",
+    "timing": "action",
+    "mpCost": 5,
+    "range": [
+      1,
+      3
+    ],
+    "shape": "line",
+    "element": "earth",
+    "power": 9,
+    "effects": [
+      "damage",
+      "transform_tile"
+    ],
+    "description": "Send rocks tumbling in a line. Bridges pits for a few rounds."
+  },
+  {
     "id": "heal",
     "name": "Heal",
     "timing": "action",

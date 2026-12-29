@@ -1,3 +1,4 @@
+import { isKind } from '../../engine/spells';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { lookOf, weaponOf } from '../../engine/looks';
 import { guessHit, type MoveSlot } from '../../engine/signature';
@@ -136,7 +137,7 @@ function Watch({ c, slot, move, asset, run }: { c: CharacterDef; slot: MoveSlot;
     // The other moves step aside, so this is the one that plays.
     return slot === 'signature' ? { ...changed, signature: { ...changed.signature!, when: 'always' } } : { ...changed, signature: undefined };
   }, [c, slot, move]);
-  const kind = Boolean(spell?.effects.some((e) => e === 'heal' || e === 'apply_haste'));
+  const kind = Boolean(spell && isKind(spell));
   const other = foeFor(s.characters, c, kind);
   const victim = slot === 'hurt' || slot === 'fallen';
   const { payload, timing } = usePreview(victim ? other : actor, victim ? actor : other, spell?.id ?? 'attack', slot === 'signature' ? 'crit' : slot === 'fallen' ? 'ko' : 'hit');

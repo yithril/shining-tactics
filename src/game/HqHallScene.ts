@@ -5,7 +5,7 @@ import {
   getSolidAt,
   isTownTileWalkable,
   nearestFreeSquare,
-  type LivePortal,
+  type LivePortal, type LiveThing,
   type TownState,
 } from '../engine/townEngine';
 import type { AssetManifestEntry, TileDef } from '../schemas/gameSchemas';
@@ -14,7 +14,8 @@ import { loadPictures, type MapFigure } from './figures';
 import { createPerson, createThingSprite } from './thingArt';
 import { TileArt } from './tileArt';
 import { audioManager } from '../engine/audio';
-import { getMemberTitle, visibleCandidates, type RecruitCandidate, type RosterState } from '../engine/roster';
+import { createWisp } from './wispArt';
+import { getMemberTitle, isFallen, visibleCandidates, type RecruitCandidate, type RosterState } from '../engine/roster';
 import type { ComboTitle } from '../schemas/gameSchemas';
 
 export interface HqHallSceneConfig {
@@ -29,6 +30,8 @@ export interface HqHallSceneConfig {
   /** Squares each second. */
   walkSpeed: number;
   onExit: (portal: LivePortal) => void;
+  /** The player spoke to someone who lives here, such as a priest. */
+  onTalk: (thing: LiveThing) => void;
 }
 
 type Direction = 'left' | 'right' | 'up' | 'down';
@@ -101,6 +104,8 @@ export class HqHallScene extends Phaser.Scene {
   private facing: Direction = 'up';
   private activeMove: ActiveMove | null = null;
   private dialogueOpen = false;
+  /** Someone is talking over the picture. */
+  private frozen = false;
   private isDestroyed = false;
   private bumpCooldown = 0;
   private gamepadConfirmLock = 0;
@@ -145,7 +150,7 @@ export class HqHallScene extends Phaser.Scene {
       : null;
 
     const onKeyDown = (ev: KeyboardEvent) => {
-      if (this.isDestroyed) return;
+      if (this.isDestroyed || this.frozen) return;
       if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(ev.key)) {
         ev.preventDefault();
       }
@@ -171,7 +176,7 @@ export class HqHallScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown', onKeyDown);
 
     this.input.on('pointerdown', (ptr: Phaser.Input.Pointer) => {
-      if (this.isDestroyed) return;
+      if (this.isDestroyed || this.frozen) return;
       if (this.dialogueOpen) {
         this.dialogueOpen = false;
         this.dialogueContainer.setVisible(false);
@@ -185,6 +190,7 @@ export class HqHallScene extends Phaser.Scene {
         this.selectNpc(npc);
         return;
       }
+      if (this.talkTo(col, row)) return;
       const dx = col - this.playerCol;
       const dy = row - this.playerRow;
       if (dx === 0 && dy === 0) {
@@ -208,7 +214,7 @@ export class HqHallScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number) {
-    if (this.isDestroyed) return;
+    if (this.isDestroyed || this.frozen) return;
     let dt = Math.min(delta, 50) / 1000;
     if (this.bumpCooldown > 0) this.bumpCooldown -= dt;
     if (this.gamepadConfirmLock > 0) this.gamepadConfirmLock -= dt;
@@ -257,6 +263,12 @@ export class HqHallScene extends Phaser.Scene {
       this.interactFacing();
       this.gamepadConfirmLock = 0.24;
     }
+  }
+
+  setFrozen(frozen: boolean) {
+    this.frozen = frozen;
+    // The button that ended the talk must not start it again.
+    this.gamepadConfirmLock = 0.24;
   }
 
   public updateRoster(nextRoster: RosterState, celebrateMemberId?: string) {
@@ -372,9 +384,14 @@ export class HqHallScene extends Phaser.Scene {
     badge.fillStyle(isActive ? 0xffe875 : 0x7af0ff, 1);
     badge.fillRect(-2, -20, 4, 2);
 
-    const { figure, container } = createPerson(this, this.cfg.lookFor(candidate.id), [badge]);
-    figure.still = true;
-    const c = container.setPosition(col * 32 + 16, row * 32 + 16).setDepth(9);
+    const fallen = isFallen(this.roster, candidate.id);
+    const make = () => {
+      const { figure, container } = createPerson(this, this.cfg.lookFor(candidate.id), [badge]);
+      figure.still = true;
+      return container;
+    };
+    if (fallen) badge.destroy();
+    const c = (fallen ? createWisp(this, candidate.wisp) : make()).setPosition(col * 32 + 16, row * 32 + 16).setDepth(9);
     this.npcSprites.set(candidate.id, c);
   }
 
@@ -417,9 +434,16 @@ export class HqHallScene extends Phaser.Scene {
   private interactFacing() {
     const { dx, dy } = this.dirToDelta(this.facing);
     const npc = this.getNpcAt(this.playerCol + dx, this.playerRow + dy);
-    if (npc) {
-      this.selectNpc(npc);
-    }
+    if (npc) this.selectNpc(npc);
+    else this.talkTo(this.playerCol + dx, this.playerRow + dy);
+  }
+
+  private talkTo(col: number, row: number): boolean {
+    const thing = getSolidAt(this.hall, col, row);
+    if (thing?.kind !== 'person') return false;
+    audioManager.playSfx('ui_confirm');
+    this.cfg.onTalk(thing);
+    return true;
   }
 
   private selectNpc(info: PlacedNpc) {
@@ -437,6 +461,7 @@ export class HqHallScene extends Phaser.Scene {
     const titleStr = getMemberTitle(this.roster, c.id, this.cfg.comboTitles);
     const bond = this.roster.bonds[c.id] ?? 0;
 
+    const fallen = isFallen(this.roster, c.id);
     const g = this.add.graphics();
     g.fillStyle(0x05091a, 0.8); g.fillRect(18, 178, 448, 82);
     g.fillStyle(0x070e26, 1); g.fillRect(16, 176, 448, 82);
@@ -445,12 +470,14 @@ export class HqHallScene extends Phaser.Scene {
 
     g.fillStyle(0xffe875, 1); g.fillRect(25, 185, 66, 66);
     g.fillStyle(0x101d42, 1); g.fillRect(27, 187, 62, 62);
-    g.fillStyle(this.hex(c.palette.primary), 1); g.fillRect(35, 224, 46, 25);
-    g.fillStyle(0xf2c39e, 1); g.fillRect(45, 198, 26, 24);
-    g.fillStyle(this.hex(c.palette.accent), 1); g.fillRect(41, 191, 34, 9);
-    g.fillStyle(0x1a2338, 1); g.fillRect(50, 208, 4, 3); g.fillRect(62, 208, 4, 3);
+    if (!fallen) {
+      g.fillStyle(this.hex(c.palette.primary), 1); g.fillRect(35, 224, 46, 25);
+      g.fillStyle(0xf2c39e, 1); g.fillRect(45, 198, 26, 24);
+      g.fillStyle(this.hex(c.palette.accent), 1); g.fillRect(41, 191, 34, 9);
+      g.fillStyle(0x1a2338, 1); g.fillRect(50, 208, 4, 3); g.fillRect(62, 208, 4, 3);
+    }
 
-    const status = info.isActive ? 'ACTIVE FORCE' : `BOND ${bond}/${c.minBond}`;
+    const status = fallen ? 'FALLEN' : info.isActive ? 'ACTIVE FORCE' : `BOND ${bond}/${c.minBond}`;
     const hdr = this.add.text(104, 184, `${c.name.toUpperCase()} · ${titleStr.toUpperCase()} · ${status}`, {
       ...SHARP_TEXT,
       fontSize: '9px',
@@ -458,7 +485,7 @@ export class HqHallScene extends Phaser.Scene {
       fontStyle: 'bold',
     });
 
-    const quote = this.add.text(104, 203, c.quote.slice(0, 96), {
+    const quote = this.add.text(104, 203, fallen ? '...find a priest...' : c.quote.slice(0, 96), {
       ...SHARP_TEXT,
       fontSize: '9px',
       color: '#ffffff',
@@ -475,6 +502,7 @@ export class HqHallScene extends Phaser.Scene {
       .setOrigin(1, 0);
 
     this.dialogueContainer.add([g, hdr, quote, hint]);
+    if (fallen) this.dialogueContainer.add(createWisp(this, c.wisp).setPosition(58, 220).setScale(1.8));
   }
 
   private drawInterior() {

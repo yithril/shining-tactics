@@ -220,7 +220,7 @@ function Place({ id }: { id: string }) {
   const addReady = (v: ReadyVillager, at: { col: number; row: number }) => {
     let who = '';
     oneUndo(
-      () => { who = addThing('person', { name: v.name, color: v.color, accent: v.accent, artWords: v.artWords, sells: v.shop ? firstStock(s.items) : undefined }, at); },
+      () => { who = addThing('person', { name: v.name, color: v.color, accent: v.accent, artWords: v.artWords, sells: v.shop ? firstStock(s.items) : undefined, priest: v.priest }, at); },
       () => s.addLink({ mapId: id, when: 'talk', target: who, steps: [{ do: 'say', who, text: v.says }] }, `${who}_talk`),
     );
   };

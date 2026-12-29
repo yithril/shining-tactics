@@ -100,6 +100,8 @@ export const SkillSchema = z.object({
     ]),
   ),
   description: z.string(),
+  /** Rounds that ground changed by this spell stays changed. Left out, the tile decides. */
+  groundTurns: z.number().int().min(1).max(99).optional(),
   timeline: z.array(VfxStepSchema).optional(),
   /** Left out, it is in their hand. */
   appears: SpellSpotSchema.optional(),
@@ -252,6 +254,8 @@ export const CharacterDefSchema = z.object({
   startBond: z.number().int().min(0).max(5).optional(),
   rivalId: z.string().optional(),
   quote: z.string().optional(),
+  /** Heroes only: the colour of their wisp after they fall. Without one, their trim colour. */
+  wispColor: z.string().optional(),
   /** What they hold: heroes when they join, monsters in every battle. */
   gear: GearSchema.optional(),
   /** Monsters only: what they usually have on them. */
@@ -463,6 +467,8 @@ export const TownThingSchema = z.object({
   startsHidden: z.boolean().optional(),
   /** Shopkeepers: the items they sell. Their shop opens once they have spoken. */
   sells: z.array(z.string()).optional(),
+  /** People: brings back fallen heroes, once they have spoken. */
+  priest: z.boolean().optional(),
   /** People: a hero or monster from the cast, standing here instead of a villager of this town. */
   characterId: z.string().optional(),
   /** Gone from here once they are in the Force. */
@@ -648,6 +654,8 @@ export const GameSettingsSchema = z.object({
   promoteLevel: z.number().int().min(1).max(99),
   /** Herbs every hero has in each battle, on top of what is in the bag. */
   freeHerbs: z.number().int().min(0).max(9).default(2),
+  /** Gold a priest asks to bring a hero back, for each of their levels. */
+  raiseCost: z.number().int().min(0).max(999).default(10),
   /** Sounds that replace the starter ones: which sound, and its file. */
   sounds: z.record(z.string(), z.string()).optional(),
 });

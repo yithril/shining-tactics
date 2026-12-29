@@ -1,3 +1,4 @@
+import { isKind } from '../../engine/spells';
 import { useState } from 'react';
 import { lookOf, spotFor } from '../../engine/looks';
 import { ENEMY_SPOT, HERO_SPOT } from '../../game/BattleCutsceneScene';
@@ -35,7 +36,7 @@ function SpotPage({ skillId, whoId }: { skillId: string; whoId?: string }) {
   const learns = s.disciplines.filter((d) => d.unlocks.some((u) => u.skillId === skillId)).map((d) => d.id);
   const drawn = s.characters.filter((c) => c.battleArt && c.faction === 'player');
   const caster = who ?? drawn.find((c) => c.disciplines.some((d) => learns.includes(d))) ?? drawn[0] ?? s.characters[0];
-  const kind = skill.effects.some((e) => e === 'heal' || e === 'apply_haste');
+  const kind = isKind(skill);
   const target = foeFor(s.characters, caster, kind);
   // Showing the spell's usual spot, whatever this caster does.
   const { payload, timing } = usePreview(who ?? caster, target, skillId);

@@ -24,6 +24,8 @@ export interface RecruitCandidate {
     cape: string;
     accent: string;
   };
+  /** The colour of their wisp after they fall. */
+  wisp: string;
 }
 
 export interface RosterState {
@@ -35,6 +37,8 @@ export interface RosterState {
   candidates: readonly RecruitCandidate[];
   /** Heroes a scene has introduced. */
   met: string[];
+  /** Heroes who fell and have not been brought back. They keep their place in the Force until someone else takes it. */
+  fallen: string[];
 }
 
 export function createInitialRoster(candidates: readonly RecruitCandidate[]): RosterState {
@@ -49,8 +53,22 @@ export function createInitialRoster(candidates: readonly RecruitCandidate[]): Ro
     progress: {},
     candidates,
     met: [],
+    fallen: [],
   };
 }
+
+export const isFallen = (state: RosterState, id: string) => state.fallen.includes(id);
+
+/** What a priest asks for bringing this hero back. */
+export const raiseCost = (state: RosterState, id: string, perLevel: number) => perLevel * getMemberProgress(state, id).level;
+
+/** Remembers who fell. The leader never stays down: losing them loses the battle. */
+export function markFallen(state: RosterState, ids: readonly string[]): RosterState {
+  const down = ids.filter((id) => !isFallen(state, id) && getCandidateById(state, id)?.isLeader === false);
+  return down.length ? { ...state, fallen: [...state.fallen, ...down] } : state;
+}
+
+export const raiseMember = (state: RosterState, id: string): RosterState => ({ ...state, fallen: state.fallen.filter((x) => x !== id) });
 
 /** Everyone who can currently be seen at HQ. */
 export function visibleCandidates(state: RosterState): RecruitCandidate[] {
@@ -95,6 +113,7 @@ export function canRecruitMember(
   if (state.activeIds.includes(candidateId)) {
     return { ok: false, reason: `${candidate.name} is already in your Force.` };
   }
+  if (isFallen(state, candidateId)) return { ok: false, reason: `${candidate.name} has fallen. A priest has to bring them back first.` };
 
   // Enforce hard cap: 1 Leader + max 11 recruited allies (12 total)
   if (getNonLeaderCount(state) >= MAX_NON_LEADER_ALLIES || state.activeIds.length >= MAX_FORCE_SIZE) {
@@ -231,6 +250,7 @@ export function promoteMember(
   const refuse = (message: string) => ({ state, ok: false, message });
   if (!member) return refuse('Member not found.');
   if (!state.activeIds.includes(memberId)) return refuse(`${member.name} must be in the Force to be promoted.`);
+  if (isFallen(state, memberId)) return refuse(`${member.name} has fallen. A priest has to bring them back first.`);
   if (state.promotions[memberId]?.length) return refuse(`${member.name} has already been promoted.`);
   if (getMemberProgress(state, memberId).level < promoteLevel) return refuse(`${member.name} can be promoted at level ${promoteLevel}.`);
   const choice = getPromotionOptions(state, memberId, disciplines, comboTitles).find((o) => o.disciplineId === disciplineId);

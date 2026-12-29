@@ -7,6 +7,7 @@ import {
   getMemberPromotion,
   getMemberTitle,
   getNonLeaderCount,
+  isFallen,
   getPromotionOptions,
   MAX_FORCE_SIZE,
   MAX_NON_LEADER_ALLIES,
@@ -14,6 +15,7 @@ import {
 } from '../engine/roster';
 import type { AssetManifestEntry, CharacterDef, ComboTitle, Discipline, Skill } from '../schemas/gameSchemas';
 import { BattlePicture, MapPicture } from './Figure';
+import { WispPicture } from './WispPicture';
 
 interface HqRosterViewProps {
   roster: RosterState;
@@ -202,7 +204,7 @@ export function HqRosterView({
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  {def && <MapPicture look={lookOf(def, getMemberPromotion(roster, m.id))} assets={assets} size={40} />}
+                  {isFallen(roster, m.id) ? <WispPicture color={m.wisp} /> : def && <MapPicture look={lookOf(def, getMemberPromotion(roster, m.id))} assets={assets} size={40} />}
                   <div style={{ minWidth: 0 }}>
                     <div style={{ fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {m.name} {m.isLeader ? '★' : ''}
@@ -214,7 +216,9 @@ export function HqRosterView({
                 </div>
 
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                  {hasChoices && level >= promoteLevel ? (
+                  {isFallen(roster, m.id) ? (
+                    <span style={{ flex: 1, fontSize: 10, color: '#ffb0b8', alignSelf: 'center' }}>Fallen. A priest can bring them back.</span>
+                  ) : hasChoices && level >= promoteLevel ? (
                     <button
                       onClick={() => { setPicked(null); setPromotingId(m.id); }}
                       style={{
@@ -293,7 +297,7 @@ export function HqRosterView({
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span
+                  {isFallen(roster, c.id) ? <WispPicture color={c.wisp} size={30} /> : <span
                     style={{
                       width: 26,
                       height: 26,
@@ -303,7 +307,7 @@ export function HqRosterView({
                       display: 'inline-block',
                       flexShrink: 0,
                     }}
-                  />
+                  />}
                   <div>
                     <div style={{ fontSize: 12, fontWeight: 700 }}>{c.name}</div>
                     <div style={{ fontSize: 10, color: 'var(--muted)' }}>
@@ -319,11 +323,11 @@ export function HqRosterView({
                 )}
 
                 <div style={{ fontSize: 10, color: 'var(--muted)', fontStyle: 'italic' }}>
-                  "{c.quote}"
+                  {isFallen(roster, c.id) ? 'Fallen. A priest can bring them back.' : `"${c.quote}"`}
                 </div>
 
                 <div style={{ display: 'flex', gap: 6, marginTop: 'auto' }}>
-                  {bond < c.minBond && (
+                  {bond < c.minBond && !isFallen(roster, c.id) && (
                     <button
                       onClick={() => onBoostBond(c.id)}
                       style={{

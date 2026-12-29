@@ -144,6 +144,14 @@
       {
         "level": 3,
         "skillId": "slow"
+      },
+      {
+        "level": 5,
+        "skillId": "fire_bolt"
+      },
+      {
+        "level": 7,
+        "skillId": "rock_slide"
       }
     ]
   },
