@@ -1,0 +1,114 @@
+{
+  "id": "ch1_frozen_bridge",
+  "name": "Frozen Bridge",
+  "chapter": "Act 1 Â· Chapter 1",
+  "cols": 21,
+  "rows": 12,
+  "tileSize": 32,
+  "rowsData": [
+    "GGGGGGGGWWWWWGGGGGGGG",
+    "GGGGGGGGGWWWWWGGGGGGG",
+    "GGGGGGGGGGWWWWWGGGRRR",
+    "GGGRRRGGGWWWWWWGGRRGG",
+    "GGRRGRRWWWWWWWGGGRRGG",
+    "GGRGGGRWWWWWWWRGGGRRG",
+    "GGRRGGRWWWWWWWRRGGGRG",
+    "GGGRGGGWWWWWWWGRRGRRG",
+    "GGRRGGWWWWWWWGGGRRRGG",
+    "RRRGGWWWWWWGGGGGGGGGG",
+    "GGGGGGWWWWWGGGGGGGGGG",
+    "GGGGGGGGWWWWWWGGGGGGG"
+  ],
+  "topRows": [
+    "TTTTTTT........TTTTTT",
+    "TTTTTTT..........TTT.",
+    "TTTTT.TE.......E.....",
+    "TT...................",
+    "T......KKKKKKK..E....",
+    "T......XXXXXXX.......",
+    "T......YYYYYYY.......",
+    ".......QQQQQQQ......T",
+    "....................T",
+    "............TT..E..TT",
+    "TTTT.........TT..TTTT",
+    "TTTTTTT........TTTTTT"
+  ],
+  "tileSet": "Outdoors",
+  "strategies": {
+    "boss_varn": [
+      "general"
+    ],
+    "goblin_raider": [
+      "hunt_weakest",
+      "hunt_healer",
+      "hunt_closest",
+      "hunt_toughest"
+    ]
+  },
+  "placements": [
+    {
+      "characterId": "boss_varn",
+      "col": 18,
+      "row": 6
+    },
+    {
+      "characterId": "goblin_raider",
+      "col": 15,
+      "row": 5
+    },
+    {
+      "characterId": "goblin_raider",
+      "col": 14,
+      "row": 8
+    },
+    {
+      "characterId": "goblin_raider",
+      "col": 16,
+      "row": 3
+    },
+    {
+      "characterId": "goblin_raider",
+      "col": 16,
+      "row": 6
+    },
+    {
+      "characterId": "goblin_shaman",
+      "col": 17,
+      "row": 6
+    }
+  ],
+  "startSquares": [
+    {
+      "col": 5,
+      "row": 5
+    },
+    {
+      "col": 3,
+      "row": 5
+    },
+    {
+      "col": 2,
+      "row": 7
+    },
+    {
+      "col": 4,
+      "row": 4
+    },
+    {
+      "col": 5,
+      "row": 6
+    },
+    {
+      "col": 4,
+      "row": 6
+    }
+  ],
+  "exitSquare": {
+    "col": 0,
+    "row": 9
+  },
+  "win": {
+    "kind": "all"
+  },
+  "winFlag": "ch1_cleared"
+}

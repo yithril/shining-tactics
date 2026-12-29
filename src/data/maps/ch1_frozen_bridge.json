@@ -1,7 +1,7 @@
 {
   "id": "ch1_frozen_bridge",
   "name": "Frozen Bridge",
-  "chapter": "Act 1 \u00c2\u00b7 Chapter 1",
+  "chapter": "Act 1 Â· Chapter 1",
   "cols": 21,
   "rows": 12,
   "tileSize": 32,
@@ -43,6 +43,10 @@
       "hunt_healer",
       "hunt_closest",
       "hunt_toughest"
+    ],
+    "goblin_spearman": [
+      "hunt_closest",
+      "hunt_weakest"
     ]
   },
   "placements": [
@@ -67,7 +71,7 @@
       "row": 3
     },
     {
-      "characterId": "goblin_raider",
+      "characterId": "goblin_spearman",
       "col": 16,
       "row": 6
     },
@@ -75,6 +79,11 @@
       "characterId": "goblin_shaman",
       "col": 17,
       "row": 6
+    },
+    {
+      "characterId": "goblin_fire_mage",
+      "col": 17,
+      "row": 5
     }
   ],
   "startSquares": [

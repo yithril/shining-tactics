@@ -94,7 +94,8 @@ const MOMENTS: Record<MoveSlot, (side: string) => string> = {
   attack2: BLOW,
   attack3: BLOW,
   attack4: BLOW,
-  steal: (side) => `The person they steal from stands to the ${side}. Quick, light and silent, then back to the first pose. `,
+  attack5: BLOW,
+  steal: (side) => `The person they steal from stands to the ${side}. Sly, light and silent, never a punch, a lunge or a blow, then back to the first pose. `,
   cheap: (side) => `They have just burst in on someone looking the other way, far to the ${side}, and the blow goes that way. Quick and sneaky, then back to the first pose. `,
   cast: (side) => `Gathers power, holds it, then lets it go toward the ${side}, then back to the first pose. `,
   rest: () => 'A calm, slow movement while waiting on the same spot, that ends exactly where it began, so it can repeat without a jump. ',
@@ -111,7 +112,7 @@ export const moveRequest = (words: string, ready: string, hero: boolean, fix = '
       first_frame: png(ready),
       action: `${clip(words, 420)}. ${fix.trim() ? `${clip(fix, 200)}. ` : ''}`
         + MOMENTS[slot](hero ? 'left' : 'right')
-        + (creature ? 'It keeps its own kind of body and never grows human arms or legs. ' : 'The front fist stays closed. ')
+        + (creature ? 'It keeps its own kind of body and never grows human arms or legs. ' : slot === 'steal' ? 'Both hands are empty, with nimble open fingers. ' : 'The front fist stays closed. ')
         + 'No weapon, no magic and no effects are drawn. The same face, clothes and colours all the time, the whole body inside the picture.',
       frame_count: MOVE_PICTURES[slot],
       ...(slot === 'rest' ? { last_frame: png(ready) } : {}),

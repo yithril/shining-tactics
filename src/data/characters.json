@@ -3445,6 +3445,81 @@
               }
             }
           ]
+        },
+        "moves": {
+          "cast": {
+            "words": "A joyful round chef celebrating: crouches down, then jumps up high off the ground with both arms thrown up in the air and both feet kicked out, belly bouncing, lands, and does a second happy little hop with one fist pumped up, seen from behind the whole time",
+            "assetId": "set__truffles_promoted_cast__move_my8vva881",
+            "pictures": 13,
+            "marks": [
+              {
+                "x": 0.247,
+                "y": 0.54,
+                "angle": -41
+              },
+              {
+                "x": 0.252,
+                "y": 0.619,
+                "angle": -50
+              },
+              {
+                "x": 0.206,
+                "y": 0.414,
+                "angle": -52
+              },
+              {
+                "x": 0.206,
+                "y": 0.377,
+                "angle": -56
+              },
+              {
+                "x": 0.21,
+                "y": 0.408,
+                "angle": -53
+              },
+              {
+                "x": 0.205,
+                "y": 0.408,
+                "angle": -57
+              },
+              {
+                "x": 0.214,
+                "y": 0.371,
+                "angle": -51
+              },
+              {
+                "x": 0.23,
+                "y": 0.381,
+                "angle": -42
+              },
+              {
+                "x": 0.231,
+                "y": 0.43,
+                "angle": -47
+              },
+              {
+                "x": 0.248,
+                "y": 0.396,
+                "angle": -31
+              },
+              {
+                "x": 0.228,
+                "y": 0.404,
+                "angle": -44
+              },
+              {
+                "x": 0.22,
+                "y": 0.446,
+                "angle": -50
+              },
+              {
+                "x": 0.252,
+                "y": 0.557,
+                "angle": -42
+              }
+            ],
+            "hit": 10
+          }
         }
       }
     ],
@@ -3582,7 +3657,85 @@
     "frontAssetId": "set__truffles__front_my8dqchl0",
     "backAssetId": "set__truffles__back_my8dr7570",
     "picturesLocked": true,
-    "castWords": "warm and tender-hearted: his other hand laid over his heart the whole time, head tilted gently to one side, round body leaning in kindly, still seen from behind",
+    "castWords": "a joyful celebration: jumps high with both arms thrown up and feet kicked out, then a happy pump of the fist, seen from behind the whole time",
+    "moves": {
+      "cast": {
+        "words": "A joyful round chef celebrating: crouches down, then jumps up high off the ground with both arms thrown up in the air and both feet kicked out, belly bouncing, lands, and does a second happy little hop with one fist pumped up, seen from behind the whole time",
+        "assetId": "set__truffles_cast__move_my8vufze1",
+        "pictures": 13,
+        "marks": [
+          {
+            "x": 0.244,
+            "y": 0.501,
+            "angle": -35
+          },
+          {
+            "x": 0.218,
+            "y": 0.604,
+            "angle": -50
+          },
+          {
+            "x": 0.194,
+            "y": 0.469,
+            "angle": -60
+          },
+          {
+            "x": 0.245,
+            "y": 0.36,
+            "angle": -47
+          },
+          {
+            "x": 0.25,
+            "y": 0.373,
+            "angle": -51
+          },
+          {
+            "x": 0.246,
+            "y": 0.38,
+            "angle": -50
+          },
+          {
+            "x": 0.238,
+            "y": 0.406,
+            "angle": -47
+          },
+          {
+            "x": 0.223,
+            "y": 0.439,
+            "angle": -56
+          },
+          {
+            "x": 0.216,
+            "y": 0.5,
+            "angle": -50
+          },
+          {
+            "x": 0.273,
+            "y": 0.388,
+            "angle": -15
+          },
+          {
+            "x": 0.258,
+            "y": 0.398,
+            "angle": -64
+          },
+          {
+            "x": 0.203,
+            "y": 0.46,
+            "angle": -50
+          },
+          {
+            "x": 0.175,
+            "y": 0.559,
+            "angle": -45
+          }
+        ],
+        "skip": [
+          4
+        ],
+        "hit": 10
+      }
+    },
     "head": {
       "x": 0.5,
       "top": 0.06,
@@ -3846,6 +3999,81 @@
               }
             }
           ]
+        },
+        "moves": {
+          "cast": {
+            "words": "A shaman's rain dance on the spot, his back and red cape to the viewer in every picture, never turning around, face never seen: lifts his left knee very high and stomps, lifts his right knee very high and stomps, body bending low and swaying from side to side, both arms raised and waving at the sky, cape swinging, then stamps down with both arms spread wide",
+            "assetId": "set__nahuato_promoted_cast__move_my8vwue81",
+            "pictures": 13,
+            "marks": [
+              {
+                "x": 0.147,
+                "y": 0.511,
+                "angle": -36
+              },
+              {
+                "x": 0.173,
+                "y": 0.486,
+                "angle": -12
+              },
+              {
+                "x": 0.139,
+                "y": 0.461,
+                "angle": -47
+              },
+              {
+                "x": 0.245,
+                "y": 0.245,
+                "angle": 8
+              },
+              {
+                "x": 0.297,
+                "y": 0.217,
+                "angle": 7
+              },
+              {
+                "x": 0.245,
+                "y": 0.308,
+                "angle": 19
+              },
+              {
+                "x": 0.138,
+                "y": 0.421,
+                "angle": -50
+              },
+              {
+                "x": 0.242,
+                "y": 0.249,
+                "angle": 1
+              },
+              {
+                "x": 0.299,
+                "y": 0.218,
+                "angle": 7
+              },
+              {
+                "x": 0.244,
+                "y": 0.328,
+                "angle": 20
+              },
+              {
+                "x": 0.18,
+                "y": 0.445,
+                "angle": -17
+              },
+              {
+                "x": 0.14,
+                "y": 0.518,
+                "angle": -51
+              },
+              {
+                "x": 0.15,
+                "y": 0.561,
+                "angle": -55
+              }
+            ],
+            "hit": 10
+          }
         }
       }
     ],
@@ -3983,7 +4211,83 @@
     "frontAssetId": "set__nahuato__front_my8e2nzg1",
     "backAssetId": "set__nahuato__back_my8e3rc00",
     "picturesLocked": true,
-    "castWords": "solemn and commanding, like a priest at a temple: chest out, chin high, slow and weighty movements, seen from behind the whole time, back toward the viewer",
+    "castWords": "a shaman's dance: knees lifted high, stomping and swaying with both arms waving at the sky, seen from behind the whole time",
+    "moves": {
+      "cast": {
+        "words": "A shaman's rain dance on the spot, his back to the viewer in every picture, never turning around, face never seen: lifts his left knee very high and stomps, lifts his right knee very high and stomps, body bending low and swaying from side to side, both arms raised and waving at the sky, feathers and tail swinging, then stamps down with both arms spread wide",
+        "assetId": "set__nahuato_cast__move_my8vwue10",
+        "pictures": 13,
+        "marks": [
+          {
+            "x": 0.266,
+            "y": 0.46,
+            "angle": -35
+          },
+          {
+            "x": 0.302,
+            "y": 0.442,
+            "angle": -16
+          },
+          {
+            "x": 0.244,
+            "y": 0.481,
+            "angle": -34
+          },
+          {
+            "x": 0.197,
+            "y": 0.512,
+            "angle": -55
+          },
+          {
+            "x": 0.265,
+            "y": 0.576,
+            "angle": -55
+          },
+          {
+            "x": 0.365,
+            "y": 0.535,
+            "angle": -20,
+            "behind": true
+          },
+          {
+            "x": 0.385,
+            "y": 0.384,
+            "angle": 10
+          },
+          {
+            "x": 0.237,
+            "y": 0.273,
+            "angle": -41
+          },
+          {
+            "x": 0.384,
+            "y": 0.212,
+            "angle": 10
+          },
+          {
+            "x": 0.31,
+            "y": 0.22,
+            "angle": -5
+          },
+          {
+            "x": 0.178,
+            "y": 0.445,
+            "angle": -60
+          },
+          {
+            "x": 0.188,
+            "y": 0.496,
+            "angle": -60
+          },
+          {
+            "x": 0.197,
+            "y": 0.509,
+            "angle": -55
+          }
+        ],
+        "hit": 10
+      }
+    },
     "head": {
       "x": 0.55,
       "top": 0.03,
@@ -4245,6 +4549,91 @@
               }
             }
           ]
+        },
+        "moves": {
+          "cast": {
+            "words": "A karate master's punch, his back to the viewer in every picture, never turning around: sinks into a low wide stance and pulls his fist far back to his hip, holds it tense, then lunges a long step forward and punches straight ahead with his whole body, arm fully stretched out at shoulder height, back leg stretched straight behind him, long hair and robe snapping, and holds the stretched punch",
+            "assetId": "set__lucien_promoted_cast__move_my8w3jz51",
+            "pictures": 13,
+            "marks": [
+              {
+                "x": 0.256,
+                "y": 0.457,
+                "angle": -35
+              },
+              {
+                "x": 0.27,
+                "y": 0.42,
+                "angle": -3
+              },
+              {
+                "x": 0.285,
+                "y": 0.408,
+                "angle": 10
+              },
+              {
+                "x": 0.449,
+                "y": 0.586,
+                "angle": 10,
+                "behind": true
+              },
+              {
+                "x": 0.491,
+                "y": 0.587,
+                "angle": 18,
+                "behind": true
+              },
+              {
+                "x": 0.504,
+                "y": 0.58,
+                "angle": 24,
+                "behind": true
+              },
+              {
+                "x": 0.524,
+                "y": 0.556,
+                "angle": 28,
+                "behind": true
+              },
+              {
+                "x": 0.588,
+                "y": 0.48,
+                "angle": 30,
+                "behind": true
+              },
+              {
+                "x": 0.605,
+                "y": 0.604,
+                "angle": 38,
+                "behind": true
+              },
+              {
+                "x": 0.617,
+                "y": 0.581,
+                "angle": 38,
+                "behind": true
+              },
+              {
+                "x": 0.612,
+                "y": 0.577,
+                "angle": 38,
+                "behind": true
+              },
+              {
+                "x": 0.603,
+                "y": 0.58,
+                "angle": 38,
+                "behind": true
+              },
+              {
+                "x": 0.628,
+                "y": 0.595,
+                "angle": 38,
+                "behind": true
+              }
+            ],
+            "hit": 8
+          }
         }
       }
     ],
@@ -4382,8 +4771,88 @@
     "frontAssetId": "set__lucien__front_my8e5jxt0",
     "backAssetId": "set__lucien__back_my8e6k580",
     "picturesLocked": true,
-    "castWords": "stern and utterly focused, perfectly still",
-    "castPose": "pray",
+    "castWords": "like a karate master: sinks low and pulls his fist back to his hip, then lunges and punches straight forward, arm fully stretched, seen from behind the whole time",
+    "moves": {
+      "cast": {
+        "words": "A karate master's punch, his back to the viewer in every picture, never turning around: sinks into a low wide stance and pulls his fist far back to his hip, holds it tense, then lunges a long step forward and punches straight ahead with his whole body, arm fully stretched out at shoulder height, back leg stretched straight behind him, long hair and robe snapping, and holds the stretched punch",
+        "assetId": "set__lucien_cast__move_my8w3jz30",
+        "pictures": 13,
+        "marks": [
+          {
+            "x": 0.284,
+            "y": 0.472,
+            "angle": -35
+          },
+          {
+            "x": 0.303,
+            "y": 0.439,
+            "angle": -10
+          },
+          {
+            "x": 0.308,
+            "y": 0.421,
+            "angle": 7
+          },
+          {
+            "x": 0.329,
+            "y": 0.424,
+            "angle": 3
+          },
+          {
+            "x": 0.38,
+            "y": 0.434,
+            "angle": 9
+          },
+          {
+            "x": 0.435,
+            "y": 0.488,
+            "angle": 9,
+            "behind": true
+          },
+          {
+            "x": 0.48,
+            "y": 0.47,
+            "angle": 20,
+            "behind": true
+          },
+          {
+            "x": 0.6,
+            "y": 0.48,
+            "angle": 28,
+            "behind": true
+          },
+          {
+            "x": 0.752,
+            "y": 0.439,
+            "angle": 35
+          },
+          {
+            "x": 0.705,
+            "y": 0.472,
+            "angle": 35
+          },
+          {
+            "x": 0.6,
+            "y": 0.46,
+            "angle": 35,
+            "behind": true
+          },
+          {
+            "x": 0.6,
+            "y": 0.45,
+            "angle": 35,
+            "behind": true
+          },
+          {
+            "x": 0.6,
+            "y": 0.45,
+            "angle": 35,
+            "behind": true
+          }
+        ],
+        "hit": 10
+      }
+    },
     "head": {
       "x": 0.47,
       "top": 0.13,
@@ -5757,6 +6226,89 @@
               ]
             }
           }
+        },
+        "moves": {
+          "attack": {
+            "words": "A gunner aiming and firing on the spot, feet never moving, his back to the viewer, body turned a little to the left: brings both fists up as if holding an invisible long rifle, front arm stretched out to the left at shoulder height, back fist tucked against his shoulder and cheek, leans in with his head tilted to look along it, holds the aim perfectly still, then the kick of the shot jolts his shoulder back and throws his arms up a little, rocks back on his heels and lowers his fists again",
+            "assetId": "set__fizzle_promoted_attack__move_my8wbihj0",
+            "pictures": 13,
+            "marks": [
+              {
+                "x": 0.239,
+                "y": 0.463,
+                "angle": -35
+              },
+              {
+                "x": 0.219,
+                "y": 0.496,
+                "angle": -48
+              },
+              {
+                "x": 0.179,
+                "y": 0.496,
+                "angle": -65
+              },
+              {
+                "x": 0.265,
+                "y": 0.419,
+                "angle": -90,
+                "behind": true
+              },
+              {
+                "x": 0.245,
+                "y": 0.371,
+                "angle": -90,
+                "behind": true
+              },
+              {
+                "x": 0.253,
+                "y": 0.352,
+                "angle": -90,
+                "behind": true
+              },
+              {
+                "x": 0.249,
+                "y": 0.377,
+                "angle": -90,
+                "behind": true
+              },
+              {
+                "x": 0.245,
+                "y": 0.399,
+                "angle": -90,
+                "behind": true
+              },
+              {
+                "x": 0.247,
+                "y": 0.42,
+                "angle": -90,
+                "behind": true
+              },
+              {
+                "x": 0.249,
+                "y": 0.444,
+                "angle": -68,
+                "behind": true
+              },
+              {
+                "x": 0.265,
+                "y": 0.427,
+                "angle": -50,
+                "behind": true
+              },
+              {
+                "x": 0.274,
+                "y": 0.447,
+                "angle": -38
+              },
+              {
+                "x": 0.237,
+                "y": 0.461,
+                "angle": -35
+              }
+            ],
+            "hit": 8
+          }
         }
       }
     ],
@@ -5938,6 +6490,92 @@
     "backAssetId": "set__fizzle__back_my8ew2h01",
     "picturesLocked": true,
     "castWords": "twitchy and excited, like an inventor whose machine might explode, seen from behind the whole time, back toward the viewer",
+    "moves": {
+      "attack": {
+        "words": "A gunner aiming and firing on the spot, feet never moving, his back to the viewer, body turned a little to the left: brings both fists up as if holding an invisible long rifle, front arm stretched out to the left at shoulder height, back fist tucked against his shoulder and cheek, leans in with his head tilted to look along it, holds the aim perfectly still, then the kick of the shot jolts his shoulder back and throws his arms up a little, rocks back on his heels and lowers his fists again",
+        "assetId": "set__fizzle_attack__move_my8wbigx0",
+        "pictures": 13,
+        "marks": [
+          {
+            "x": 0.256,
+            "y": 0.507,
+            "angle": -35
+          },
+          {
+            "x": 0.256,
+            "y": 0.486,
+            "angle": -35
+          },
+          {
+            "x": 0.245,
+            "y": 0.472,
+            "angle": -48
+          },
+          {
+            "x": 0.277,
+            "y": 0.406,
+            "angle": -72,
+            "behind": true
+          },
+          {
+            "x": 0.3,
+            "y": 0.379,
+            "angle": -90,
+            "behind": true
+          },
+          {
+            "x": 0.299,
+            "y": 0.394,
+            "angle": -90,
+            "behind": true
+          },
+          {
+            "x": 0.299,
+            "y": 0.394,
+            "angle": -90,
+            "behind": true
+          },
+          {
+            "x": 0.301,
+            "y": 0.394,
+            "angle": -90,
+            "behind": true
+          },
+          {
+            "x": 0.301,
+            "y": 0.394,
+            "angle": -90,
+            "behind": true
+          },
+          {
+            "x": 0.302,
+            "y": 0.38,
+            "angle": -90,
+            "behind": true
+          },
+          {
+            "x": 0.301,
+            "y": 0.373,
+            "angle": -58,
+            "behind": true
+          },
+          {
+            "x": 0.267,
+            "y": 0.473,
+            "angle": -42
+          },
+          {
+            "x": 0.269,
+            "y": 0.502,
+            "angle": -35
+          }
+        ],
+        "skip": [
+          9
+        ],
+        "hit": 8
+      }
+    },
     "head": {
       "x": 0.57,
       "top": 0.12,
@@ -6196,8 +6834,8 @@
         },
         "moves": {
           "steal": {
-            "words": "Tiptoes in crouched low, glances left and right, dips a quick hand forward with nimble fingers as if into a pocket, snatches it back to the chest, and hops back with a sly shrug",
-            "assetId": "set__imara_promoted_steal__move_my8g004y0",
+            "words": "A pickpocket at work: crouches down low on bent knees and sneaks close on tiptoe, reaches out slowly with a bent arm at waist height and rummages in someone's hip pouch with wiggling fingers, carefully lifts out a small prize between two fingers, hugs it to the chest with both hands, glances back over the shoulder, then tiptoes backwards, hunched and giggling",
+            "assetId": "set__imara_promoted_steal__move_my8wdm5z1",
             "pictures": 13,
             "marks": [
               {
@@ -6205,11 +6843,6 @@
                 "y": 0.477,
                 "angle": -35
               },
-              {
-                "x": 0.269,
-                "y": 0.481,
-                "angle": -38
-              },
               null,
               null,
               null,
@@ -6219,24 +6852,11 @@
               null,
               null,
               null,
-              {
-                "x": 0.55,
-                "y": 0.444,
-                "angle": 109,
-                "behind": true
-              },
-              {
-                "x": 0.443,
-                "y": 0.528,
-                "angle": -98,
-                "behind": true
-              }
+              null,
+              null,
+              null
             ],
-            "skip": [
-              4,
-              12
-            ],
-            "hit": 6
+            "hit": 10
           }
         }
       }
@@ -6382,8 +7002,8 @@
     "castWords": "sly and playful, light on her feet, seen from behind the whole time, back toward the viewer",
     "moves": {
       "steal": {
-        "words": "Tiptoes in crouched low, glances left and right, dips a quick hand forward with nimble fingers as if into a pocket, snatches it back to the chest, and hops back with a sly shrug",
-        "assetId": "set__imara_steal__move_my8fhct20",
+        "words": "A pickpocket at work: crouches down low on bent knees and sneaks close on tiptoe, reaches out slowly with a bent arm at waist height and rummages in someone's hip pouch with wiggling fingers, carefully lifts out a small prize between two fingers, hugs it to the chest with both hands, glances back over the shoulder, then tiptoes backwards, hunched and giggling",
+        "assetId": "set__imara_steal__move_my8wdm631",
         "pictures": 13,
         "marks": [
           {
@@ -6391,11 +7011,6 @@
             "y": 0.457,
             "angle": -35
           },
-          {
-            "x": 0.234,
-            "y": 0.46,
-            "angle": -37
-          },
           null,
           null,
           null,
@@ -6405,21 +7020,11 @@
           null,
           null,
           null,
-          {
-            "x": 0.355,
-            "y": 0.379,
-            "angle": 4
-          },
-          {
-            "x": 0.306,
-            "y": 0.434,
-            "angle": -18
-          }
+          null,
+          null,
+          null
         ],
-        "skip": [
-          7
-        ],
-        "hit": 6
+        "hit": 8
       }
     },
     "head": {
@@ -9310,6 +9915,87 @@
               12
             ],
             "hit": 7
+          },
+          "attack5": {
+            "words": "A front flip kick: takes off and rolls forward head over heels in the air, curled into a tight ball, completely upside down in the middle with the head pointing at the ground, comes out of the flip with one leg stretched straight ahead in a flying kick, then lands on both feet in a low crouch",
+            "assetId": "set__rikki_tikki_promoted_attack5__move_my8wa51j1",
+            "pictures": 13,
+            "marks": [
+              {
+                "x": 0.214,
+                "y": 0.53,
+                "angle": -35
+              },
+              {
+                "x": 0.189,
+                "y": 0.545,
+                "angle": -35
+              },
+              {
+                "x": 0.161,
+                "y": 0.574,
+                "angle": -48
+              },
+              {
+                "x": 0.22,
+                "y": 0.48,
+                "angle": -38
+              },
+              {
+                "x": 0.221,
+                "y": 0.4,
+                "angle": -62
+              },
+              {
+                "x": 0.515,
+                "y": 0.508,
+                "angle": 122
+              },
+              {
+                "x": 0.558,
+                "y": 0.543,
+                "angle": -139,
+                "behind": true
+              },
+              {
+                "x": 0.629,
+                "y": 0.56,
+                "angle": -139
+              },
+              {
+                "x": 0.606,
+                "y": 0.639,
+                "angle": -139,
+                "behind": true
+              },
+              {
+                "x": 0.539,
+                "y": 0.714,
+                "angle": 168
+              },
+              {
+                "x": 0.474,
+                "y": 0.582,
+                "angle": -105,
+                "behind": true
+              },
+              {
+                "x": 0.483,
+                "y": 0.606,
+                "angle": -91,
+                "behind": true
+              },
+              {
+                "x": 0.48,
+                "y": 0.636,
+                "angle": -88,
+                "behind": true
+              }
+            ],
+            "skip": [
+              1
+            ],
+            "hit": 5
           }
         }
       }
@@ -14220,10 +14906,10 @@
       1
     ],
     "stats": {
-      "hp": 18,
+      "hp": 28,
       "mp": 6,
-      "att": 4,
-      "def": 4,
+      "att": 6,
+      "def": 6,
       "agi": 8,
       "mov": 5
     },
@@ -14378,7 +15064,7 @@
     "picturesLocked": true,
     "answer": {
       "skillId": "blaze_1",
-      "chance": 50,
+      "chance": 55,
       "name": "Cinder Snap"
     }
   },
@@ -14556,6 +15242,263 @@
     "picturesLocked": true
   },
   {
+    "id": "goblin_spearman",
+    "name": "Goblin Spearman",
+    "faction": "enemy",
+    "isLeader": false,
+    "isBoss": false,
+    "level": 1,
+    "disciplines": [
+      "warrior"
+    ],
+    "movementClass": "foot",
+    "weaponRange": [
+      1,
+      2
+    ],
+    "stats": {
+      "hp": 14,
+      "mp": 0,
+      "att": 1,
+      "def": 6,
+      "agi": 7,
+      "mov": 5
+    },
+    "aiProfile": "aggressive",
+    "spritePalette": {
+      "primary": "#8c5f24",
+      "secondary": "#47301e",
+      "cape": "#8ccf6a",
+      "accent": "#1f5c32"
+    },
+    "portraitMood": "goblin",
+    "assetId": "set__goblin_spearman__map_ochre",
+    "portraitAssetId": "set__goblin_spearman__face_ochre",
+    "gear": {
+      "weaponId": "short_spear",
+      "itemIds": []
+    },
+    "battleArt": {
+      "assetId": "set__goblin_spearman__battle_ochre",
+      "marks": [
+        {
+          "x": 0.97,
+          "y": 0.607,
+          "angle": 35,
+          "shield": {
+            "x": 0.48,
+            "y": 0.62
+          }
+        },
+        {
+          "x": 0.886,
+          "y": 0.613,
+          "angle": 35,
+          "shield": {
+            "x": 0.417,
+            "y": 0.653
+          }
+        },
+        {
+          "x": 0.565,
+          "y": 0.882,
+          "angle": 60,
+          "shield": {
+            "x": 0.217,
+            "y": 0.412
+          }
+        },
+        {
+          "x": 0.593,
+          "y": 0.105,
+          "angle": -15,
+          "shield": {
+            "x": 0.113,
+            "y": 0.245
+          }
+        },
+        {
+          "x": 0.945,
+          "y": 0.524,
+          "angle": 90,
+          "shield": {
+            "x": 0.33,
+            "y": 0.569
+          }
+        },
+        {
+          "x": 0.858,
+          "y": 0.891,
+          "angle": 130,
+          "shield": {
+            "x": 0.388,
+            "y": 0.596
+          }
+        },
+        {
+          "x": 0.383,
+          "y": 0.637,
+          "angle": -145,
+          "shield": {
+            "x": 0.276,
+            "y": 0.622
+          }
+        },
+        {
+          "x": 0.054,
+          "y": 0.75,
+          "angle": -145,
+          "shield": {
+            "x": 0.084,
+            "y": 0.641
+          }
+        },
+        {
+          "x": 0.261,
+          "y": 0.747,
+          "angle": -145,
+          "shield": {
+            "x": 0.307,
+            "y": 0.641
+          }
+        },
+        {
+          "x": 0.529,
+          "y": 0.601,
+          "angle": -145,
+          "shield": {
+            "x": 0.426,
+            "y": 0.625
+          }
+        },
+        {
+          "x": 0.324,
+          "y": 0.674,
+          "angle": -145,
+          "shield": {
+            "x": 0.241,
+            "y": 0.641
+          }
+        },
+        {
+          "x": 0.215,
+          "y": 0.699,
+          "angle": -145,
+          "shield": {
+            "x": 0.132,
+            "y": 0.654
+          }
+        },
+        {
+          "x": 0.89,
+          "y": 0.55,
+          "angle": 150,
+          "shield": {
+            "x": 0.439,
+            "y": 0.732
+          }
+        },
+        {
+          "x": 0.3,
+          "y": 0.985,
+          "angle": -90,
+          "shield": {
+            "x": 0.584,
+            "y": 0.914
+          }
+        }
+      ],
+      "attacks": {
+        "throw": {
+          "assetId": "set__goblin_spearman__throw_my8wrmpn0",
+          "marks": [
+            {
+              "x": 0.211,
+              "y": 0.291,
+              "angle": 82,
+              "shield": {
+                "x": 0.786,
+                "y": 0.429
+              }
+            },
+            {
+              "x": 0.274,
+              "y": 0.211,
+              "angle": 88,
+              "shield": {
+                "x": 0.698,
+                "y": 0.593
+              }
+            },
+            {
+              "x": 0.911,
+              "y": 0.419,
+              "angle": 90,
+              "shield": {
+                "x": 0.384,
+                "y": 0.508
+              }
+            },
+            {
+              "x": 0.779,
+              "y": 0.75,
+              "angle": 90,
+              "shield": {
+                "x": 0.303,
+                "y": 0.507
+              }
+            }
+          ]
+        },
+        "thrust": {
+          "assetId": "set__goblin_spearman__thrust_my8wrto00",
+          "marks": [
+            {
+              "x": 0.82,
+              "y": 0.65,
+              "angle": 90,
+              "shield": {
+                "x": 0.313,
+                "y": 0.592
+              }
+            },
+            {
+              "x": 0.871,
+              "y": 0.539,
+              "angle": 90,
+              "shield": {
+                "x": 0.266,
+                "y": 0.546
+              }
+            },
+            {
+              "x": 0.918,
+              "y": 0.419,
+              "angle": 90,
+              "shield": {
+                "x": 0.548,
+                "y": 0.564
+              }
+            },
+            {
+              "x": 0.775,
+              "y": 0.613,
+              "angle": 90,
+              "shield": {
+                "x": 0.308,
+                "y": 0.538
+              }
+            }
+          ]
+        }
+      }
+    },
+    "frontAssetId": "set__goblin_spearman__front_ochre",
+    "backAssetId": "set__goblin_spearman__back_ochre",
+    "artWords": "An ugly, ferocious goblin raider, short and hunched, with bright green skin, long pointed ears, spiky grey hair, two white tusks and mean red eyes. Dull ochre leather armor with round shoulder plates, a ochre neck scarf, a brown strap across the chest, a brown belt, dark trousers and brown boots. The armor is the same dull ochre from the front and from behind",
+    "picturesLocked": true
+  },
+  {
     "id": "goblin_shaman",
     "name": "Goblin Shaman",
     "faction": "enemy",
@@ -14727,5 +15670,178 @@
     "backAssetId": "set__goblin_shaman__back_my8bejkc0",
     "artWords": "A cunning old goblin shaman, short and hunched, with dark green skin, long pointed ears, a long black topknot and yellow war paint on the face and chest. Bone skull ornaments on round shoulder pads, a ragged dark red scarf and a short ragged dark red cape, crossed leather straps, a studded leather belt, dark trousers and brown wrapped boots",
     "picturesLocked": true
+  },
+  {
+    "id": "goblin_fire_mage",
+    "name": "Goblin Fire Mage",
+    "faction": "enemy",
+    "isLeader": false,
+    "isBoss": false,
+    "level": 1,
+    "disciplines": [
+      "fire_mage"
+    ],
+    "movementClass": "foot",
+    "weaponRange": [
+      1,
+      1
+    ],
+    "stats": {
+      "hp": 11,
+      "mp": 10,
+      "att": 1,
+      "def": 4,
+      "agi": 8,
+      "mov": 5
+    },
+    "aiProfile": "attack_caster",
+    "spritePalette": {
+      "primary": "#8f3926",
+      "cape": "#f0c44d",
+      "accent": "#3a435c",
+      "secondary": "#9e6a3b"
+    },
+    "portraitMood": "goblin",
+    "gear": {
+      "weaponId": "cinder_staff",
+      "itemIds": []
+    },
+    "artWords": "A wild young goblin fire mage, short and hunched, with yellow-green skin, long pointed ears with singed tips and gold earrings, wide mad orange eyes and a huge toothy grin. A tall messy crest of hair, black at the roots and glowing orange at the tips like embers. A ragged burnt-orange robe with scorched black edges, a dark red hooded shoulder cape, a necklace of glowing coals, a rope belt with little pouches, and soot smudges on the cheeks",
+    "castWords": "gleeful and reckless, cackling, up on his toes, fingers spread wide and crackling, throwing his whole body into it",
+    "portraitAssetId": "set__goblin_fire_mage__face_my8wqtp1",
+    "frontAssetId": "set__goblin_fire_mage__front_my8wrnd12",
+    "backAssetId": "set__goblin_fire_mage__back_my8wsjvi0",
+    "assetId": "set__goblin_fire_mage__map_my8wumo30",
+    "battleArt": {
+      "assetId": "set__goblin_fire_mage__battle_my8wvygl0",
+      "marks": [
+        {
+          "x": 0.805,
+          "y": 0.54,
+          "angle": 35,
+          "shield": {
+            "x": 0.328,
+            "y": 0.59
+          }
+        },
+        {
+          "x": 0.737,
+          "y": 0.779,
+          "angle": 35,
+          "shield": {
+            "x": 0.445,
+            "y": 0.818
+          }
+        },
+        {
+          "x": 0.539,
+          "y": 0.915,
+          "angle": 160,
+          "shield": {
+            "x": 0.274,
+            "y": 0.573
+          }
+        },
+        {
+          "x": 0.745,
+          "y": 0.147,
+          "angle": -15,
+          "shield": {
+            "x": 0.27,
+            "y": 0.537
+          }
+        },
+        {
+          "x": 0.883,
+          "y": 0.479,
+          "angle": 90,
+          "shield": {
+            "x": 0.347,
+            "y": 0.561
+          }
+        },
+        {
+          "x": 0.805,
+          "y": 0.678,
+          "angle": 130,
+          "shield": {
+            "x": 0.516,
+            "y": 0.784
+          }
+        },
+        {
+          "x": 0.82,
+          "y": 0.458,
+          "angle": 12,
+          "shield": {
+            "x": 0.274,
+            "y": 0.546
+          }
+        },
+        {
+          "x": 0.717,
+          "y": 0.155,
+          "angle": 12,
+          "shield": {
+            "x": 0.277,
+            "y": 0.612
+          }
+        },
+        {
+          "x": 0.86,
+          "y": 0.511,
+          "angle": 12,
+          "shield": {
+            "x": 0.344,
+            "y": 0.576
+          }
+        },
+        {
+          "x": 0.781,
+          "y": 0.508,
+          "angle": 12,
+          "shield": {
+            "x": 0.357,
+            "y": 0.584
+          }
+        },
+        {
+          "x": 0.777,
+          "y": 0.227,
+          "angle": 12,
+          "shield": {
+            "x": 0.301,
+            "y": 0.626
+          }
+        },
+        {
+          "x": 0.738,
+          "y": 0.13,
+          "angle": 12,
+          "shield": {
+            "x": 0.284,
+            "y": 0.642
+          }
+        },
+        {
+          "x": 0.76,
+          "y": 0.581,
+          "angle": 150,
+          "shield": {
+            "x": 0.289,
+            "y": 0.688
+          }
+        },
+        {
+          "x": 0.765625,
+          "y": 0.90625,
+          "angle": 90,
+          "shield": {
+            "x": 0.421,
+            "y": 0.9
+          }
+        }
+      ]
+    }
   }
 ]

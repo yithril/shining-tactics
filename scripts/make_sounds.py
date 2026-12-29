@@ -163,6 +163,7 @@ SOUNDS = {
     # Fighting. Every blow has a crack, a body and an echo.
     'windup': lambda: hall(mix((deeper(rec('windup'), 0.85), 0, 0.8), (sweep(0.45, [(0, 160), (1, 420)], 0.7) * swell(t_(0.45), 0.3, 0.1), 0, 0.35)), 0.2),
     'swing': lambda: hall(mix((sweep(0.42, [(0, 260), (0.45, 1500), (1, 330)], 0.55) * swell(t_(0.42), 0.16, 0.2), 0, 1), (deeper(rec('swing'), 0.8), 0.06, 0.5)), 0.25),
+    'gunshot': lambda: hall(mix((crunch(0.12, 0.012, 300, 9000), 0, 1.2), (crunch(0.45, 0.07, 90, 2600), 0.006, 0.9), (thump(190, 38, 0.6, 0.12), 0.004, 1.3), (boom(0.9, 0.17), 0.004, 1.0)), 0.3, 0.2, 0.9),
     'arrow': lambda: hall(mix((rec('arrow'), 0, 0.8), (fm(150, 0.3, 1, 1.5, 0.05), 0, 0.6), (sweep(0.4, [(0, 2400), (1, 900)], 0.4) * swell(t_(0.4), 0.03, 0.3), 0.04, 0.4)), 0.25),
     'claw': lambda: hall(mix((deeper(rec('claw'), 0.82), 0, 0.9), (sweep(0.3, [(0, 500), (1, 2200)], 0.5) * swell(t_(0.3), 0.08, 0.18), 0, 0.5)), 0.25),
     'bite': lambda: hall(mix((deeper(rec('bite'), 0.8), 0, 0.9), (thump(140, 50, 0.35, 0.07), 0.03, 0.6)), 0.25),
@@ -246,7 +247,7 @@ SOFT = {'doom_eerie': 0.34, 'doom_dark': 0.42, 'doom_crack': 0.34, 'doom_eye': 0
         'fire_sizzle': 0.5, 'fire_swirl': 0.7, 'fire_whoosh': 0.68, 'fire_dive': 0.7, 'burning': 0.5, 'burning_long': 0.55, 'phoenix': 0.62,
         'ui_move': 0.3, 'ui_confirm': 0.45, 'ui_cancel': 0.4, 'ui_error': 0.4, 'step': 0.28, 'cursor_lock': 0.6, 'windup': 0.45, 'swing': 0.6, 'miss': 0.5, 'steal': 0.6, 'item': 0.65, 'holy': 0.7, 'fairy': 0.55, 'cast': 0.6, 'victory': 0.75, 'defeat': 0.7, 'recruit_fanfare': 0.75, 'promote_fanfare': 0.75, 'switch_click': 0.6,
         'charge_fire': 0.55, 'charge_ice': 0.5, 'charge_lightning': 0.5, 'charge_shadow': 0.6, 'spell_fly': 0.6, 'poison': 0.65, 'boon': 0.7, 'ward': 0.7, 'hex': 0.65, 'lullaby': 0.55, 'wings': 0.5}
-GRIT = {'hit': 1.7, 'crit': 1.9, 'ko': 1.4, 'burst': 1.5, 'earth': 1.6, 'lightning': 1.7, 'fire': 1.4, 'ice': 1.2,
+GRIT = {'gunshot': 1.8, 'hit': 1.7, 'crit': 1.9, 'ko': 1.4, 'burst': 1.5, 'earth': 1.6, 'lightning': 1.7, 'fire': 1.4, 'ice': 1.2,
         'fire_big': 1.7, 'fire_boom': 2.0, 'burning': 3.2, 'burning_long': 3.2, 'fire_sizzle': 2.2, 'fire_swirl': 1.6, 'ice_big': 1.4, 'lightning_big': 1.8, 'shadow': 1.4, 'shadow_big': 1.7, 'doom_crack': 1.7, 'doom_eye': 1.6, 'doom_blast': 2.2, 'doom_laugh': 1.8, 'doom_imps': 1.3, 'doom_wail': 1.3}
 
 def make(kind):

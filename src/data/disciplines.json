@@ -59,5 +59,38 @@
         "skillId": "heal_1"
       }
     ]
+  },
+  {
+    "id": "fire_mage",
+    "name": "Fire Mage",
+    "movementClass": "foot",
+    "growthRanges": {
+      "hp": [
+        1,
+        2
+      ],
+      "mp": [
+        2,
+        4
+      ],
+      "att": [
+        0,
+        1
+      ],
+      "def": [
+        0,
+        1
+      ],
+      "agi": [
+        1,
+        2
+      ]
+    },
+    "unlocks": [
+      {
+        "level": 1,
+        "skillId": "blaze_1"
+      }
+    ]
   }
 ]

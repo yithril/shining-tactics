@@ -18,7 +18,7 @@ import { Pick, TextField, toOptions } from './ui';
 type Texts = { title: (name: string) => string; ask: string; person: string; creature: string };
 const ANOTHER: Texts = { title: (n) => `${n}, attacking another way`, ask: 'How else do they attack?', person: 'Jumps up and kicks', creature: 'Rolls over them' };
 const TEXTS: Record<MoveSlot, Texts> = {
-  attack2: ANOTHER, attack3: ANOTHER, attack4: ANOTHER,
+  attack2: ANOTHER, attack3: ANOTHER, attack4: ANOTHER, attack5: ANOTHER,
   steal: { title: (n) => `${n}, stealing`, ask: 'How do they steal?', person: 'Tiptoes in, dips two fingers into a pocket and hops away', creature: 'Snatches it with one quick tentacle' },
   signature: { title: (n) => `${n}'s signature move`, ask: 'What do they do?', person: 'Spins around once, scarf flying, then stabs forward', creature: 'Spins around, then slaps them with its tentacles' },
   rest: { title: (n) => `${n}, resting`, ask: 'What do they do while they wait?', person: 'Breathes slowly while the scarf moves in the wind', creature: 'Its wings flap slowly up and down' },
@@ -140,7 +140,7 @@ function Watch({ c, slot, move, asset, run }: { c: CharacterDef; slot: MoveSlot;
   const actor = useMemo(() => {
     // Stealing, bursting in and other ways to attack are watched as the only attack, where they are easiest to see.
     const blow = slot.startsWith('attack') || slot === 'cheap' || slot === 'steal';
-    const changed = blow ? { ...c, moves: { ...c.moves, attack: move, attack2: undefined, attack3: undefined, attack4: undefined } } : { ...c, ...withMove(c, slot, move) };
+    const changed = blow ? { ...c, moves: { ...c.moves, attack: move, attack2: undefined, attack3: undefined, attack4: undefined, attack5: undefined } } : { ...c, ...withMove(c, slot, move) };
     // The other moves step aside, so this is the one that plays.
     return slot === 'signature' ? { ...changed, signature: { ...changed.signature!, when: 'always' } } : { ...changed, signature: undefined };
   }, [c, slot, move]);

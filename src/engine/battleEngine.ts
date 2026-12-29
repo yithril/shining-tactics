@@ -194,9 +194,6 @@ export interface StealCutscene {
   victim: CutsceneUnit;
   itemName: string;
   got: boolean;
-  /** Hurt on the way. */
-  damage?: number;
-  ko?: boolean;
   after: string[];
 }
 
@@ -1160,15 +1157,13 @@ export class BattleEngine {
       const shown = [toCutsceneUnit(caster), toCutsceneUnit(victim)];
       const got = rng() * 100 < goal.odds;
       if (got) this.takeFrom(victim, goal.item.id);
-      const damage = skill.blow ? this.roll(caster, victim, skill.blow, rng).reduce((n, s) => n + s.damage, 0) : 0;
-      const harm = damage ? this.hurt(victim, damage, 'none') : null;
       const message = got ? `${caster.name} steals ${goal.item.name} from ${victim.name}!` : `${caster.name} tries to steal from ${victim.name}, but fails.`;
       this.pushLog(message);
       return {
         ok: true,
         message,
         affectedTiles: [{ col: aimCol, row: aimRow }],
-        cutscene: { kind: 'steal', skillId, actionName: skill.name, thief: shown[0], victim: shown[1], itemName: goal.item.name, got, ...(harm?.who === victim ? { damage: harm.dealt, ko: !victim.alive } : {}), after: this.reward(caster, harm ? [{ unit: harm.who, dealt: harm.dealt }] : [], got ? 10 : 2, rng) },
+        cutscene: { kind: 'steal', skillId, actionName: skill.name, thief: shown[0], victim: shown[1], itemName: goal.item.name, got, after: this.reward(caster, [], got ? 10 : 2, rng) },
       };
     }
 

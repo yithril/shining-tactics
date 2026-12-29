@@ -61,7 +61,7 @@ describe('every skill in the sheet', () => {
       me.skills = [id];
       const [aim] = e.getLockOnTargets(id);
       expect(aim, 'nobody to aim at').toBeDefined();
-      const picture = () => JSON.stringify([e.units.map((u) => [u.hp, u.col, u.row, u.alive, u.conditions]), e.clouds, e.found]);
+      const picture = () => JSON.stringify([e.units.map((u) => [u.hp, u.col, u.row, u.alive, u.conditions, u.carries]), e.clouds, e.found]);
       const before = picture();
       use(e, id, aim.col, aim.row, () => 0.2);
       expect(picture()).not.toBe(before);

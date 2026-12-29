@@ -306,6 +306,14 @@ export class BattleFigure {
     return this.scene.add.container(0, 0, [flying]);
   }
 
+  /** Where a shot comes out: the far end of what is held. Nothing if nothing is held. */
+  muzzle(): { x: number; y: number } | null {
+    const w = this.weapon;
+    if (!w?.visible) return null;
+    const p = w.getWorldTransformMatrix().transformPoint((0.5 - w.originX) * w.width, -w.originY * w.height);
+    return { x: p.x, y: p.y };
+  }
+
   /** Faces the other way. */
   turn() {
     this.inner.setScale(-1, 1);

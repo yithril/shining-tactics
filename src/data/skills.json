@@ -2058,9 +2058,6 @@
     "id": "steal",
     "name": "Steal",
     "mpCost": 0,
-    "blow": {
-      "pct": 50
-    },
     "range": [
       1,
       1
@@ -2071,7 +2068,7 @@
     "effects": [
       "steal"
     ],
-    "description": "Damages an enemy and has a chance to take its item"
+    "description": "Has a chance to take an enemy's item without hurting them"
   },
   {
     "id": "spine_burst",

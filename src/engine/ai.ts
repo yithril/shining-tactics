@@ -147,6 +147,20 @@ export function decideEnemyAction(
   const outOfMagic = heals.length > 0 && !healSkill;
   const likes = (p: BattleUnitState) => LIKES[ai.goesFor ?? 'weakest'](p, manhattan(unit, p), skillMap);
 
+  // Magic that hurts is thrown from as far away as it reaches, at whoever they like best.
+  const bolts = unit.skills.flatMap((id) => skillMap.get(id) ?? []).filter((k) => k.effects.includes('damage') && k.power > 0 && !k.blow && canPay(k, unit)).sort((a, b) => b.power - a.power);
+  if (bolts.length && !keepsBack) {
+    const prey = [...alivePlayers].sort((a, b) => Number(b === rival) - Number(a === rival) || likes(a) - likes(b));
+    /** How far the closest hero is from a square. */
+    const room = (pos: GridCoord) => Math.min(...alivePlayers.map((p) => manhattan(pos, p)));
+    for (const target of prey) {
+      for (const k of bolts) {
+        const from = candidates.filter((pos) => manhattan(pos, target) >= k.range[0] && manhattan(pos, target) <= k.range[1]);
+        if (from.length) return { kind: 'skill', moveTo: from.reduce((a, b) => (room(b) > room(a) ? b : a)), skillId: k.id, aim: { col: target.col, row: target.row } };
+      }
+    }
+  }
+
   // Otherwise try to attack any player in weaponRange from any reachable tile
   const [minW, maxW] = unit.weaponRange;
   let bestAttack: { pos: GridCoord; target: BattleUnitState; distToTarget: number } | null = null;
@@ -159,7 +173,8 @@ export function decideEnemyAction(
           (player === rival && bestAttack.target !== rival) ||
           (bestAttack.target !== rival || player === rival) && (
           likes(player) < likes(bestAttack.target) ||
-          (likes(player) === likes(bestAttack.target) && dist < bestAttack.distToTarget))
+          // Whoever can reach further than one square keeps their distance.
+          (likes(player) === likes(bestAttack.target) && (maxW > 1 ? dist > bestAttack.distToTarget : dist < bestAttack.distToTarget)))
         ) {
           bestAttack = { pos, target: player, distToTarget: dist };
         }
@@ -192,5 +207,5 @@ export function decideEnemyAction(
 
   // Walk toward the one it wants, or else the closest.
   const wanted = rival ?? (ai.goesFor && ai.goesFor !== 'closest' ? [...alivePlayers].sort((a, b) => likes(a) - likes(b))[0] : undefined);
-  return { kind: 'stay', moveTo: toward(wanted ? [wanted] : alivePlayers) };
+  return { kind: 'stay', moveTo: toward(wanted ? [wanted] : alivePlayers, bolts[0]?.range[1]) };
 }

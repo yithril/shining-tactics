@@ -5,8 +5,8 @@ import type { Look } from './looks';
 /** Each picture of a signature move is a little bigger than other battle pictures, so a spin or a leap fits. */
 export const MOVE_SIZE = 160;
 /** The moments that can be drawn only for one character. */
-export type MoveSlot = 'signature' | 'rest' | 'attack' | 'attack2' | 'attack3' | 'attack4' | 'cheap' | 'steal' | 'cast' | 'hurt' | 'fallen';
-export const MOVE_PICTURES: Record<MoveSlot, number> = { signature: 12, attack: 12, attack2: 12, attack3: 12, attack4: 12, cheap: 12, steal: 12, cast: 12, rest: 8, hurt: 6, fallen: 8 };
+export type MoveSlot = 'signature' | 'rest' | 'attack' | 'attack2' | 'attack3' | 'attack4' | 'attack5' | 'cheap' | 'steal' | 'cast' | 'hurt' | 'fallen';
+export const MOVE_PICTURES: Record<MoveSlot, number> = { signature: 12, attack: 12, attack2: 12, attack3: 12, attack4: 12, attack5: 12, cheap: 12, steal: 12, cast: 12, rest: 8, hurt: 6, fallen: 8 };
 /** How long each picture shows while they rest, get hurt or fall. */
 export const QUIET_BEAT = 130;
 /** Someone who flies beats their wings slowly while they wait. */
@@ -23,7 +23,7 @@ export function movesFor(look: Pick<Look, 'signature' | 'moves'>, now: { crit?: 
   return ways[Math.floor(roll * ways.length)] ?? null;
 }
 
-export const ATTACK_SLOTS = ['attack', 'attack2', 'attack3', 'attack4'] as const;
+export const ATTACK_SLOTS = ['attack', 'attack2', 'attack3', 'attack4', 'attack5'] as const;
 
 function signatureFor({ signature: s }: Pick<Look, 'signature'>, now: { crit?: boolean; skillId?: string; spell?: boolean }): Signature | null {
   if (!s) return null;

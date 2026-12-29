@@ -52,7 +52,9 @@ describe('stealing', () => {
     expect(b.lootOf(foe).map((l) => l.item.id)).toEqual(['healing_herb', 'iron_sword']);
     expect(b.getLockOnTargets('steal')).toEqual([{ col: foe.col, row: foe.row }]);
     const before = has(g, 'iron_sword');
+    const health = foe.hp;
     const won = b.performSkill('steal', foe.col, foe.row, () => 0, 'iron_sword');
+    expect(foe.hp).toBe(health);
     expect(won.cutscene).toMatchObject({ kind: 'steal', got: true, itemName: 'Iron Sword' });
     expect(b.lootOf(foe).map((l) => l.item.id)).toEqual(['healing_herb']);
     // It is theirs however the battle ends.
@@ -159,6 +161,6 @@ describe('looking things up', () => {
     const kinds = SOUND_GROUPS.flatMap((g) => g.sounds.map((s) => s.kind));
     expect(new Set(kinds).size).toBe(kinds.length);
     expect(soundFiles({ swing: '/mine.wav' }).find((s) => s.kind === 'swing')!.file).toBe('/mine.wav');
-    expect([swingSound(true, 'bow'), swingSound(false, 'none', 'claw'), swingSound(false, 'sword')]).toEqual(['arrow', 'claw', 'swing']);
+    expect([swingSound(true, 'bow'), swingSound(false, 'none', 'claw'), swingSound(false, 'sword'), swingSound(false, 'gun')]).toEqual(['arrow', 'claw', 'swing', 'gunshot']);
   });
 });

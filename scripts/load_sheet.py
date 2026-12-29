@@ -97,8 +97,8 @@ BLOWS = {
     'Trample': {'push': 1}, 'Cleave': {}, 'Backstab': {'pct': 100, 'flankPct': 175}, 'Shadow Strike': {'arrives': 'behind'}, 'Pin Shot': {}, 'Long Shot': {}, 'Volley': {},
     'Lunge': {'pierce': 75, 'close': True}, 'Disarm': {}, 'Dive': {'arrives': 'dive'}, 'Angry Charge': {'arrives': 'dive'}, 'Thrash': {}, 'Devour': {'drains': 50}, 'Blood Price': {'times': 2},
 }
-# The sheet says Steal also hurts, but not how much.
-STEAL_PCT = 50
+# The sheet says Steal also hurts. It was decided later that it does not.
+STEAL_SAYS = "Has a chance to take an enemy's item without hurting them"
 SPECIAL = {
     'Antidote': {'effects': ['cure_poison']}, 'Dispel': {'effects': ['dispel']}, 'Resurrect': {'effects': ['revive']}, 'Shadow Step': {'effects': ['teleport']},
     'Execute': {'effects': ['execute']}, 'Soul Rend': {'effects': ['kill_chance']}, 'Sacrifice': {'effects': ['sacrifice']}, 'Grappling Hook': {'effects': ['pull']},
@@ -140,7 +140,6 @@ def make_skill(name, line, r, target, cost_mp, cost_hp):
         effects, shape, power = ['dash_move'], 'line', 0
     elif name == 'Steal':
         effects = ['steal']
-        skill['blow'] = {'pct': STEAL_PCT}
     elif line in SPECIAL:
         skill.update(SPECIAL[line])
         effects = SPECIAL[line]['effects']
@@ -185,7 +184,7 @@ def make_skill(name, line, r, target, cost_mp, cost_hp):
         skill['size'] = CONE[tiles]
     if not effects:
         skill['soon'] = True
-    skill.update(element=ELEMENTS.get(kind, 'none'), power=int(power), effects=effects or [], description=str(r['Effect'] or ''))
+    skill.update(element=ELEMENTS.get(kind, 'none'), power=int(power), effects=effects or [], description=STEAL_SAYS if name == 'Steal' else str(r['Effect'] or ''))
     return skill
 
 

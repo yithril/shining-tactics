@@ -66,6 +66,7 @@ export type SfxKind =
   | 'windup'
   | 'swing'
   | 'arrow'
+  | 'gunshot'
   | 'claw'
   | 'bite'
   | 'steal'
@@ -127,7 +128,7 @@ export type SfxKind =
 
 /** Which simple tone stands in for a sound whose file has not arrived. */
 const SOUNDS_LIKE: Partial<Record<SfxKind, SfxKind>> = {
-  charge_fire: 'cast', charge_ice: 'cast', charge_lightning: 'cast', charge_shadow: 'cast', spell_fly: 'swing', wings: 'swing',
+  gunshot: 'burst', charge_fire: 'cast', charge_ice: 'cast', charge_lightning: 'cast', charge_shadow: 'cast', spell_fly: 'swing', wings: 'swing',
   fire_sizzle: 'cast', fire_swirl: 'cast', fire_whoosh: 'swing', fire_dive: 'swing', fire_boom: 'fire', burning: 'step', burning_long: 'step', phoenix: 'fairy',
   fire_big: 'fire', ice_big: 'ice', lightning_big: 'lightning', shadow: 'burst', shadow_big: 'burst', poison: 'cast', boon: 'holy', boon_big: 'holy', ward: 'holy', hex: 'cast', hex_big: 'burst', lullaby: 'fairy',
   doom_eerie: 'cast', doom_wail: 'cast', doom_laugh: 'ko', doom_imps: 'miss', doom_dark: 'ko', doom_crack: 'earth', doom_eye: 'crit', doom_heart: 'step', doom_hands: 'earth', doom_shriek: 'cast', doom_draw: 'cast', doom_blast: 'burst',

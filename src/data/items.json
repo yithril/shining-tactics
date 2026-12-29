@@ -137,6 +137,23 @@
     }
   },
   {
+    "id": "cinder_staff",
+    "name": "Cinder Staff",
+    "kind": "weapon",
+    "buyPrice": 0,
+    "sellPrice": 50,
+    "statBonus": {
+      "att": 4
+    },
+    "weaponKind": "staff",
+    "heldPicture": {
+      "assetId": "set__cinder_staff__held_ember",
+      "gripX": 0.5,
+      "gripY": 0.552,
+      "angle": 0
+    }
+  },
+  {
     "id": "herb",
     "name": "Herb",
     "kind": "consumable",

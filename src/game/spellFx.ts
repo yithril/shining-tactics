@@ -448,6 +448,34 @@ export function missileOf(scene: Phaser.Scene, kind: string) {
   return g;
 }
 
+/** Fire and smoke bursting out of a gun, toward `dir`. */
+export function gunshot(scene: Phaser.Scene, at: Spot, dir: number) {
+  const light = glow(scene, 46, 0xffa030, 0.95).setPosition(at.x + dir * 12, at.y).setDepth(FRONT);
+  const flash = scene.add.graphics({ x: at.x, y: at.y }).setDepth(FRONT);
+  for (const [long, tint] of [[46, 0xff7a1c], [34, 0xffc545], [20, 0xfffbe0]] as const) {
+    flash.fillStyle(tint, 1);
+    for (const [turn, k] of [[0, 1], [-0.42, 0.72], [0.42, 0.72], [-0.95, 0.42], [0.95, 0.42]] as const) {
+      const [x, y] = [Math.cos(turn) * long * k * dir, Math.sin(turn) * long * k];
+      const [sx, sy] = [-Math.sin(turn) * long * 0.17 * dir, Math.cos(turn) * long * 0.17];
+      flash.fillTriangle(-sx, -sy, sx, sy, x, y);
+    }
+  }
+  scene.tweens.add({ targets: flash, alpha: 0, scale: 1.25, delay: 70, duration: 90, onComplete: () => flash.destroy() });
+  scene.tweens.add({ targets: light, alpha: 0, delay: 60, duration: 220, onComplete: () => light.destroy() });
+  sparks(scene, at.x + dir * 8, at.y, 7, 44);
+  for (let i = 0; i < 5; i++) smoke(scene, at.x + dir * (4 + i * 9), at.y + (i % 2 ? 5 : -5), { size: 0.55 + i * 0.1, ms: 800 + i * 110, delay: i * 25, rise: 26 + i * 5, drift: dir * (12 + i * 7), alpha: 0.6, depth: FRONT, tint: 0xd8d4cc });
+}
+
+/** A handful of shot, spreading out on its way. */
+export async function pellets(scene: Phaser.Scene, from: Spot, to: Spot, ms: number) {
+  await Promise.all([-22, -11, 0, 10, 21].map((wide, i) => new Promise<void>((done) => {
+    const g = scene.add.graphics({ x: from.x, y: from.y }).setDepth(FRONT);
+    g.fillStyle(0xffd27a, 0.5).fillRect(-16, -1.5, 16, 3).fillStyle(0x20242f, 1).fillCircle(0, 0, 4).fillStyle(0xe8d9a8, 1).fillCircle(0, 0, 2.5);
+    g.setRotation(Math.atan2(to.y + wide - from.y, to.x - from.x));
+    scene.tweens.add({ targets: g, x: to.x + (i % 2 ? 6 : -4), y: to.y + wide, duration: ms + (i % 3) * 14, onComplete: () => { g.destroy(); done(); } });
+  })));
+}
+
 /** Lightning comes down from the sky, again and again, and runs off along the ground. `power` is the spell's level. */
 export function thunder(scene: Phaser.Scene, at: Spot & { scale: number }, ms: number, power: number) {
   const low = at.y + 54 * at.scale;

@@ -3,7 +3,7 @@ import type { SfxKind } from './audio';
 
 /** The sounds that come with the game, made by scripts/make_sounds.py. Until a file has arrived, or without one, a simple tone plays. */
 export const STARTER_SOUNDS = [
-  'windup', 'swing', 'arrow', 'claw', 'bite', 'hit', 'crit', 'miss', 'ko', 'burst', 'steal',
+  'windup', 'swing', 'arrow', 'gunshot', 'claw', 'bite', 'hit', 'crit', 'miss', 'ko', 'burst', 'steal',
   'cast', 'ice', 'fire', 'earth', 'lightning', 'holy', 'fairy', 'snap', 'item',
   'ui_move', 'ui_confirm', 'ui_cancel', 'ui_error', 'cursor_lock', 'victory', 'defeat',
   'charge_fire', 'charge_ice', 'charge_lightning', 'charge_shadow', 'spell_fly', 'fire_big', 'ice_big', 'lightning_big', 'shadow', 'shadow_big', 'poison', 'boon', 'boon_big', 'ward', 'hex', 'hex_big', 'lullaby', 'wings',
@@ -23,6 +23,7 @@ export function soundFiles(own: Readonly<Record<string, string>> = {}): Array<{ 
 
 /** What a blow sounds like on its way. */
 export function swingSound(ranged: boolean, weapon: WeaponKind, hit: HitLook = 'slash'): SfxKind {
+  if (weapon === 'gun') return 'gunshot';
   if (ranged) return weapon === 'none' || weapon === 'staff' ? 'swing' : 'arrow';
   return hit === 'claw' || hit === 'bite' ? hit : 'swing';
 }
@@ -33,6 +34,7 @@ export const SOUND_GROUPS: Array<{ name: string; sounds: SoundSpot[] }> = [
     { kind: 'windup', name: 'Getting ready to strike', ask: 'Cloth and leather rustling as someone raises a weapon' },
     { kind: 'swing', name: 'Weapon swing', ask: 'A sword swinging fast through the air' },
     { kind: 'arrow', name: 'Shooting', ask: 'A bow letting go of an arrow, and the arrow flying past' },
+    { kind: 'gunshot', name: 'Firing a gun', ask: 'An old blunderbuss going off with a deep bang' },
     { kind: 'claw', name: 'Claws', ask: 'Sharp claws slashing through the air' },
     { kind: 'bite', name: 'Bite', ask: 'A monster snapping its jaws shut' },
     { kind: 'hit', name: 'Getting hit', ask: 'A blade striking armor, short and heavy' },

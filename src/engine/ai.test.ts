@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadValidatedGameData } from '../data';
-import type { AIProfileDef } from '../schemas/gameSchemas';
+import type { AIProfileDef, Skill } from '../schemas/gameSchemas';
 import { dealOut, decideEnemyAction } from './ai';
 import { BattleEngine, type BattleUnitState } from './battleEngine';
 import { TEST_MAP } from './testMap';
@@ -83,6 +83,28 @@ describe('an enemy healer', () => {
     expect(act((f) => { f.hp -= 1; f.col = 8; })).toMatchObject({ kind: 'stay', moveTo: { col: 14 } });
     expect(act(() => undefined)).toMatchObject({ kind: 'stay', moveTo: { col: 17 } });
     expect(act((f, healer) => { f.hp -= 1; f.col = 18; healer.mp = 0; f.row = 5; })).toMatchObject({ kind: 'stay', moveTo: { col: 14 } });
+  });
+});
+
+describe('an enemy with magic that hurts', () => {
+  it('throws it from as far away as it reaches, walks closer when nobody is near, and hits by hand once out of magic', () => {
+    const e = start();
+    const mage = e.getUnit('goblin_raider')!;
+    const hero = e.units.find((u) => u.isLeader)!;
+    e.units.splice(0, e.units.length, mage, hero);
+    const far = 3;
+    const bolt: Skill = { id: 'bolt', name: 'Bolt', mpCost: 2, range: [1, far], shape: 'single', element: 'fire', power: 5, effects: ['damage'], description: '' };
+    const skills = new Map([[bolt.id, bolt]]);
+    const tiles = Array.from({ length: 30 }, () => ({ ...e.runtimeTiles[0], baseTileId: 'grass', currentTileId: 'grass' }));
+    const mine = { id: 'mine', name: 'Mine', aggression: 100, healThresholdPct: 0, guardRadius: 0, description: '' };
+    const act = (col: number, mp: number) => {
+      Object.assign(mage, { skills: [bolt.id], mp, row: 0, col, aiProfile: 'mine', stats: { ...mage.stats, mov: 5 } });
+      Object.assign(hero, { row: 0, col: 0 });
+      return decideEnemyAction(mage, e.units, { ...e.map, rows: 1, cols: 30 }, tiles, e.tileRegistry, skills, [mine]);
+    };
+    expect(act(1, 50)).toMatchObject({ kind: 'skill', skillId: bolt.id, moveTo: { col: far }, aim: { col: 0 } });
+    expect(act(20, 50)).toMatchObject({ kind: 'stay', moveTo: { col: 15 } });
+    expect(act(3, 0)).toMatchObject({ kind: 'attack', moveTo: { col: 1 } });
   });
 });
 

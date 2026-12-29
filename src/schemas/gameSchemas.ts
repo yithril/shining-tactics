@@ -261,9 +261,9 @@ export type Signature = z.infer<typeof SignatureSchema>;
 
 /**
  * `cheap` is how someone with Cheap Shot bursts into a friend's fight, and `steal` how a thief reaches in.
- * `attack2` to `attack4` are other ways to attack: one is picked at random each time, only for looks.
+ * `attack2` to `attack5` are other ways to attack: one is picked at random each time, only for looks.
  */
-const OwnMovesSchema = z.object({ rest: OwnMoveSchema, attack: OwnMoveSchema, attack2: OwnMoveSchema, attack3: OwnMoveSchema, attack4: OwnMoveSchema, cheap: OwnMoveSchema, steal: OwnMoveSchema, cast: OwnMoveSchema, hurt: OwnMoveSchema, fallen: OwnMoveSchema }).partial().optional();
+const OwnMovesSchema = z.object({ rest: OwnMoveSchema, attack: OwnMoveSchema, attack2: OwnMoveSchema, attack3: OwnMoveSchema, attack4: OwnMoveSchema, attack5: OwnMoveSchema, cheap: OwnMoveSchema, steal: OwnMoveSchema, cast: OwnMoveSchema, hurt: OwnMoveSchema, fallen: OwnMoveSchema }).partial().optional();
 
 /** One of the three things a hero can become. */
 export const PromotionSchema = z.object({

@@ -162,6 +162,9 @@ export function BattlePicture({ look, assets, weapon: holds, hero, pose = 'ready
   const weapon: Weapon = look.creature ? { kind: 'none' } : holds;
   const key = JSON.stringify([look, weapon]);
   const [parts, setParts] = useState<{ base: Sheet; baseMarks: HandMark[]; attack: Sheet | null; attackMarks: HandMark[]; held: Sheet | null; shield: Sheet | null; rest: Sheet | null } | null>(null);
+  /** Resting, casting and attacking can be drawn only for them. */
+  const slot = pose === 'cast' || pose === 'attack' ? pose : 'rest';
+  const ownMove = look.moves?.[slot];
   useEffect(() => {
     let gone = false;
     const [l, w] = JSON.parse(key) as [Look, Weapon];
@@ -173,7 +176,7 @@ export function BattlePicture({ look, assets, weapon: holds, hero, pose = 'ready
       const drawn = (m: typeof motion | null) => { const s = sheetSize(m); return canvas(s.width, s.height, (g) => drawBattleSheet(g, l, hero, m)); };
       const held = (await (picture(assets, w.picture?.assetId) ?? null)?.catch(() => null)) ?? (w.kind === 'none' ? null : canvas(64, 64, (g) => drawWeapon(g, w.kind)));
       const shield = w.shield ? ((await (picture(assets, w.shield.picture?.assetId) ?? null)?.catch(() => null)) ?? canvas(64, 64, drawShield)) : null;
-      const rest = (await (picture(assets, l.moves?.rest?.assetId, l) ?? null)?.catch(() => null)) ?? null;
+      const rest = (await (picture(assets, l.moves?.[slot]?.assetId, l) ?? null)?.catch(() => null)) ?? null;
       if (gone) return;
       const useDrawnAttack = !art && motion !== 'swing';
       setParts({
@@ -187,7 +190,7 @@ export function BattlePicture({ look, assets, weapon: holds, hero, pose = 'ready
       });
     })();
     return () => { gone = true; };
-  }, [key, assets, hero]);
+  }, [key, assets, hero, slot]);
   const [paint, setPaint] = useState<((g: CanvasRenderingContext2D, now: number) => void) | null>(null);
   useEffect(() => {
     if (!parts) return;
@@ -207,12 +210,12 @@ export function BattlePicture({ look, assets, weapon: holds, hero, pose = 'ready
           g.translate(-96, -152);
         } else g.translate(0, hover(now, 14, 3));
       }
-      const calm = pose === 'ready' && frame === undefined && !shownMarks && parts.rest ? look.moves?.rest : undefined;
+      const calm = (pose === 'ready' || pose === 'cast' || pose === 'attack') && frame === undefined && !shownMarks && parts.rest ? ownMove : undefined;
       const n = frame ?? Math.floor(now / 380) % POSES[pose].count;
       const own = pose === 'attack' && parts.attack;
       const sheet = own || parts.base;
       const calmly = calm ? shownIn(calm) : [];
-      const at = calm ? calmly[Math.floor(now / restBeat(look)) % calmly.length] : own ? n : POSES[pose].from + n;
+      const at = calm ? calmly[Math.floor(now / (slot === 'rest' ? restBeat(look) : QUIET_BEAT)) % calmly.length] : own ? n : POSES[pose].from + n;
       const size = calm ? MOVE_SIZE : BATTLE_SIZE;
       const edge = 32 - (size - BATTLE_SIZE) / 2;
       const mark = calm ? calm.marks[at] ?? undefined : (shownMarks ?? (own ? parts.attackMarks : parts.baseMarks))[at];
@@ -265,8 +268,8 @@ export function BattlePicture({ look, assets, weapon: holds, hero, pose = 'ready
         g.fillRect(32 + dot.x * BATTLE_SIZE - 4, 32 + dot.y * BATTLE_SIZE - 4, 8, 8);
       }
     });
-  }, [parts, pose, frame, shownMarks, showMark, weapon.kind, weapon.picture, weapon.shield, hero, look.flies, look.moves?.rest]);
-  const ref = useCanvas(paint, frame !== undefined, look.flies || look.moves?.rest ? QUIET_BEAT / 2 : undefined);
+  }, [parts, pose, frame, shownMarks, showMark, weapon.kind, weapon.picture, weapon.shield, hero, look.flies, ownMove, slot]);
+  const ref = useCanvas(paint, frame !== undefined, look.flies || ownMove ? QUIET_BEAT / 2 : undefined);
   // The canvas has room around the body so a long weapon is not cut off.
   return <canvas ref={ref} width={BATTLE_SIZE + 64} height={BATTLE_SIZE + 64} className="wb-pixel" style={{ width: size, height: size }} aria-hidden="true" />;
 }

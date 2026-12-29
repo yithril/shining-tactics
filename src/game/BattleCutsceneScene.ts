@@ -3,13 +3,13 @@ import { useFullDetail, SHARP_TEXT } from './artStyleConfig';
 import { beats, HIT_LINES, MOVE_BEAT, movesFor, travelOf } from '../engine/signature';
 import { audioManager, type SfxKind } from '../engine/audio';
 import { swingSound } from '../engine/sounds';
-import { HEALTH, roomFor } from '../engine/looks';
+import { HEALTH, motionOf, roomFor } from '../engine/looks';
 import type { AttackCutscene, BattleCutscenePayload, CastCutscene, CutsceneUnit, StealCutscene, SuddenBlow } from '../engine/battleEngine';
 import type { AssetManifestEntry, CutsceneTiming, ElementType, HitLook, OwnMove, Travel } from '../schemas/gameSchemas';
 import { BACKDROP, placePicture, type FightPlace } from '../engine/backdrop';
 import { drawBackdrop } from './backdropArt';
 import { assetKey, BattleFigure, loadPictures, lookPictures } from './figures';
-import { blazeUp, blizzard, BOXES, dim, FAR, FRONT, formBolt, gloom, hurlBolt, poisonCloud, thunder, landBolt, pour, shatter, spotAt, throwBolt, healingLight, missileOf, raiseLight, sendLight, type Missile } from './spellFx';
+import { blazeUp, blizzard, BOXES, dim, FAR, FRONT, formBolt, gloom, hurlBolt, poisonCloud, thunder, landBolt, pour, shatter, spotAt, throwBolt, healingLight, missileOf, gunshot, pellets, raiseLight, sendLight, type Missile } from './spellFx';
 import { cataclysm, isCataclysm, mightOf, swell } from './bigSpells';
 import type { Ward } from '../engine/conditions';
 import { coneOfCold, spines } from './topSpells';
@@ -83,6 +83,8 @@ const ELEMENT_FX: Record<ElementType, { color: number; sfx: SfxKind }> = {
  * Enemy stands smaller in upper-left midground; Hero stands larger in lower-right foreground.
  * Every beat's length comes from the CutsceneTiming passed in.
  */
+/** How much longer each picture shows while someone picks a pocket. */
+const SNEAKY = 1.7;
 /** How much faster everything moves after a press. */
 const RUSH = 5;
 
@@ -218,6 +220,9 @@ export class BattleCutsceneScene extends Phaser.Scene {
     const dir = heroAttacks ? -1 : 1;
     const color = heroAttacks ? 0x9ec0ff : 0xff9ca3;
     const foe = p.defender.name;
+    /** Whoever shoots stays where they are and aims, even with the enemy right next to them. */
+    const far = p.ranged || (motionOf(p.attacker.weapon.kind) === 'shoot' && !p.isCharge);
+    const gun = far && p.attacker.weapon.kind === 'gun';
 
     await Promise.all([this.slideIn(mover), this.slideIn(victim)]);
     // The blow waits for the words.
@@ -238,32 +243,44 @@ export class BattleCutsceneScene extends Phaser.Scene {
       const travel = travelOf(p.attacker.look, move);
       const { before, after } = move ? beats(move) : { before: [], after: [] };
       // A long move takes the time it needs.
-      const slow = Math.max(1, (before.length * MOVE_BEAT) / Math.max(1, t.windupMs + t.strikeMs));
-      const [windupMs, strikeMs] = [t.windupMs * slow, t.strikeMs * slow * (p.ranged ? 1 : PACE[travel])];
-      const step = (n: number) => { if (!move) mover.figure.pose('attack', n, p.ranged); };
-      if (move) this.playMove(mover, move, before, windupMs + strikeMs);
+      // A shot leaves as the strike begins, so all the aiming comes before it, without hurry.
+      const slow = far && move ? 1 : Math.max(1, (before.length * MOVE_BEAT) / Math.max(1, t.windupMs + t.strikeMs));
+      const [windupMs, strikeMs] = [far && move ? Math.max(t.windupMs, before.length * MOVE_BEAT * 1.4) : t.windupMs * slow, t.strikeMs * slow * (far ? 1 : PACE[travel])];
+      const step = (n: number) => { if (!move) mover.figure.pose('attack', n, far); };
+      if (move) this.playMove(mover, move, before, far ? windupMs : windupMs + strikeMs);
       step(0);
       if (p.attacker.look.flies) this.sfx('wings');
-      if (travel === 'swoop' && !p.ranged) await this.fly(mover, { x: mover.x - dir * 24, y: mover.y, lift: Math.min(48, mover.y - 66) }, windupMs, 'Sine.easeOut');
+      if (travel === 'swoop' && !far) await this.fly(mover, { x: mover.x - dir * 24, y: mover.y, lift: Math.min(48, mover.y - 66) }, windupMs, 'Sine.easeOut');
+      else if (gun) await this.tween(mover.body, windupMs, { x: mover.x + dir * 8, y: mover.y, ease: 'Sine.easeOut' });
       else await this.tween(mover.body, windupMs, { x: mover.x - dir * (p.isCharge ? 62 : travel === 'glide' || travel === 'stay' ? 12 : 30), y: mover.y - dir * 4, ease: 'Sine.easeOut' });
 
-      this.sfx(swingSound(p.ranged, p.attacker.weapon.kind, p.attacker.look.hitLook));
+      this.sfx(swingSound(far, p.attacker.weapon.kind, p.attacker.look.hitLook));
       step(1);
-      if (p.ranged) {
+      if (gun) {
+        const muzzle = mover.figure.muzzle() ?? { x: mover.x + dir * 60, y: mover.y - 14 };
+        gunshot(this, muzzle, dir);
+        lamp(this, [mover.body], { x: muzzle.x, y: muzzle.y, ground: mover.y + FEET * mover.scale, color: 0xffb347, ms: 260, reach: 110, power: (k) => 1 - k });
+        // Still aiming while it flashes, then the gun jumps.
+        if (move) this.time.delayedCall(90, () => this.playMove(mover, move, after, Math.max(strikeMs + t.impactMs * 0.6, after.length * MOVE_BEAT)));
+        else step(2);
+        // The kick of it pushes them back.
+        void this.tween(mover.body, 110, { x: mover.x - dir * 14, y: mover.y, delay: 60, ease: 'Quad.easeOut' });
+        await pellets(this, muzzle, { x: victim.x, y: victim.y - 10 }, 170);
+      } else if (far) {
         this.time.delayedCall(strikeMs * 0.3, () => step(2));
         await Promise.all([
           this.tween(mover.body, strikeMs * 0.4, { x: mover.x + dir * 10, y: mover.y }),
           this.projectile(mover, victim, p.attacker.weapon.kind, strikeMs),
         ]);
       } else await this.reach(mover, victim, dir, travel, strikeMs, p.isCharge ? 70 : 48, color, roomFor(p.attacker.weapon.kind) * mover.scale);
-      step(2);
-      if (move) {
+      if (!gun) step(2);
+      if (move && !gun) {
         mover.figure.own(move, before[before.length - 1]);
         // Holds the blow for a moment, then follows through.
         this.time.delayedCall(t.impactMs * 0.35, () => this.playMove(mover, move, after, Math.max(t.impactMs * 0.6, after.length * MOVE_BEAT)));
       }
       // A swoop never stops: it goes on past them while the blow lands.
-      const past = travel === 'swoop' && !p.ranged
+      const past = travel === 'swoop' && !far
         ? this.fly(mover, { x: dir > 0 ? 580 : -100, y: victim.y, lift: 96, tilt: -dir * 16 }, Math.max(320, t.impactMs), 'Sine.easeIn')
         : null;
 
@@ -281,7 +298,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
         words = this.say(`${strike.crit ? 'Critical hit! ' : ''}${foe} takes ${strike.damage} damage.`);
         this.cameras.main.shake(Math.min(400, t.impactMs), strike.crit ? 0.024 : 0.012);
         if (strike.crit) this.cameras.main.flash(120, 255, 255, 255);
-        this.hitMark(victim, color, dir, p.attacker.look.hitLook ?? 'slash');
+        this.hitMark(victim, color, dir, p.attacker.look.hitLook ?? (gun ? 'slap' : 'slash'));
         this.floatText(victim, `${strike.damage}`, strike.crit ? '#ffe875' : '#ffffff', t.impactMs);
         victimBox.setHp(hp, t.impactMs * 0.6);
         void this.tween(victim.body, t.impactMs * 0.25, { x: victim.x + dir * 14, yoyo: true });
@@ -297,7 +314,7 @@ export class BattleCutsceneScene extends Phaser.Scene {
         // Circles around and comes back in on its own side.
         mover.body.setX(dir > 0 ? -100 : 580);
         await this.fly(mover, { x: mover.x, y: mover.y, lift: 0 }, Math.max(450, t.recoverMs), 'Sine.easeOut');
-      } else if (p.ranged || travel === 'stay') await this.tween(mover.body, t.recoverMs, { x: mover.x, y: mover.y });
+      } else if (far || travel === 'stay') await this.tween(mover.body, t.recoverMs, { x: mover.x, y: mover.y });
       else await this.leap(mover, mover.x, mover.y, { leap: 30, swoop: 0, glide: 10, charge: 0 }[travel], t.recoverMs * (travel === 'glide' ? 1.6 : 1));
       this.settle(mover);
       await words;
@@ -448,28 +465,47 @@ export class BattleCutsceneScene extends Phaser.Scene {
     const own = this.ready(thief, p.thief.look.moves?.steal ?? null);
     const { before, after } = own ? beats(own) : { before: [], after: [] };
     if (own) {
-      this.playMove(thief, own, before, before.length * MOVE_BEAT);
-      await this.wait(before.length * MOVE_BEAT);
+      // Slow enough to see the fingers at work.
+      this.playMove(thief, own, before, before.length * MOVE_BEAT * SNEAKY);
+      await this.wait(before.length * MOVE_BEAT * SNEAKY);
     } else {
       thief.figure.pose('cast', 2);
       await this.wait(260);
     }
     this.sfx(p.got ? 'steal' : 'miss');
-    void this.tween(victim.body, 90, { x: victim.x + dir * 8, yoyo: true, repeat: 1 });
+    const pouch = p.got ? this.pinch(thief, victim, dir) : null;
+    // They only notice when it goes wrong.
+    if (!p.got) void this.tween(victim.body, 90, { x: victim.x + dir * 8, yoyo: true, repeat: 1 });
     this.floatText(victim, p.got ? p.itemName : 'NO LUCK', p.got ? '#ffe875' : '#cfe4ff', Math.max(900, t.impactMs));
-    const words = this.say(`${p.got ? `Stole ${p.itemName} from ${p.victim.name}!` : `${p.victim.name} was too quick!`}${p.damage ? ` ${p.victim.name} takes ${p.damage} damage.` : ''}`);
-    if (p.damage) {
-      victim.figure.pose('hurt');
-      (hero ? this.leftBox : this.rightBox).setHp(Math.max(0, p.victim.hp - p.damage), 300);
-    }
-    if (own) this.playMove(thief, own, after, 200 + after.length * MOVE_BEAT);
-    await this.wait(own ? 200 + after.length * MOVE_BEAT : 200);
+    const words = this.say(p.got ? `Stole ${p.itemName} from ${p.victim.name}!` : `${p.victim.name} was too quick!`);
+    if (own) this.playMove(thief, own, after, after.length * MOVE_BEAT * SNEAKY);
+    await this.wait(own ? after.length * MOVE_BEAT * SNEAKY : 200);
     await this.leap(thief, thief.x, thief.y, 34, Math.max(320, t.recoverMs));
+    // Tucked away the moment they are back.
+    if (pouch) { this.tweens.killTweensOf(pouch); pouch.destroy(); }
     this.settle(thief);
     await words;
     await this.pause();
-    if (p.ko) await this.fall(victim, p.victim.name);
     for (const line of p.after) await this.sayAndPause(line);
+  }
+
+  /** A little pouch comes out of their pocket and ends up hugged to the thief's chest. */
+  private pinch(thief: Actor, victim: Actor, dir: number) {
+    const pouch = this.add.graphics();
+    pouch.fillStyle(0x20140c, 1).fillCircle(0, 3, 9).fillTriangle(-7, -9, 7, -9, 0, 1);
+    pouch.fillStyle(0xa8703a, 1).fillCircle(0, 3, 7).fillTriangle(-5, -8, 5, -8, 0, 0);
+    pouch.fillStyle(0xd69a58, 1).fillCircle(-2, 1, 2.5);
+    pouch.fillStyle(0xf8cf2c, 1).fillRect(-4, -4, 8, 2);
+    // It belongs to the thief from now on, so it leaves when they do.
+    const size = thief.body.scaleY;
+    thief.body.add(pouch);
+    pouch.setScale(1 / size).setPosition((victim.body.x - dir * 18 - thief.body.x) / size, (victim.body.y + 14 - thief.body.y) / size);
+    const chest = { x: dir * 3, y: 2 };
+    this.tweens.chain({ targets: pouch, tweens: [
+      { x: chest.x + dir * 12, y: chest.y - 16, angle: -dir * 14, duration: 260, ease: 'Sine.easeOut' },
+      { ...chest, angle: 0, duration: 200, ease: 'Sine.easeIn' },
+    ] });
+    return pouch;
   }
 
   private async playCast(p: CastCutscene) {
