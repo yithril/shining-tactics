@@ -1,10 +1,10 @@
-# Shining Tactics
+# Oath of Dawn
 
 A small turn-based tactics game in the style of early 1990s fantasy strategy games. It runs in the browser.
 
 **[Play the demo](https://yithril.github.io/shining-tactics/)**
 
-The demo is the first battle: Kael, Lyra and Toren against General Varn and his goblins.
+The demo is the first battle: Amos and his friends against General Varn and his goblins.
 
 | Key | What it does |
 |---|---|

@@ -437,9 +437,18 @@ button:disabled {
   max-width: none;
 }
 
+/* The name on top, the buttons side by side on the book, so nothing covers the storyteller. */
 .demo .title-menu {
-  justify-content: space-between;
-  padding: 2.5cqw 0 4cqw;
+  flex-flow: row wrap;
+  align-content: space-between;
+  align-items: end;
+  padding: 0 0 3cqw;
+}
+
+.demo .title-menu h1 {
+  flex: 0 0 100%;
+  margin: 0;
+  text-align: center;
 }
 
 .demo-help {
@@ -475,9 +484,11 @@ button:disabled {
 
 .title-menu h1 {
   margin: 0 0 2cqw;
-  font-size: 7cqw;
-  color: var(--gold);
-  text-shadow: 0 0.4cqw 0 #05091a;
+  line-height: 0;
+}
+
+.title-menu h1 canvas {
+  width: 78cqw;
 }
 
 .title-menu button {
@@ -805,51 +816,41 @@ button:disabled {
 .spell-now b { font-weight: 700; }
 .cross-menu > b { font-family: var(--font-mono); font-weight: 700; font-size: 2.3cqw; }
 
-/* Everyone who can join, opened from the title */
-.meet {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  grid-template-columns: 34cqw 1fr;
-  gap: 2cqw;
-  padding: 2.4cqw;
-  box-sizing: border-box;
-  background: rgba(3, 6, 24, 0.82);
-  color: #fff;
-  font-family: 'Pixelify Sans', var(--font-mono);
-}
-.meet-one { position: relative; display: flex; flex-direction: column; min-height: 0; }
-.meet-picture {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  place-items: end center;
-  overflow: hidden;
-  background: radial-gradient(circle at 50% 38%, #4a63e0 0, #1420a0 48%, #000060 100%);
-  border: 0.42cqw solid #fff;
-  border-bottom: 0;
-  border-radius: 0.9cqw 0.9cqw 0 0;
-  box-shadow: 0 0 0 0.42cqw #000;
-}
-.meet-picture img { width: 100%; height: 100%; min-height: 0; object-fit: contain; object-position: bottom; animation: meet-in 0.24s ease-out; }
+/* The whole team in the open book: one of them on the left page, everyone on the right. The book is 100 wide and 75 high, cut to the picture. */
+.meet { position: absolute; inset: 0; overflow: hidden; background: #2a160e; color: #45260f; font-family: 'Pixelify Sans', var(--font-mono); }
+.meet-book { position: absolute; left: 0; top: -9cqw; width: 100cqw; height: 75cqw; max-width: none; }
+.meet-one, .meet-team { position: absolute; top: 4.4cqw; height: 50cqw; display: flex; flex-direction: column; }
+.meet-one { left: 13cqw; width: 34cqw; align-items: center; }
+.meet-team { left: 52cqw; width: 35.5cqw; gap: 1cqw; }
+.meet-picture { width: 28cqw; height: 35cqw; flex: none; position: relative; overflow: hidden; background: radial-gradient(circle at 50% 40%, #6f86c9 0, #2c3f86 55%, #18224f 100%); border: 0.42cqw solid; border-color: var(--gold-edge); border-radius: 1cqw; box-shadow: 0 0 0 0.15cqw #2b1a06, 0 0.5cqw 0.8cqw rgba(69, 38, 15, 0.4); }
+.meet-picture img, .meet-face img { position: absolute; display: block; max-width: none; height: auto; }
+.meet-picture img { animation: meet-in 0.24s ease-out; }
 @keyframes meet-in { from { transform: translateX(-6%); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .meet-picture img { animation: none; } }
-.meet-name {
-  display: grid;
-  padding: 0.9cqw 1.8cqw 1.1cqw;
-  background: #0000a0;
-  border: 0.42cqw solid #fff;
-  border-radius: 0 0 0.9cqw 0.9cqw;
-  box-shadow: 0 0 0 0.42cqw #000;
-  text-shadow: 0.25cqw 0.25cqw 0 #000;
-}
-.meet-name strong { font-size: 4cqw; font-weight: 500; line-height: 1.15; }
-.meet-name span { font-size: 2.4cqw; color: #ffe040; }
-.meet-back { position: absolute; top: 1.2cqw; left: 1.2cqw; padding: 0.4cqw 1.4cqw; font: 500 2cqw 'Pixelify Sans', var(--font-mono); color: #fff; background: #0000a0; border: 0.3cqw solid #fff; border-radius: 0.6cqw; cursor: pointer; }
-.meet-all { display: grid; grid-template-columns: repeat(6, 1fr); grid-auto-rows: 1fr; gap: 0.9cqw; min-height: 0; overflow-y: auto; padding: 0.4cqw; }
-.meet-all button { min-width: 0; min-height: 0; padding: 0; overflow: hidden; background: #0000a0; border: 0.35cqw solid #8890d0; border-radius: 0.6cqw; box-shadow: 0 0 0 0.3cqw #000; cursor: pointer; }
-.meet-all button[aria-pressed='true'] { background: #2038e0; border-color: #ffe040; }
-.meet-all img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
+@media (prefers-reduced-motion: reduce) { .meet-picture img, .meet-all { animation: none; } }
+.meet-name { display: grid; padding-top: 1cqw; text-align: center; }
+.meet-name strong { font-size: 4.4cqw; font-weight: 500; line-height: 1.05; }
+.meet-name span { font-size: 2.4cqw; color: #8c1f2f; }
+.meet-back { margin-top: auto; padding: 0.3cqw 2cqw; font: 500 1.9cqw 'Pixelify Sans', var(--font-mono); color: #fff3d8; background: #6b2434; border: 0.25cqw solid #b98a35; border-radius: 0.7cqw; cursor: pointer; }
+.meet-team button { min-width: 0; padding: 0; overflow: hidden; color: inherit; font: inherit; text-align: center; background: none; border: 0; cursor: pointer; }
+.meet-face { position: relative; display: block; overflow: hidden; box-sizing: border-box; background: radial-gradient(circle at 50% 40%, #6f86c9, #18224f); border: 0.28cqw solid #8a5a2a; border-radius: 0.7cqw; }
+.meet-team button[aria-pressed='true'] .meet-face { border-color: #d3222f; box-shadow: inset 0 0 0 0.2cqw #ffe27a; }
+.meet-label { display: grid; line-height: 1.1; }
+.meet-label strong { font-weight: 500; }
+.meet-label small { color: #8c1f2f; }
+.meet-team .meet-leader { flex: none; display: grid; grid-template-columns: 10.4cqw auto; justify-content: center; align-items: center; gap: 1.6cqw; padding-bottom: 1cqw; text-align: left; border-bottom: 0.25cqw solid #b98a5a; }
+.meet-leader .meet-face { height: 10.4cqw; border-width: 0.42cqw; border-color: #c8952f; }
+.meet-leader em { font-size: 1.7cqw; font-style: normal; color: #7a5a34; }
+.meet-leader strong { font-size: 3.8cqw; }
+.meet-leader small { font-size: 2cqw; }
+.meet-all { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: max-content; align-content: start; align-items: start; gap: 0.6cqw 0.8cqw; min-height: 0; animation: page-in 0.22s ease-out; }
+@keyframes page-in { from { transform: translateX(3cqw); opacity: 0; } }
+.meet-pages { display: flex; justify-content: center; align-items: center; gap: 1.4cqw; font-size: 1.7cqw; }
+.meet-team .meet-pages button { padding: 0.1cqw 1.2cqw; font-size: 1.8cqw; color: #8c1f2f; }
+.meet-team .meet-pages button:disabled { opacity: 0.25; cursor: default; }
+.meet-all .meet-face { height: 6.1cqw; }
+.meet-all .meet-label { padding: 0.35cqw 0 0; }
+.meet-all strong { font-size: 1.7cqw; }
+.meet-all small { font-size: 1.3cqw; }
 
 /* The engraved corners of the game's windows. */
 .wb-retro-box,

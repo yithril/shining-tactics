@@ -599,6 +599,24 @@
     "createdAt": "2026-12-28T04:00:00.000Z"
   },
   {
+    "id": "library_open_book",
+    "category": "scenes",
+    "file": "/assets/approved/scenes/library_open_book.png",
+    "width": 1024,
+    "height": 768,
+    "prompt": "Own picture: the library with an open book, without the storyteller",
+    "createdAt": "2026-12-29T06:20:00.000Z"
+  },
+  {
+    "id": "heroes_book",
+    "category": "scenes",
+    "file": "/assets/approved/scenes/heroes_book.png",
+    "width": 1024,
+    "height": 768,
+    "prompt": "Own picture: a big open book, for showing the heroes",
+    "createdAt": "2026-12-29T06:20:00.000Z"
+  },
+  {
     "id": "a_tall_coniferous_tree_cut1",
     "category": "tiles",
     "file": "/assets/approved/tiles/a_tall_coniferous_tree_cut1.png",
@@ -1852,6 +1870,66 @@
     "height": 256,
     "prompt": "An ugly, ferocious goblin raider, short and hunched, with bright green skin, long pointed ears, spiky grey hair, two white tusks and mean red eyes. Dull crimson leather armor with round shoulder plates, a crimson neck scarf, a brown strap across the chest, a brown belt, dark trousers and brown boots. The armor is the same dull crimson from the front and from behind",
     "createdAt": "2026-12-29T06:10:46.050Z",
+    "tags": [],
+    "usageCount": 0,
+    "styleVersion": 2
+  },
+  {
+    "id": "set__goblin_shaman__front_my8bdaxl0",
+    "category": "characters",
+    "file": "/assets/approved/characters/set__goblin_shaman__front_my8bdaxl0.png",
+    "width": 128,
+    "height": 128,
+    "prompt": "A cunning old goblin shaman, short and hunched, with dark green skin, long pointed ears, a long black topknot and yellow war paint on the face and chest. Bone skull ornaments on round shoulder pads, a ragged dark red scarf and a short ragged dark red cape, crossed leather straps, a studded leather belt, dark trousers and brown wrapped boots",
+    "createdAt": "2026-12-29T06:17:15.425Z",
+    "tags": [],
+    "usageCount": 0,
+    "styleVersion": 2
+  },
+  {
+    "id": "set__goblin_shaman__back_my8bejkc0",
+    "category": "characters",
+    "file": "/assets/approved/characters/set__goblin_shaman__back_my8bejkc0.png",
+    "width": 128,
+    "height": 128,
+    "prompt": "A cunning old goblin shaman, short and hunched, with dark green skin, long pointed ears, a long black topknot and yellow war paint on the face and chest. Bone skull ornaments on round shoulder pads, a ragged dark red scarf and a short ragged dark red cape, crossed leather straps, a studded leather belt, dark trousers and brown wrapped boots",
+    "createdAt": "2026-12-29T06:18:13.265Z",
+    "tags": [],
+    "usageCount": 0,
+    "styleVersion": 2
+  },
+  {
+    "id": "set__goblin_shaman__map_my8bgenn0",
+    "category": "characters",
+    "file": "/assets/approved/characters/set__goblin_shaman__map_my8bgenn0.png",
+    "width": 192,
+    "height": 192,
+    "prompt": "A cunning old goblin shaman, short and hunched, with dark green skin, long pointed ears, a long black topknot and yellow war paint on the face and chest. Bone skull ornaments on round shoulder pads, a ragged dark red scarf and a short ragged dark red cape, crossed leather straps, a studded leather belt, dark trousers and brown wrapped boots",
+    "createdAt": "2026-12-29T06:19:40.225Z",
+    "tags": [],
+    "usageCount": 0,
+    "styleVersion": 2
+  },
+  {
+    "id": "set__goblin_shaman__battle_my8birdn0",
+    "category": "characters",
+    "file": "/assets/approved/characters/set__goblin_shaman__battle_my8birdn0.png",
+    "width": 896,
+    "height": 256,
+    "prompt": "A cunning old goblin shaman, short and hunched, with dark green skin, long pointed ears, a long black topknot and yellow war paint on the face and chest. Bone skull ornaments on round shoulder pads, a ragged dark red scarf and a short ragged dark red cape, crossed leather straps, a studded leather belt, dark trousers and brown wrapped boots",
+    "createdAt": "2026-12-29T06:21:30.030Z",
+    "tags": [],
+    "usageCount": 0,
+    "styleVersion": 2
+  },
+  {
+    "id": "set__skull_staff__held_long",
+    "category": "items",
+    "file": "/assets/approved/items/set__skull_staff__held_long.png",
+    "width": 96,
+    "height": 96,
+    "prompt": "Skull staff, shaft made longer",
+    "createdAt": "2026-12-29T06:16:30.347Z",
     "tags": [],
     "usageCount": 0,
     "styleVersion": 2

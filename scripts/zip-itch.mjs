@@ -5,7 +5,7 @@ import path from 'node:path';
 const rootDir = process.cwd();
 const distDir = path.join(rootDir, 'dist');
 const outDir = path.join(rootDir, 'dist-itch');
-const outZip = path.join(outDir, 'shining-tactics-itch.zip');
+const outZip = path.join(outDir, 'oath-of-dawn-itch.zip');
 
 if (!fs.existsSync(path.join(distDir, 'index.html'))) {
   console.log('dist/ not found — running scripts/build-game.mjs first...');
@@ -36,4 +36,4 @@ if (process.platform === 'win32') {
 }
 
 const kb = Math.round(fs.statSync(outZip).size / 1024);
-console.log(`Created itch.io archive: dist-itch/shining-tactics-itch.zip (${kb} KB)`);
+console.log(`Created itch.io archive: dist-itch/oath-of-dawn-itch.zip (${kb} KB)`);

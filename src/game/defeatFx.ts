@@ -4,15 +4,15 @@ import type { MapFigure } from './figures';
 
 /** Front, right, back, left. */
 const TURNS = [[0, 1], [1, 0], [0, -1], [-1, 0]] as const;
-/** How long each quarter turn is held, one entry per full spin: slow, then faster and faster. */
-const SPINS = [120, 80, 52, 40];
+/** How long each quarter turn is held, one entry per full spin. Three very quick ones. */
+const SPINS = [38, 32, 28];
 
 export interface Defeated {
   container: Phaser.GameObjects.Container;
   figure?: MapFigure;
 }
 
-/** Everyone just defeated on the map, all together: they spin faster and faster, burst, and are gone. */
+/** Everyone just defeated on the map, all together: they spin quickly, burst, and are gone. */
 export function spinAndBurst(scene: Phaser.Scene, defeated: Defeated[], done: () => void) {
   for (const { container } of defeated) (container.getByName('hpBar') as Phaser.GameObjects.Graphics | null)?.clear();
   const total = SPINS.length * TURNS.length;
@@ -24,7 +24,7 @@ export function spinAndBurst(scene: Phaser.Scene, defeated: Defeated[], done: ()
         container.destroy();
       }
       // A breath before the next turn starts.
-      scene.time.delayedCall(850, done);
+      scene.time.delayedCall(640, done);
       return;
     }
     if (i % TURNS.length === 0) audioManager.playSfx('spin');

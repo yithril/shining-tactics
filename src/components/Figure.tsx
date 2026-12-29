@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { cutBehind } from '../engine/portraitCut';
 import { ARROW_COLOUR, bowTips, FIST, PULLED, pullTo, splitAtHand, STRING_COLOUR, stringOf, turnedRound } from '../engine/grip';
 import { MOVE_SIZE, QUIET_BEAT, shownIn } from '../engine/signature';
@@ -97,7 +97,7 @@ function cutPortrait(s: Sheet): Cut {
 }
 
 /** Someone's face when they talk. */
-export function FacePicture({ look, assets, alt = '' }: { look: Pick<Look, 'portraitAssetId'> & Partial<Look>; assets: Assets; alt?: string }) {
+export function FacePicture({ look, assets, alt = '', style }: { look: Pick<Look, 'portraitAssetId'> & Partial<Look>; assets: Assets; alt?: string; style?: CSSProperties }) {
   const [face, setFace] = useState<Cut | null>(null);
   const key = JSON.stringify(look);
   useEffect(() => {
@@ -107,7 +107,7 @@ export function FacePicture({ look, assets, alt = '' }: { look: Pick<Look, 'port
     void picture(assets, own.portraitAssetId, own)?.then((s) => !gone && setFace(cutPortrait(s))).catch(() => undefined);
     return () => { gone = true; };
   }, [key, assets]);
-  return face ? <img className={face.painted ? undefined : 'wb-pixel'} src={face.src} alt={alt} /> : null;
+  return face ? <img className={face.painted ? undefined : 'wb-pixel'} src={face.src} alt={alt} style={style} /> : null;
 }
 
 /** A character as they look on a map, stepping in place. */

@@ -332,6 +332,10 @@ function Details({ c, onGone }: { c: CharacterDef; onGone: () => void }) {
           <label className="check"><input type="checkbox" checked={Boolean(c.picturesLocked)} onChange={(e) => set({ picturesLocked: e.target.checked || undefined })} /> Lock their pictures, so nothing replaces them by accident</label>
           <fieldset disabled={c.picturesLocked} className="row">
             <PicturePick label="Portrait" kinds={['portraits']} value={c.portraitAssetId} onChange={(portraitAssetId) => set({ portraitAssetId })} />
+            {c.faction === 'player' && c.portraitAssetId && ([['x', 'Face, across (%)'], ['top', 'Top of the head (%)'], ['bottom', 'Chin (%)']] as const).map(([k, label]) => {
+              const head = c.head ?? { x: 0.5, top: 0.12, bottom: 0.58 };
+              return <NumberField key={k} label={label} min={k === 'bottom' ? Math.round(head.top * 100) + 5 : 0} max={k === 'top' ? Math.round(head.bottom * 100) - 5 : 100} value={Math.round(head[k] * 100)} onCommit={(n) => set({ head: { ...head, [k]: n / 100 } })} />;
+            })}
             <PicturePick label="On the map" kinds={['characters']} value={c.assetId} onChange={(assetId) => set({ assetId })} />
           </fieldset>
           <fieldset disabled={c.picturesLocked}><Colours value={c.spritePalette} onChange={(spritePalette) => set({ spritePalette })} tip="Read from their body when it is drawn. Promotions swap these for new ones." /></fieldset>

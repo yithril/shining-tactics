@@ -1,4 +1,4 @@
-# Shining Tactics — Design & Architecture Spec
+# Oath of Dawn — Design & Architecture Spec
 
 Mirrored from the finalized design session (`game_design_doc.md`). See [`docs/tasks/00-roadmap.md`](./tasks/00-roadmap.md) for ordered build progress.
 

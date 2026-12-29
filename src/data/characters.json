@@ -95,10 +95,15 @@
     "portraitMood": "hero",
     "assetId": "set__kael__map_my6kjo190",
     "portraitAssetId": "set__kael__face_my6j41hn0",
+    "head": {
+      "x": 0.53,
+      "top": 0.11,
+      "bottom": 0.57
+    },
     "joins": "start",
     "minBond": 0,
     "startBond": 0,
-    "quote": "I lead the Shining Force. Up to 11 allies can ride with me.",
+    "quote": "I lead the Force. Up to 11 allies can ride with me.",
     "gear": {
       "weaponId": "short_sword",
       "itemIds": [
@@ -414,6 +419,11 @@
     },
     "portraitMood": "mage",
     "portraitAssetId": "portrait_tristran",
+    "head": {
+      "x": 0.55,
+      "top": 0.1,
+      "bottom": 0.57
+    },
     "joins": "ask",
     "minBond": 0,
     "startBond": 0,
@@ -553,6 +563,11 @@
     "portraitMood": "mage",
     "assetId": "set__nyala__map_my87kwvn0",
     "portraitAssetId": "portrait_nyala",
+    "head": {
+      "x": 0.55,
+      "top": 0.1,
+      "bottom": 0.6
+    },
     "joins": "start",
     "minBond": 0,
     "startBond": 0,
@@ -823,6 +838,11 @@
     },
     "portraitMood": "mage",
     "portraitAssetId": "portrait_fenn",
+    "head": {
+      "x": 0.52,
+      "top": 0.04,
+      "bottom": 0.54
+    },
     "joins": "ask",
     "minBond": 0,
     "startBond": 0,
@@ -953,6 +973,11 @@
     },
     "portraitMood": "mage",
     "portraitAssetId": "portrait_merril",
+    "head": {
+      "x": 0.48,
+      "top": 0.04,
+      "bottom": 0.57
+    },
     "joins": "ask",
     "minBond": 0,
     "startBond": 0,
@@ -1091,6 +1116,11 @@
     },
     "portraitMood": "mage",
     "portraitAssetId": "portrait_elara",
+    "head": {
+      "x": 0.47,
+      "top": 0.11,
+      "bottom": 0.54
+    },
     "joins": "ask",
     "minBond": 0,
     "startBond": 0,
@@ -1235,6 +1265,11 @@
     },
     "portraitMood": "mage",
     "portraitAssetId": "portrait_teodor",
+    "head": {
+      "x": 0.5,
+      "top": 0.06,
+      "bottom": 0.56
+    },
     "joins": "ask",
     "minBond": 0,
     "startBond": 0,
@@ -1356,6 +1391,11 @@
     "portraitMood": "healer",
     "assetId": "set__kel__map_my8826lr0",
     "portraitAssetId": "portrait_kel",
+    "head": {
+      "x": 0.52,
+      "top": 0.14,
+      "bottom": 0.62
+    },
     "joins": "start",
     "minBond": 0,
     "startBond": 0,
@@ -1626,6 +1666,11 @@
     },
     "portraitMood": "healer",
     "portraitAssetId": "portrait_truffles",
+    "head": {
+      "x": 0.5,
+      "top": 0.06,
+      "bottom": 0.6
+    },
     "joins": "ask",
     "minBond": 0,
     "startBond": 0,
@@ -1751,6 +1796,11 @@
     },
     "portraitMood": "healer",
     "portraitAssetId": "portrait_nahuato",
+    "head": {
+      "x": 0.55,
+      "top": 0.03,
+      "bottom": 0.54
+    },
     "joins": "ask",
     "minBond": 0,
     "startBond": 0,
@@ -1874,6 +1924,11 @@
     },
     "portraitMood": "healer",
     "portraitAssetId": "portrait_lucien",
+    "head": {
+      "x": 0.47,
+      "top": 0.13,
+      "bottom": 0.6
+    },
     "joins": "ask",
     "minBond": 0,
     "startBond": 0,
@@ -1988,6 +2043,11 @@
     "portraitMood": "hero",
     "assetId": "set__aldric__map_my88dmqo0",
     "portraitAssetId": "portrait_aldric",
+    "head": {
+      "x": 0.47,
+      "top": 0.14,
+      "bottom": 0.53
+    },
     "joins": "start",
     "minBond": 0,
     "startBond": 0,
@@ -2285,6 +2345,11 @@
     },
     "portraitMood": "hero",
     "portraitAssetId": "portrait_rook",
+    "head": {
+      "x": 0.52,
+      "top": 0.17,
+      "bottom": 0.53
+    },
     "joins": "ask",
     "minBond": 0,
     "startBond": 0,
@@ -2400,6 +2465,11 @@
     },
     "portraitMood": "hero",
     "portraitAssetId": "portrait_fizzle",
+    "head": {
+      "x": 0.57,
+      "top": 0.12,
+      "bottom": 0.54
+    },
     "joins": "ask",
     "minBond": 0,
     "startBond": 0,
@@ -2515,6 +2585,11 @@
     },
     "portraitMood": "hero",
     "portraitAssetId": "portrait_imara",
+    "head": {
+      "x": 0.45,
+      "top": 0.11,
+      "bottom": 0.54
+    },
     "joins": "ask",
     "minBond": 0,
     "startBond": 0,
@@ -2635,6 +2710,11 @@
     },
     "portraitMood": "hero",
     "portraitAssetId": "portrait_sylia",
+    "head": {
+      "x": 0.47,
+      "top": 0.11,
+      "bottom": 0.5
+    },
     "joins": "ask",
     "minBond": 0,
     "startBond": 0,
@@ -2755,6 +2835,11 @@
     },
     "portraitMood": "hero",
     "portraitAssetId": "portrait_alzabree",
+    "head": {
+      "x": 0.53,
+      "top": 0.08,
+      "bottom": 0.54
+    },
     "joins": "ask",
     "minBond": 0,
     "startBond": 0,
@@ -2884,6 +2969,11 @@
     },
     "portraitMood": "hero",
     "portraitAssetId": "portrait_jaxwin",
+    "head": {
+      "x": 0.55,
+      "top": 0.04,
+      "bottom": 0.5
+    },
     "joins": "ask",
     "minBond": 0,
     "startBond": 0,
@@ -3002,6 +3092,11 @@
     "portraitMood": "hero",
     "assetId": "set__toren__map_my6myrcy0",
     "portraitAssetId": "set__toren__face_my6mvuqg0",
+    "head": {
+      "x": 0.48,
+      "top": 0.17,
+      "bottom": 0.65
+    },
     "joins": "start",
     "minBond": 0,
     "startBond": 0,
@@ -3263,6 +3358,11 @@
     },
     "portraitMood": "hero",
     "portraitAssetId": "portrait_rikki_tikki",
+    "head": {
+      "x": 0.45,
+      "top": 0.15,
+      "bottom": 0.51
+    },
     "joins": "ask",
     "minBond": 0,
     "startBond": 0,
@@ -3373,6 +3473,11 @@
     },
     "portraitMood": "hero",
     "portraitAssetId": "portrait_bastion",
+    "head": {
+      "x": 0.55,
+      "top": 0.09,
+      "bottom": 0.54
+    },
     "joins": "ask",
     "minBond": 0,
     "startBond": 0,
@@ -3475,6 +3580,11 @@
     },
     "portraitMood": "hero",
     "portraitAssetId": "portrait_almund",
+    "head": {
+      "x": 0.53,
+      "top": 0.24,
+      "bottom": 0.56
+    },
     "joins": "ask",
     "minBond": 0,
     "startBond": 0,
@@ -3577,6 +3687,11 @@
     },
     "portraitMood": "hero",
     "portraitAssetId": "portrait_grum",
+    "head": {
+      "x": 0.57,
+      "top": 0.17,
+      "bottom": 0.61
+    },
     "joins": "ask",
     "minBond": 0,
     "startBond": 0,
@@ -3684,6 +3799,11 @@
     },
     "portraitMood": "hero",
     "portraitAssetId": "portrait_rodigar",
+    "head": {
+      "x": 0.48,
+      "top": 0.15,
+      "bottom": 0.57
+    },
     "joins": "ask",
     "minBond": 0,
     "startBond": 0,
@@ -3791,6 +3911,11 @@
     },
     "portraitMood": "hero",
     "portraitAssetId": "portrait_jabari",
+    "head": {
+      "x": 0.48,
+      "top": 0.12,
+      "bottom": 0.59
+    },
     "joins": "ask",
     "minBond": 0,
     "startBond": 0,
@@ -3909,6 +4034,11 @@
     },
     "portraitMood": "hero",
     "portraitAssetId": "portrait_kados",
+    "head": {
+      "x": 0.62,
+      "top": 0.15,
+      "bottom": 0.57
+    },
     "joins": "ask",
     "minBond": 0,
     "startBond": 0,
@@ -4009,6 +4139,11 @@
     },
     "portraitMood": "hero",
     "portraitAssetId": "portrait_puff",
+    "head": {
+      "x": 0.51,
+      "top": 0.09,
+      "bottom": 0.62
+    },
     "joins": "ask",
     "minBond": 0,
     "startBond": 0,
@@ -4118,6 +4253,11 @@
     "portraitMood": "hero",
     "assetId": "set__pheodon__map_my8931n30",
     "portraitAssetId": "portrait_pheodon",
+    "head": {
+      "x": 0.57,
+      "top": 0.13,
+      "bottom": 0.6
+    },
     "joins": "start",
     "minBond": 0,
     "startBond": 0,
@@ -4467,6 +4607,11 @@
     },
     "portraitMood": "hero",
     "portraitAssetId": "portrait_seraph",
+    "head": {
+      "x": 0.53,
+      "top": 0.07,
+      "bottom": 0.42
+    },
     "joins": "ask",
     "minBond": 0,
     "startBond": 0,
@@ -4588,6 +4733,11 @@
     },
     "portraitMood": "hero",
     "portraitAssetId": "portrait_zath",
+    "head": {
+      "x": 0.55,
+      "top": 0.07,
+      "bottom": 0.51
+    },
     "joins": "ask",
     "minBond": 0,
     "startBond": 0,
@@ -4800,9 +4950,9 @@
     "aiProfile": "aggressive",
     "spritePalette": {
       "primary": "#8c3350",
+      "secondary": "#47301e",
       "cape": "#8ccf6a",
-      "accent": "#1f5c32",
-      "secondary": "#47301e"
+      "accent": "#1f5c32"
     },
     "portraitMood": "goblin",
     "assetId": "set__goblin_raider__map_my8b2oqr0",
@@ -4960,12 +5110,12 @@
     "movementClass": "foot",
     "weaponRange": [
       1,
-      2
+      1
     ],
     "stats": {
       "hp": 12,
       "mp": 10,
-      "att": 6,
+      "att": 2,
       "def": 5,
       "agi": 9,
       "mov": 5
@@ -4973,189 +5123,151 @@
     "aiProfile": "support_caster",
     "spritePalette": {
       "primary": "#5a1420",
-      "secondary": "#47301e",
       "cape": "#1f5c32",
-      "accent": "#347d43"
+      "accent": "#4ba858",
+      "secondary": "#6e4624"
     },
     "portraitMood": "goblin",
-    "assetId": "set__goblin_shaman__map_my6p9dfe0",
+    "assetId": "set__goblin_shaman__map_my8bgenn0",
     "portraitAssetId": "set__goblin_shaman__face_my6p53zi3",
+    "gear": {
+      "weaponId": "skull_staff",
+      "itemIds": []
+    },
     "battleArt": {
-      "assetId": "set__goblin_shaman__battle_my6pav3x0",
+      "assetId": "set__goblin_shaman__battle_my8birdn0",
       "marks": [
         {
-          "x": 0.851,
-          "y": 0.522,
+          "x": 0.839,
+          "y": 0.604,
           "angle": 35,
           "shield": {
-            "x": 0.345,
-            "y": 0.551
+            "x": 0.247,
+            "y": 0.615
           }
         },
         {
-          "x": 0.816,
-          "y": 0.644,
+          "x": 0.858,
+          "y": 0.605,
           "angle": 35,
           "shield": {
-            "x": 0.328,
-            "y": 0.604
+            "x": 0.253,
+            "y": 0.617
           }
         },
         {
-          "x": 0.338,
-          "y": 0.245,
-          "angle": -45,
+          "x": 0.818,
+          "y": 0.525,
+          "angle": -25,
           "shield": {
-            "x": 0.735,
-            "y": 0.577
+            "x": 0.28125,
+            "y": 0.309375
           }
         },
         {
-          "x": 0.725,
-          "y": 0.052,
+          "x": 0.737,
+          "y": 0.098,
           "angle": -15,
           "shield": {
-            "x": 0.301,
+            "x": 0.241,
+            "y": 0.485
+          }
+        },
+        {
+          "x": 0.935,
+          "y": 0.441,
+          "angle": 90,
+          "shield": {
+            "x": 0.546,
+            "y": 0.546
+          }
+        },
+        {
+          "x": 0.828,
+          "y": 0.607,
+          "angle": 130,
+          "shield": {
+            "x": 0.3125,
+            "y": 0.559375
+          }
+        },
+        {
+          "x": 0.823,
+          "y": 0.575,
+          "angle": 12,
+          "shield": {
+            "x": 0.327,
+            "y": 0.573
+          }
+        },
+        {
+          "x": 0.762,
+          "y": 0.118,
+          "angle": 12,
+          "shield": {
+            "x": 0.318,
             "y": 0.552
           }
         },
         {
-          "x": 0.942,
-          "y": 0.424,
-          "angle": 90,
+          "x": 0.934,
+          "y": 0.452,
+          "angle": 12,
           "shield": {
-            "x": 0.369,
-            "y": 0.512
+            "x": 0.265625,
+            "y": 0.621875
           }
         },
         {
-          "x": 0.841,
-          "y": 0.846,
-          "angle": 130,
+          "x": 0.836,
+          "y": 0.487,
+          "angle": 12,
           "shield": {
-            "x": 0.404,
-            "y": 0.51
+            "x": 0.342,
+            "y": 0.574
           }
         },
         {
-          "x": 0.24,
-          "y": 0.695,
-          "angle": -145,
+          "x": 0.782,
+          "y": 0.099,
+          "angle": 12,
           "shield": {
-            "x": 0.261,
-            "y": 0.577
+            "x": 0.269,
+            "y": 0.615
           }
         },
         {
-          "x": 0.227,
-          "y": 0.688,
-          "angle": -145,
+          "x": 0.745,
+          "y": 0.064,
+          "angle": 12,
           "shield": {
-            "x": 0.256,
-            "y": 0.566
+            "x": 0.229,
+            "y": 0.615
           }
         },
         {
-          "x": 0.465,
-          "y": 0.558,
-          "angle": -145,
-          "shield": {
-            "x": 0.36,
-            "y": 0.536
-          }
-        },
-        {
-          "x": 0.45,
-          "y": 0.46,
-          "angle": -145,
-          "shield": {
-            "x": 0.348,
-            "y": 0.497
-          }
-        },
-        {
-          "x": 0.229,
-          "y": 0.695,
-          "angle": -145,
-          "shield": {
-            "x": 0.255,
-            "y": 0.572
-          }
-        },
-        {
-          "x": 0.228,
-          "y": 0.689,
-          "angle": -145,
-          "shield": {
-            "x": 0.255,
-            "y": 0.571
-          }
-        },
-        {
-          "x": 0.79,
-          "y": 0.514,
+          "x": 0.835,
+          "y": 0.588,
           "angle": 150,
           "shield": {
-            "x": 0.276,
-            "y": 0.633
+            "x": 0.265,
+            "y": 0.716
           }
         },
         {
-          "x": 0.92,
-          "y": 0.823,
-          "angle": 90,
+          "x": 0.4,
+          "y": 0.97,
+          "angle": -90,
           "shield": {
-            "x": 0.577,
-            "y": 0.926
+            "x": 0.448,
+            "y": 0.91
           }
         }
-      ],
-      "attacks": {
-        "bare": {
-          "assetId": "set__goblin_shaman__bare_my6p8gpy0",
-          "marks": [
-            {
-              "x": 0.495,
-              "y": 0.426,
-              "angle": 0,
-              "shield": {
-                "x": 0.781,
-                "y": 0.453
-              }
-            },
-            {
-              "x": 0.34,
-              "y": 0.45,
-              "angle": 0,
-              "shield": {
-                "x": 0.709,
-                "y": 0.509
-              }
-            },
-            {
-              "x": 0.92,
-              "y": 0.374,
-              "angle": 0,
-              "shield": {
-                "x": 0.335,
-                "y": 0.5
-              }
-            },
-            {
-              "x": 0.806,
-              "y": 0.562,
-              "angle": 0,
-              "shield": {
-                "x": 0.349,
-                "y": 0.468
-              }
-            }
-          ]
-        }
-      }
+      ]
     },
-    "frontAssetId": "set__goblin_shaman__front_my6p6ifr0",
-    "backAssetId": "set__goblin_shaman__back_my6p7nh30",
-    "artWords": "a goblin shaman with a staff with skulls on it and war paint"
+    "frontAssetId": "set__goblin_shaman__front_my8bdaxl0",
+    "backAssetId": "set__goblin_shaman__back_my8bejkc0",
+    "artWords": "A cunning old goblin shaman, short and hunched, with dark green skin, long pointed ears, a long black topknot and yellow war paint on the face and chest. Bone skull ornaments on round shoulder pads, a ragged dark red scarf and a short ragged dark red cape, crossed leather straps, a studded leather belt, dark trousers and brown wrapped boots",
+    "picturesLocked": true
   }
 ]

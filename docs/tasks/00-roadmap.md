@@ -1,4 +1,4 @@
-# Master Build Roadmap — Shining Tactics
+# Master Build Roadmap — Oath of Dawn
 
 Ordered execution checklists. Tasks are checked off (`[x]`) as each phase is verified against TypeScript, pure-function unit tests, and build checks.
 

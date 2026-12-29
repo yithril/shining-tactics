@@ -32,6 +32,7 @@ import { WorldMapScene } from '../../game/WorldMapScene';
 import { HqRosterView } from '../HqRosterView';
 import { ShopForgeView } from '../ShopForgeView';
 import { BattlePanel } from './BattlePanel';
+import { GameTitle } from './GameTitle';
 import { GearView } from './GearView';
 import { MeetTheCast } from './MeetTheCast';
 import { SceneOverlay, StoryStage } from './SceneOverlay';
@@ -191,10 +192,10 @@ export function GamePlayer({ data, approvedAssets, audioTracks, musicMode = 'bos
         <div className="play-frame">
           <StoryStage picture={stagePicture} />
           {meeting ? <MeetTheCast characters={data.characters} assets={approvedAssets} onBack={() => setMeeting(false)} /> : <div className="title-menu">
-            <h1>{data.campaign.title}</h1>
-            <button className="wb-retro-box" onClick={() => { audioManager.playSfx('ui_confirm'); session.startStory(); }}>{demo ? 'Play' : 'New story'}</button>
+            <GameTitle text={data.campaign.title} />
+            <button className="wb-retro-box" onClick={() => { audioManager.playSfx('ui_confirm'); session.startStory(); }}>{demo ? 'Demo battle' : 'New story'}</button>
             {save && !demo && <button className="wb-retro-box" onClick={() => { audioManager.playSfx('ui_confirm'); session.load(save); }}>Continue</button>}
-            <button className="wb-retro-box" onClick={() => { audioManager.playSfx('ui_confirm'); setMeeting(true); }}>Meet the cast</button>
+            <button className="wb-retro-box" onClick={() => { audioManager.playSfx('ui_confirm'); setMeeting(true); }}>Meet the heroes</button>
           </div>}
         </div>
       )}
