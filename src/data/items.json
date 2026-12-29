@@ -19,7 +19,13 @@
     "statBonus": {
       "att": 8
     },
-    "weaponKind": "sword"
+    "weaponKind": "sword",
+    "heldPicture": {
+      "gripX": 0.5,
+      "gripY": 0.805,
+      "angle": 0,
+      "assetId": "set__short_sword__held_my88nebx0"
+    }
   },
   {
     "id": "dagger",
@@ -54,10 +60,10 @@
     },
     "weaponKind": "bow",
     "heldPicture": {
+      "assetId": "set__short_bow__held_my88iyov0",
       "gripX": 0.73,
       "gripY": 0.49,
-      "angle": 0,
-      "assetId": "set__short_bow__held_my88iyov0"
+      "angle": 0
     }
   },
   {

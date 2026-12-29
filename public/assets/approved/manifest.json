@@ -1447,5 +1447,17 @@
     "tags": [],
     "usageCount": 0,
     "styleVersion": 2
+  },
+  {
+    "id": "set__short_sword__held_my88nebx0",
+    "category": "items",
+    "file": "/assets/approved/items/set__short_sword__held_my88nebx0.png",
+    "width": 64,
+    "height": 64,
+    "prompt": "Curled wooden staff, shaft made longer",
+    "createdAt": "2026-12-29T05:01:07.537Z",
+    "tags": [],
+    "usageCount": 0,
+    "styleVersion": 2
   }
 ]
