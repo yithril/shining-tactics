@@ -25,11 +25,11 @@ export function DemoHelp({ bus, inBattle, talking, muted, onSound }: { bus: Game
   }, [bus]);
   const tip = talking ? 'Press Enter or click to read on.' : inBattle ? NOW[phase] : '';
   return (
-    <div className="demo-help wb-retro-box">
+    <div className="demo-help wb-retro-box" onMouseDown={(e) => e.preventDefault() /* Keeps the keyboard with the game, so Enter or Space does not press a button here again. */}>
       {(inBattle || talking) && <p>{tip}</p>}
       <div>
         <Key keys={['←', '↑', '↓', '→']}>Move and pick</Key>
-        <Key keys={['Enter']}>Choose</Key>
+        <Key keys={['Enter', 'Space']}>Choose</Key>
         <Key keys={['Esc']}>Go back</Key>
         <span className="demo-key">Or use the mouse</span>
         {inBattle && <button onClick={() => bus.emit('ui:command', { type: 'undo_move' })}>Back</button>}
