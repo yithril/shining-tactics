@@ -1,4 +1,4 @@
-import { topsOf } from '../../engine/layers';
+import { roofsOf, topsOf } from '../../engine/layers';
 import { useState } from 'react';
 import { makeUniqueId } from '../../engine/idRegistry';
 import { sendsAway, checkStory, opensWith, switchedOnBy, type StoryAct, type StoryStop } from '../../engine/storyCheck';
@@ -44,7 +44,7 @@ export function MapThumb({ id }: { id: string }) {
       return { key: `e${i}`, col: p.col, row: p.row, node: <ThingIcon thing={{ kind: 'person', color: c?.spritePalette.primary, accent: c?.spritePalette.accent, assetId: c?.assetId }} /> };
     }) ?? []),
   ];
-  return <span className="thumb-box" aria-hidden="true"><MapGrid rows={rows} flat={!town && !battle} tops={town || battle ? topsOf((town ?? battle)!) : undefined} marks={marks} /></span>;
+  return <span className="thumb-box" aria-hidden="true"><MapGrid rows={rows} flat={!town && !battle} tops={town || battle ? topsOf((town ?? battle)!) : undefined} roofs={town && roofsOf(town)} marks={marks} /></span>;
 }
 
 function StopRow({ act, stop, problem }: { act: StoryAct; stop: StoryStop; problem?: string }) {

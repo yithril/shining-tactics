@@ -1,4 +1,5 @@
-import { topAt } from './layers';
+import { roofBetween } from './houses';
+import { EMPTY, roofsOf, topAt } from './layers';
 import type { CharacterDef, MapPortal, TileDef, TownMapDef, TownThing } from '../schemas/gameSchemas';
 import { isOpen, type StoryState } from './storyEngine';
 
@@ -7,6 +8,9 @@ export type Facing = 'up' | 'down' | 'left' | 'right';
 export interface LiveThing extends TownThing {
   hidden: boolean;
   opened: boolean;
+  asleep: boolean;
+  /** The middle of where they wander. */
+  home: Square;
 }
 
 export interface LivePortal extends MapPortal {
@@ -23,6 +27,11 @@ export interface TownState {
   /** What stands on it. */
   topIds: (string | undefined)[][];
   walkable: boolean[][];
+  /** Roofs, doors and windows, and the tiles they are made of. */
+  roofRows?: string[];
+  roofTiles?: readonly TileDef[];
+  /** Counters: squares to talk across. */
+  talkOver?: boolean[][];
   playerCol: number;
   playerRow: number;
   facing: Facing;
@@ -65,6 +74,23 @@ export function isTownTileWalkable(state: TownState, col: number, row: number): 
   return state.walkable[row][col] || Boolean(getPortalAt(state, col, row));
 }
 
+/** Whether a wall of a house is between two squares. The way in is the door. */
+export const walledOff = (s: TownState, from: Square, to: Square) => Boolean(s.roofRows && s.roofTiles && roofBetween(s.roofRows, s.roofTiles, from, to));
+
+/** The open square in the front wall of a house. Nobody should stand still in it. */
+const isDoorway = (s: TownState, c: number, r: number) => { const code = s.roofRows?.[r]?.[c]; return Boolean(code && code !== EMPTY && s.walkable[r]?.[c] && !s.roofTiles?.find((t) => t.code === code)?.joins); };
+
+/** Who the player speaks to or looks at: whatever is in front, or whoever stands behind a counter. Never through a wall. */
+export function getFacedThing(s: TownState, dx: number, dy: number): LiveThing | undefined {
+  const me = { col: s.playerCol, row: s.playerRow };
+  const front = { col: me.col + dx, row: me.row + dy };
+  if (walledOff(s, me, front)) return undefined;
+  const there = getSolidAt(s, front.col, front.row) ?? getSwitchAt(s, front.col, front.row);
+  if (there || !s.talkOver?.[front.row]?.[front.col]) return there;
+  const behind = getSolidAt(s, front.col + dx, front.row + dy);
+  return behind?.kind === 'person' ? behind : undefined;
+}
+
 const isFree = (s: TownState, c: number, r: number) => isTownTileWalkable(s, c, r) && !getSolidAt(s, c, r);
 
 /** Applies what the story has changed (moved stones, opened chests, unlocked doors) to a town. */
@@ -75,12 +101,18 @@ export function applyStoryToTown(state: TownState, map: TownMapDef, story: Story
     things: map.things.map((t) => {
       const p = progress[t.id] ?? {};
       const live = state.things.find((x) => x.id === t.id);
+      const home = { col: p.col ?? t.col, row: p.row ?? t.row };
+      // Someone out for a stroll stays where they are, unless a scene gave them a new place.
+      const strolling = t.wander && live && live.home.col === home.col && live.home.row === home.row;
+      const at = strolling ? live : t.kind === 'crate' && live ? { col: p.col ?? live.col, row: p.row ?? live.row } : home;
       return {
         ...t,
-        col: p.col ?? (t.kind === 'crate' ? live?.col : undefined) ?? t.col,
-        row: p.row ?? (t.kind === 'crate' ? live?.row : undefined) ?? t.row,
+        home,
+        col: at.col,
+        row: at.row,
         hidden: p.hidden ?? t.startsHidden ?? false,
         opened: p.opened ?? false,
+        asleep: p.asleep ?? t.asleep ?? false,
       };
     }),
     portals: map.portals.map((p) => ({ ...p, locked: !isOpen(p.unlockFlag, story.flags) })),
@@ -120,6 +152,8 @@ export function createTownState(
     tileIds: grid.map((row) => row.map((t) => t.id)),
     topIds: tops.map((row) => row.map((t) => t?.id)),
     walkable: grid.map((row, r) => row.map((t, c) => (tops[r][c] ?? t).moveCosts.foot !== null)),
+    talkOver: tops.map((row) => row.map((t) => Boolean(t?.talkOver))),
+    ...(map.roofRows ? { roofRows: roofsOf(map), roofTiles: tiles } : {}),
     playerCol: 0,
     playerRow: 0,
     facing,
@@ -163,7 +197,7 @@ export function tryMoveOrPushInTown(state: TownState, dx: number, dy: number): T
   const nr = state.playerRow + dy;
   const stay: TownMoveResult = { state: { ...state, facing }, moved: false };
 
-  if (!isTownTileWalkable(state, nc, nr)) return stay;
+  if (!isTownTileWalkable(state, nc, nr) || walledOff(state, { col: state.playerCol, row: state.playerRow }, { col: nc, row: nr })) return stay;
   const portal = getPortalAt(state, nc, nr);
   if (portal?.locked) return { ...stay, lockedPortal: portal };
 
@@ -174,7 +208,7 @@ export function tryMoveOrPushInTown(state: TownState, dx: number, dy: number): T
 
   const bc = nc + dx;
   const br = nr + dy;
-  if (!isFree(state, bc, br) || getPortalAt(state, bc, br)) return stay;
+  if (!isFree(state, bc, br) || getPortalAt(state, bc, br) || walledOff(state, { col: nc, row: nr }, { col: bc, row: br }) || isDoorway(state, bc, br)) return stay;
   moved.things = state.things.map((t) => (t.id === solid.id ? { ...t, col: bc, row: br } : t));
   return {
     state: moved,
@@ -191,9 +225,24 @@ export function findAsideSquare(state: TownState, thingId: string): Square | nul
   for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
     const c = t.col + dx;
     const r = t.row + dy;
-    if (isFree(state, c, r) && !getPortalAt(state, c, r) && !(c === state.playerCol && r === state.playerRow)) {
+    if (isFree(state, c, r) && !getPortalAt(state, c, r) && !walledOff(state, t, { col: c, row: r }) && !isDoorway(state, c, r) && !(c === state.playerCol && r === state.playerRow)) {
       return { col: c, row: r };
     }
   }
   return null;
+}
+
+/** Where someone who wanders goes next: any clear square beside them, never far from their place, never in a doorway. */
+export function wanderStep(state: TownState, thingId: string, rand: () => number = Math.random): Square | null {
+  const t = state.things.find((x) => x.id === thingId);
+  if (!t?.wander || t.hidden || t.asleep) return null;
+  const reach = t.wander;
+  const open = [[1, 0], [-1, 0], [0, 1], [0, -1]]
+    .map(([dx, dy]) => ({ col: t.col + dx, row: t.row + dy }))
+    .filter(({ col, row }) =>
+      Math.abs(col - t.home.col) <= reach && Math.abs(row - t.home.row) <= reach
+      && isFree(state, col, row) && !getPortalAt(state, col, row) && !getSwitchAt(state, col, row)
+      && !walledOff(state, t, { col, row }) && !isDoorway(state, col, row)
+      && !(col === state.playerCol && row === state.playerRow));
+  return open[Math.floor(rand() * open.length)] ?? null;
 }

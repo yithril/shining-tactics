@@ -61,6 +61,13 @@ export function ThingPanel({ thing, mapId, onChange, onGone, onCast, onItem, onP
           <Pick label="Item inside" value={thing.itemId ?? ''} groups={[{ options: [{ value: '', label: 'None' }] }, ...itemGroups(s.items), NEW_ITEM]} onChange={(v) => { if (v !== '+new') return onChange({ itemId: v || undefined }); let made = ''; oneUndo(() => { made = s.addItem('New item'); }, () => onChange({ itemId: made })); onItem(made); }} />
         </>
       )}
+      {person && (
+        <label className="wb-label" title="Villagers who wander stop to talk, and never block a door that leads somewhere. The green box on the map shows how far they go.">Walking
+          <select className="wb-input" value={thing.wander ?? 0} onChange={(e) => onChange({ wander: Number(e.target.value) || undefined })}>
+            {[...new Set([0, 1, 2, 4, 8, thing.wander ?? 0])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>{n ? `Wanders up to ${n} ${n === 1 ? 'square' : 'squares'} away` : 'Stands in place'}</option>)}
+          </select>
+        </label>
+      )}
       {person && <Talk thing={thing} mapId={mapId} first={first} />}
       {/* Above the parts that appear once they speak, so it never moves under the pointer. */}
       {person && <Shop thing={thing} everything={links.some((l) => everyStep(l.steps).some((x) => x.do === 'shop'))} onChange={onChange} onItem={onItem} />}
@@ -83,6 +90,7 @@ export function ThingPanel({ thing, mapId, onChange, onGone, onCast, onItem, onP
               <label className="wb-label">Trim<input type="color" value={thing.accent ?? '#f0c44d'} onChange={(e) => onChange({ accent: e.target.value })} /></label>
             </div>
           )}
+          {person && <label className="check" title="Their soul is gone. They lie asleep until a scene wakes them."><input type="checkbox" checked={Boolean(thing.asleep)} onChange={(e) => onChange({ asleep: e.target.checked || undefined })} /> Asleep from the start</label>}
           <label className="check"><input type="checkbox" checked={Boolean(thing.startsHidden)} onChange={(e) => onChange({ startsHidden: e.target.checked || undefined })} /> Hidden until a scene shows {person ? 'them' : 'it'}</label>
           <DeleteButton what={cast ? 'from this map' : person ? 'villager' : 'it'} uses={uses} onDelete={remove} />
         </div>

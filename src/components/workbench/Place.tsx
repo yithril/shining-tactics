@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { battleProblems } from '../../engine/force';
 import { getTileMovementCost } from '../../engine/tiles';
 import { makeUniqueId } from '../../engine/idRegistry';
-import { codeAt, EMPTY, rowsOf, setOf, tileSets, topAt, topsOf } from '../../engine/layers';
+import { codeAt, EMPTY, roofsOf, rowsOf, setOf, tileSets, topAt, topsOf } from '../../engine/layers';
 import { MAP_LIMITS, resizeMap, type Edges } from '../../engine/resize';
 import { useWorkbenchStore } from '../../store/workbenchStore';
 import type { MapPortal, TownThing } from '../../schemas/gameSchemas';
@@ -14,7 +14,7 @@ import { MapTree } from './MapTree';
 import { HowHardPanel } from './HowHardPanel';
 import { cutStamp, Stamps } from './Stamps';
 import { boxOf, press as putStamp, type Box } from '../../engine/stamps';
-import { copyTalk, firstStock, READY, type ReadyVillager } from '../../engine/villagers';
+import { copyTalk, firstStock, MICE, READY, type ReadyVillager } from '../../engine/villagers';
 import { DoorPanel, FoePanel, ThingPanel, VillagerPictures } from './placePanels';
 import { GroundNotice, NewTile, Over, PersonPicker, TileColours, TileShelves, useMainGround, VillagerPicker } from './placeTools';
 import { go } from './routes';
@@ -42,7 +42,7 @@ export type Selection =
 type OnTop = { kind: 'newTile' } | { kind: 'tile' | 'cast' | 'item' | 'villager'; id: string } | { kind: 'talk'; id: string; link?: string } | null;
 
 /** What you were doing on each map, so coming back finds it the same. */
-interface Doing { layer: Layer; brush: string; tool: Tool; sel: Selection; zoom: number; stamps?: boolean; stamp?: string }
+interface Doing { layer: Layer; brush: string; tool: Tool; sel: Selection; zoom: number; stamps?: boolean; stamp?: string; lifted?: boolean }
 const before = new Map<string, Doing>();
 const FRESH: Doing = { layer: 'tiles', brush: 'G', tool: 'pencil', sel: null, zoom: 1 };
 /** Opens a map with someone on it already chosen. */
@@ -72,11 +72,13 @@ function Place({ id }: { id: string }) {
   const map = battle ?? town ?? s.worldMap;
   const rows = rowsOf(map);
   const tops = topsOf(map);
+  const roofs = roofsOf(map);
   const world = !battle && !town;
   const portals = town?.portals ?? (world ? s.worldMap.portals : []);
 
   const [doing, setDoing] = useState<Doing>(() => before.get(id) ?? FRESH);
   const { layer, brush, tool, sel, zoom } = doing;
+  const lifted = Boolean(doing.lifted) || layer === 'people';
   const set = (p: Partial<Doing>) => setDoing((d) => ({ ...d, ...p }));
   useEffect(() => { before.set(id, doing); }, [id, doing]);
   const [onTop, setOnTop] = useState<OnTop>(null);
@@ -93,7 +95,7 @@ function Place({ id }: { id: string }) {
   const own = useTilePictures();
   const pictures = preview ? new Map([...own, [preview.code, preview.url]]) : undefined;
   const ground = useMainGround(rows);
-  const press = useRef<{ from: { col: number; row: number }; was: readonly string[]; whole: { ground: string[]; tops: string[] }; drag: Selection; recorded: boolean } | null>(null);
+  const press = useRef<{ from: { col: number; row: number }; was: readonly string[]; whole: { ground: string[]; tops: string[]; roofs?: string[] }; drag: Selection; recorded: boolean } | null>(null);
 
   // ---------- Changing the map ----------
   /** Everything between pressing and letting go counts as one undo. */
@@ -111,6 +113,7 @@ function Place({ id }: { id: string }) {
   const fresh = () => useWorkbenchStore.getState();
   const setRows = (next: string[]) => (battle ? s.updateBattleMap(id, { rowsData: next }) : town ? s.updateTownMap(id, { groundRows: next }) : s.updateWorldMap({ rowsData: next }));
   const setTops = (topRows: string[]) => (battle ? s.updateBattleMap(id, { topRows }) : s.updateTownMap(id, { topRows }));
+  const setRoofs = (roofRows: string[]) => s.updateTownMap(id, { roofRows });
   const setPortals = (next: MapPortal[]) => (town ? s.updateTownMap(id, { portals: next }) : s.updateWorldMap({ portals: next }));
   const nowThings = () => fresh().townMaps.find((t) => t.id === id)?.things ?? [];
   const nowPortals = () => (town ? fresh().townMaps.find((t) => t.id === id)?.portals : fresh().worldMap.portals) ?? [];
@@ -118,11 +121,17 @@ function Place({ id }: { id: string }) {
   const changeThing = (thing: string, p: Partial<TownThing>) => s.updateTownMap(id, { things: nowThings().map((t) => (t.id === thing ? { ...t, ...p } : t)) });
 
   /** Trees and the like go on the top layer, and the ground beneath them stays. */
+  const roofing = Boolean(roofs) && Boolean(s.tiles.find((t) => t.code === brush)?.roof) && (tool !== 'erase' || !doing.lifted);
   const upper = !world && (tool === 'erase' || Boolean(s.tiles.find((t) => t.code === brush)?.stands));
   const ink = tool === 'erase' ? EMPTY : brush;
-  const setLayer = (next: string[]) => (upper ? setTops(next) : setRows(next));
+  const setLayer = (next: string[]) => (roofing ? setRoofs(next) : upper ? setTops(next) : setRows(next));
   const paint = (col: number, row: number) => {
     const { from, was } = press.current!;
+    // Rubbing out takes the roof first, while it is there to see.
+    if (tool === 'erase' && !doing.lifted && roofs && (roofsOf(fresh().townMaps.find((m) => m.id === id)!)?.[row]?.[col] ?? EMPTY) !== EMPTY) return change(() => s.paintRoof(id, col, row, EMPTY));
+    if (roofing && tool === 'pencil') return change(() => s.paintRoof(id, col, row, brush));
+    // Something put inside a house should be there to see.
+    if (!roofing && tool !== 'erase' && !doing.lifted && roofs?.[row]?.[col] && roofs[row][col] !== EMPTY) set({ lifted: true });
     if (tool === 'box') {
       const [c1, c2, r1, r2] = [Math.min(from.col, col), Math.max(from.col, col), Math.min(from.row, row), Math.max(from.row, row)];
       return change(() => setLayer(was.map((line, r) => (r < r1 || r > r2 ? line : line.slice(0, c1) + brush.repeat(c2 - c1 + 1) + line.slice(c2 + 1)))));
@@ -132,10 +141,11 @@ function Place({ id }: { id: string }) {
   };
   const fill = (col: number, row: number) => {
     // Fills everything that looks the same and touches: for trees, that means the same ground too.
-    const like = (c: number, r: number) => (upper ? `${rows[r]?.[c]}${tops[r]?.[c]}` : rows[r]?.[c]);
+    const mine = roofing ? roofs! : upper ? tops : rows;
+    const like = (c: number, r: number) => (roofing ? roofs![r]?.[c] : upper ? `${rows[r]?.[c]}${tops[r]?.[c]}` : rows[r]?.[c]);
     const old = like(col, row);
-    if ((upper ? tops : rows)[row][col] === brush) return;
-    const next = (upper ? tops : rows).map((line) => [...line]);
+    if (mine[row][col] === brush) return;
+    const next = mine.map((line) => [...line]);
     const todo = [[col, row]];
     while (todo.length) {
       const [c, r] = todo.pop()!;
@@ -150,8 +160,8 @@ function Place({ id }: { id: string }) {
   const stampAt = (col: number, row: number) => {
     if (lifting) return setLifting(boxOf(press.current!.from, { col, row }));
     if (!stamp) return;
-    const { ground: rowsData, tops: topRows } = putStamp(press.current!.whole, stamp, col, row);
-    change(() => (battle ? s.updateBattleMap(id, { rowsData, topRows }) : s.updateTownMap(id, { groundRows: rowsData, topRows })));
+    const { ground: rowsData, tops: topRows, roofs: roofRows } = putStamp(press.current!.whole, stamp, col, row);
+    change(() => (battle ? s.updateBattleMap(id, { rowsData, topRows }) : s.updateTownMap(id, { groundRows: rowsData, topRows, roofRows })));
   };
 
   const whatIsAt = (col: number, row: number): Selection => {
@@ -194,7 +204,7 @@ function Place({ id }: { id: string }) {
 
   const onDown = (col: number, row: number) => {
     letGo();
-    press.current = { from: { col, row }, was: upper ? tops : rows, whole: { ground: rows, tops }, drag: null, recorded: false };
+    press.current = { from: { col, row }, was: roofing ? roofs! : upper ? tops : rows, whole: { ground: rows, tops, roofs }, drag: null, recorded: false };
     if (stamping) return stampAt(col, row);
     if (layer === 'tiles') return tool === 'fill' ? fill(col, row) : paint(col, row);
     const hit = whatIsAt(col, row);
@@ -222,10 +232,15 @@ function Place({ id }: { id: string }) {
   const addReady = (v: ReadyVillager, at: { col: number; row: number }) => {
     let who = '';
     oneUndo(
-      () => { who = addThing('person', { name: v.name, color: v.color, accent: v.accent, artWords: v.artWords, sells: v.shop ? firstStock(s.items) : undefined, priest: v.priest }, at); },
+      () => { who = addThing('person', { name: v.name, color: v.color, accent: v.accent, artWords: v.artWords, assetId: v.assetId, sleepAssetId: v.sleepAssetId, portraitAssetId: v.portraitAssetId, wander: v.wander, sells: v.shop ? firstStock(s.items) : undefined, priest: v.priest }, at); },
       () => s.addLink({ mapId: id, when: 'talk', target: who, steps: [{ do: 'say', who, text: v.says }] }, `${who}_talk`),
     );
   };
+  const readyPeople = (who: readonly ReadyVillager[], at: { col: number; row: number }) => (
+    <div className="people">
+      {who.map((v) => <button key={v.name} onClick={() => addReady(v, at)}><span className="face" style={{ width: 48, height: 48 }}><ThingIcon thing={{ kind: 'person', color: v.color, accent: v.accent, assetId: v.assetId }} /></span><span>{v.name}</span></button>)}
+    </div>
+  );
   const copyVillager = (from: string, x: TownThing, at: { col: number; row: number }) => {
     const { id: _own, col: _c, row: _r, kind, ...rest } = structuredClone(x);
     let who = '';
@@ -284,6 +299,11 @@ function Place({ id }: { id: string }) {
       return [...(is(what) ? [near] : []), mark(what, l, { ring: '#ff9d5c', label: l.name, name: `Landmark: ${l.name}` })];
     }) : []),
     ...(battle?.exitSquare ? [mark({ kind: 'exit' }, battle.exitSquare, { ring: '#f5cc58', label: 'Way out', name: 'Way out' })] : []),
+    ...(town?.things.flatMap((t) => {
+      if (!t.wander || !is({ kind: 'thing', id: t.id })) return [];
+      const [left, top] = [Math.max(0, t.col - t.wander), Math.max(0, t.row - t.wander)];
+      return [{ key: `wander_${t.id}`, col: left, row: top, cols: Math.min(map.cols - 1, t.col + t.wander) - left + 1, rows: Math.min(map.rows - 1, t.row + t.wander) - top + 1, ring: '#9effba' }];
+    }) ?? []),
     ...(town?.things.map((t) => { const what = { kind: 'thing', id: t.id } as const; return mark(what, t, { faded: quiet || t.startsHidden, label: is(what) ? t.name : undefined, name: t.name, node: <ThingIcon thing={t} /> }); }) ?? []),
     ...(battle?.placements.map((p, i) => { const what = { kind: 'foe', at: i } as const; return mark(what, p, { label: is(what) ? nameOf(p.characterId) : undefined, name: nameOf(p.characterId), node: <ThingIcon thing={{ kind: 'person', characterId: p.characterId }} /> }); }) ?? []),
     ...(lifting && lifting !== 'ready' ? [{ key: 'box', ...lifting, selected: true }] : []),
@@ -292,7 +312,7 @@ function Place({ id }: { id: string }) {
   ];
 
   const brushTile = s.tiles.find((t) => t.code === brush) ?? s.tiles[0];
-  const tiles = world ? s.tiles.filter((t) => WORLD_CODES.includes(t.code)) : s.tiles;
+  const tiles = world ? s.tiles.filter((t) => WORLD_CODES.includes(t.code)) : s.tiles.filter((t) => roofs || !t.roof);
   const allSets = tileSets(s.tiles, [...s.battleMaps, ...s.townMaps]);
   /** The set this map was left on, or else the one its ground comes from. */
   const tileSet = (battle ?? town)?.tileSet ?? (ground ? setOf(ground) : allSets[0]);
@@ -327,10 +347,12 @@ function Place({ id }: { id: string }) {
       )}
       {town && (
         <>
-          <div className="people">
-            {READY.map((v) => <button key={v.name} onClick={() => addReady(v, at)}><span className="face" style={{ width: 48, height: 48 }}><ThingIcon thing={{ kind: 'person', color: v.color, accent: v.accent }} /></span><span>{v.name}</span></button>)}
-          </div>
-          <button className="wb-btn" onClick={() => addThing('person', { name: 'Villager', color: '#2759c4', accent: '#f0c44d' }, at)}>+ Someone else</button>
+          <h3>Mouse village</h3>
+          {readyPeople(MICE, at)}
+          <details><summary>Someone new, not drawn yet</summary><div className="stack">
+            {readyPeople(READY, at)}
+            <button className="wb-btn" onClick={() => addThing('person', { name: 'Villager', color: '#2759c4', accent: '#f0c44d' }, at)}>+ Someone else</button>
+          </div></details>
           <div className="choice-list">
             <button className="wb-btn" onClick={() => addDoor(at)}>A door to another map</button>
             {THINGS.slice(0, 2).map(thingButton(at))}
@@ -377,6 +399,7 @@ function Place({ id }: { id: string }) {
               {([['pencil', 'Pencil'], ['box', 'Box'], ['fill', 'Fill'], ['erase', 'Erase']] as const).filter(([k]) => !world || k !== 'erase').map(([k, label]) => <button key={k} aria-pressed={tool === k} title={k === 'erase' ? 'Takes away trees and other things. The ground stays.' : undefined} onClick={() => set({ tool: k })}>{label}</button>)}
             </div>
           )}
+          {roofs?.some((line) => [...line].some((x) => x !== EMPTY)) && <button className="wb-btn" aria-pressed={lifted} title="Lifts every roof, so you can see and furnish the rooms" onClick={() => set({ lifted: !lifted })}>Roofs off</button>}
           {big && (
             <div className="row">
               <button className="wb-btn" aria-label="Smaller view" disabled={zoom <= 1} onClick={() => set({ zoom: Math.max(1, zoom - 0.5) })}>−</button>
@@ -387,10 +410,10 @@ function Place({ id }: { id: string }) {
         </div>
         <div className="map-window">
           <div style={{ width: `${zoom * 100}%`, minWidth: map.cols * 22 }}>
-            <MapGrid rows={rows} flat={world} tops={world ? undefined : tops} marks={marks} pictures={pictures} still={panning} onDown={onDown} onDrag={onDrag} onUp={letGo} onHover={stamp ? setHover : undefined} onCopy={quiet && !stamping ? (c, r) => { const code = topAt(map, c, r) ?? rows[r][c]; if (tiles.some((t) => t.code === code)) set({ brush: code, tool: tool === 'erase' ? 'pencil' : tool }); } : undefined} />
+            <MapGrid rows={rows} flat={world} tops={world ? undefined : tops} roofs={roofs} lifted={lifted} marks={marks} pictures={pictures} still={panning} onDown={onDown} onDrag={onDrag} onUp={letGo} onHover={stamp ? setHover : undefined} onCopy={quiet && !stamping ? (c, r) => { const cover = lifted ? EMPTY : roofs?.[r]?.[c] ?? EMPTY; const code = cover !== EMPTY ? cover : topAt(map, c, r) ?? rows[r][c]; if (tiles.some((t) => t.code === code)) set({ brush: code, tool: tool === 'erase' ? 'pencil' : tool }); } : undefined} />
           </div>
         </div>
-        {quiet && !world && <GroundNotice rows={[...rows, ...tops]} />}
+        {quiet && !world && <GroundNotice rows={[...rows, ...tops, ...(roofs ?? [])]} />}
       </section>
 
       <aside className="side" aria-label={quiet ? 'Tiles' : 'Details'}>
@@ -400,12 +423,12 @@ function Place({ id }: { id: string }) {
             <button aria-pressed={stamping} title="Whole houses and other pieces you use again and again" onClick={() => set({ stamps: true })}>Stamps</button>
           </div>
         )}
-        {stamping && <Stamps chosen={doing.stamp} onChoose={(x) => { set({ stamp: x }); setLifting(null); }} lifting={lifting} onLift={setLifting} from={{ ground: rows, tops }} />}
+        {stamping && <Stamps chosen={doing.stamp} onChoose={(x) => { set({ stamp: x }); setLifting(null); }} lifting={lifting} onLift={setLifting} from={{ ground: rows, tops, roofs }} />}
         {quiet && !stamping && (
           <>
             {!world && <button className="wb-btn wb-btn-primary" onClick={() => setOnTop({ kind: 'newTile' })}>+ New tile</button>}
             <TileShelves
-              rows={[...rows, ...tops]} tiles={tiles} brush={tool === 'erase' ? '' : brush} ground={ground}
+              rows={[...rows, ...tops, ...(roofs ?? [])]} tiles={tiles} brush={tool === 'erase' ? '' : brush} ground={ground}
               onBrush={(code) => set({ brush: code, tool: tool === 'erase' ? 'pencil' : tool })}
               sets={world ? undefined : { names: allSets, now: tileSet, onPick: openSet, onRename: (to) => s.renameTileSet(tileSet, to) }}
             />

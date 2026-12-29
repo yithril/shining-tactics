@@ -1,10 +1,18 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import Phaser from 'phaser';
+import { audioManager } from '../../engine/audio';
+import { EMOTE_NAMES, EMOTES, type Emote } from '../../engine/emotes';
+import { startGame } from '../../game/artStyleConfig';
+import { loadEmotes, showEmote } from '../../game/feelings';
+import { loadPictures } from '../../game/figures';
+import { createPerson } from '../../game/thingArt';
+import { EmotePicture } from '../play/SceneOverlay';
 import type { FightPlace } from '../../engine/backdrop';
 import type { BattleCutscenePayload } from '../../engine/battleEngine';
-import { attacksFor, lookOf, POSES, weaponOf, type Facing, type Pose } from '../../engine/looks';
+import { attacksFor, lookOf, POSES, weaponOf, type Facing, type Look, type Pose } from '../../engine/looks';
 import { ATTACK_SLOTS } from '../../engine/signature';
-import { isKind } from '../../engine/spells';
-import type { CharacterDef, Skill } from '../../schemas/gameSchemas';
+import { isKind, withChoices } from '../../engine/spells';
+import type { AssetManifestEntry, CharacterDef, Skill } from '../../schemas/gameSchemas';
 import { useWorkbenchStore } from '../../store/workbenchStore';
 import { BattlePicture, FacePicture, MapPicture } from '../Figure';
 import { BattleStage, foeFor, usePreview } from './BattleStage';
@@ -43,6 +51,14 @@ function Moving({ c, doing, size }: { c: CharacterDef; doing: Pose; size: number
   return <BattlePicture look={lookOf(c)} assets={approvedAssets} weapon={weapon} hero={c.faction === 'player'} pose={doing} size={size} />;
 }
 
+function WhichLook({ after, onChange }: { after: boolean; onChange: (after: boolean) => void }) {
+  return (
+    <label className="wb-label">Which look
+      <select className="wb-select" value={after ? 'after' : 'before'} onChange={(e) => onChange(e.target.value === 'after')}><option value="before">Before promotion</option><option value="after">After promotion</option></select>
+    </label>
+  );
+}
+
 function People() {
   const { characters, items, approvedAssets } = useWorkbenchStore();
   const [who, setWho] = useState('all');
@@ -64,15 +80,13 @@ function People() {
         <label className="wb-label">Who
           <select className="wb-select" value={who} onChange={(e) => { setWho(e.target.value); setFight(0); if (e.target.value !== 'all') setDoing('all'); }}>
             <option value="all">Everyone</option>
-            {everyone.map((c) => <option key={c.id} value={c.id}>{c.name}{done(c) ? '' : ' (no pictures yet)'}</option>)}
+            {everyone.map((c) => <option key={c.id} value={c.id}>{c.name}{c.faction === 'player' ? '' : ' (enemy)'}{done(c) ? '' : ' (no pictures yet)'}</option>)}
           </select>
         </label>
         <label className="wb-label">Doing what
           <select className="wb-select" value={doing} onChange={(e) => setDoing(e.target.value as Doing)}>{DOING.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}</select>
         </label>
-        <label className="wb-label">Which look
-          <select className="wb-select" value={after ? 'after' : 'before'} onChange={(e) => setAfter(e.target.value === 'after')}><option value="before">Before promotion</option><option value="after">After promotion</option></select>
-        </label>
+        <WhichLook after={after} onChange={setAfter} />
       </div>
       <div className={one || doing === 'all' || doing === 'walk' ? 'stack' : 'gallery-cards'}>
       {shown.map((c) => {
@@ -83,7 +97,7 @@ function People() {
             <button className="gallery-who" title="Open in the Cast" onClick={() => go(`cast/${c.id}`)}>
               <FacePicture look={lookOf(c)} assets={approvedAssets} style={{ width: 84, height: 112, objectFit: 'contain' }} />
               <b>{c.name}</b>
-              <small>{c.kit?.className ?? ''}{holds ? `, ${holds.name}` : ''}</small>
+              <small>{[c.kit?.className, holds?.name].filter(Boolean).join(', ')}</small>
             </button>
             {poses.map((p) => <figure key={p}><Moving c={c} doing={p} size={size} /><figcaption>{POSES[p].label}</figcaption></figure>)}
             {extrasOf(c, doing).map((x) => <figure key={x.label}><Moving c={x.c} doing="attack" size={size} /><figcaption>{x.label}</figcaption></figure>)}
@@ -127,7 +141,7 @@ function Sneak({ one, run }: { one: CharacterDef; run: number }) {
 /** The real battle scene, playing one attack or spell. */
 function Show({ actor, action, run, onDone }: { actor: CharacterDef; action: string; run: number; onDone?: () => void }) {
   const { characters, skills, tiles } = useWorkbenchStore();
-  const skill = skills.find((s) => s.id === action);
+  const skill = skills.find((s) => s.id === action.split(':')[0]);
   const target = useMemo(() => foeFor(characters, actor, Boolean(skill && isKind(skill))), [characters, actor, skill]);
   const { payload, timing } = usePreview(actor, target, action);
   const place = useMemo<FightPlace>(() => ({ tile: tiles.find((t) => t.id === 'grass'), around: 'open' }), [tiles]);
@@ -135,23 +149,25 @@ function Show({ actor, action, run, onDone }: { actor: CharacterDef; action: str
 }
 
 const ELEMENTS: Array<[Skill['element'], string]> = [['fire', 'Fire'], ['ice', 'Ice'], ['lightning', 'Lightning'], ['shadow', 'Shadow'], ['earth', 'Poison and earth'], ['holy', 'Holy and helping'], ['none', 'Fighting skills']];
-const familyOf = (id: string) => id.replace(/_\d+$/, '');
+const familyOf = (id: string) => id.replace(/_\d+(?=$|:)/, '');
 
 function Spells() {
   const { characters, skills } = useWorkbenchStore();
-  const list = useMemo(() => ELEMENTS.flatMap(([e]) => skills.filter((s) => s.element === e && !s.soon && !s.effects.includes('egress'))), [skills]);
+  const list = useMemo(() => ELEMENTS.flatMap(([e]) => skills.flatMap((s) => (s.choices ? withChoices(s).slice(1) : [s])).filter((s) => s.element === e && !s.soon && !s.effects.includes('egress'))), [skills]);
   const [id, setId] = useState('blaze_1');
   const [picked, setPicked] = useState('');
   const [run, setRun] = useState(0);
   const [inARow, setInARow] = useState(false);
+  const [after, setAfter] = useState(false);
   const skill = list.find((s) => s.id === id) ?? list[0];
   const levels = list.filter((s) => familyOf(s.id) === familyOf(skill.id));
-  const able = characters.filter((c) => c.faction === 'player' && c.battleArt);
-  const knows = able.filter((c) => c.kit?.skills.some((k) => familyOf(k.skillId) === familyOf(skill.id)));
-  const actor = able.find((c) => c.id === picked) ?? knows[0] ?? able.find((c) => c.id === (skill.element === 'none' ? 'amos' : 'tristran')) ?? able[0];
+  const able = characters.filter((c) => c.battleArt).sort((a, b) => Number(a.faction !== 'player') - Number(b.faction !== 'player'));
+  const knows = able.filter((c) => c.kit?.skills.some((k) => familyOf(k.skillId) === familyOf(skill.id).split(':')[0]));
+  const person = able.find((c) => c.id === picked) ?? knows[0] ?? able.find((c) => c.id === (skill.element === 'none' ? 'amos' : 'tristran')) ?? able[0];
+  const actor = useMemo(() => (after && person ? promoted(person) : person), [after, person]);
   const at = list.indexOf(skill);
   const show = (next: Skill | undefined) => { if (next) { setId(next.id); setRun((n) => n + 1); } };
-  if (!actor) return <p>Nobody has fighting pictures yet.</p>;
+  if (!person) return <p>Nobody has fighting pictures yet.</p>;
   return (
     <>
       <div className="fields three">
@@ -163,9 +179,10 @@ function Spells() {
         <label className="wb-label">Who does it
           <select className="wb-select" value={picked} onChange={(e) => setPicked(e.target.value)}>
             <option value="">Someone who knows it</option>
-            {able.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            {able.map((c) => <option key={c.id} value={c.id}>{c.name}{c.faction === 'player' ? '' : ' (enemy)'}</option>)}
           </select>
         </label>
+        <WhichLook after={after} onChange={setAfter} />
       </div>
       <div className="row">
         {levels.length > 1 && levels.map((s) => <button key={s.id} className="wb-btn" aria-pressed={s.id === skill.id} onClick={() => show(s)}>{s.name}</button>)}
@@ -181,16 +198,67 @@ function Spells() {
   );
 }
 
+/** Someone on a small patch of grass, showing what they feel. */
+class FeelingScene extends Phaser.Scene {
+  private who!: Phaser.GameObjects.Container;
+  private up = false;
+  constructor(private readonly look: Look, private readonly assets: readonly AssetManifestEntry[], private readonly first: () => Emote) { super('feeling'); }
+  preload() { loadEmotes(this); loadPictures(this, this.assets, [this.look.assetId]); }
+  create() {
+    this.cameras.main.setZoom(6).centerOn(80, 45);
+    this.add.rectangle(80, 45, 170, 100, 0x5f9f54);
+    this.who = createPerson(this, this.look).container.setPosition(80, 58);
+    this.up = true;
+    this.feel(this.first());
+  }
+  feel(emote: Emote) { if (this.up) showEmote(this, this.who, emote); }
+}
+
+/** Every feeling, shown by anyone, the way it looks on a map. */
+function Feelings() {
+  const { characters, approvedAssets, settings } = useWorkbenchStore();
+  const able = characters.filter((c) => c.assetId);
+  const [who, setWho] = useState(() => (able.find((c) => c.isLeader) ?? able[0])?.id ?? '');
+  const [emote, setEmote] = useState<Emote>('surprised');
+  const box = useRef<HTMLDivElement | null>(null);
+  const scene = useRef<FeelingScene | null>(null);
+  const now = useRef(emote);
+  now.current = emote;
+  const one = able.find((c) => c.id === who);
+  useEffect(() => audioManager.useSounds(settings.sounds), [settings.sounds]);
+  useEffect(() => {
+    if (!box.current || !one) return;
+    const made = new FeelingScene(lookOf(one), approvedAssets, () => now.current);
+    scene.current = made;
+    const game = startGame(box.current, [made]);
+    return () => { game.destroy(true); game.canvas?.remove(); };
+  }, [one, approvedAssets]);
+  if (!one) return <p>Nobody has a map picture yet.</p>;
+  return (
+    <>
+      <label className="wb-label">Who
+        <select className="wb-select" value={who} onChange={(e) => setWho(e.target.value)}>{able.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+      </label>
+      <div className="row">
+        {EMOTES.map((e) => <button key={e} className="wb-btn" aria-pressed={e === emote} onClick={() => { setEmote(e); scene.current?.feel(e); }}><EmotePicture emote={e} size={26} /> {EMOTE_NAMES[e]}</button>)}
+      </div>
+      <div ref={box} className="battle-stage" />
+    </>
+  );
+}
+
 /** Everything drawn so far in one place: the cast in motion, and every spell. */
 export function Gallery({ shelf }: { shelf?: string }) {
   const spells = shelf === 'spells';
+  const feelings = shelf === 'feelings';
   return (
     <main className="gallery">
       <div className="row" role="group" aria-label="What to look at">
-        <button className="wb-btn" aria-pressed={!spells} onClick={() => go('gallery')}>Characters</button>
+        <button className="wb-btn" aria-pressed={!spells && !feelings} onClick={() => go('gallery')}>Characters</button>
         <button className="wb-btn" aria-pressed={spells} onClick={() => go('gallery/spells')}>Spells</button>
+        <button className="wb-btn" aria-pressed={feelings} title="What people can show over their heads in a scene" onClick={() => go('gallery/feelings')}>Feelings</button>
       </div>
-      {spells ? <Spells /> : <People />}
+      {spells ? <Spells /> : feelings ? <Feelings /> : <People />}
     </main>
   );
 }

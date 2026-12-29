@@ -554,5 +554,1930 @@
     "set": "Outdoors",
     "edge": 3,
     "fightAssetId": "set__castle_meadow__fight_own"
+  },
+  {
+    "id": "roof_red",
+    "name": "Red tile roof",
+    "code": "a",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#833926",
+      "accent": "#5e2d1c",
+      "highlight": "#b3502f"
+    },
+    "assetId": "house_roof_red",
+    "set": "Houses",
+    "joins": "block",
+    "roof": true
+  },
+  {
+    "id": "roof_straw",
+    "name": "Straw roof",
+    "code": "b",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#a38037",
+      "accent": "#755026",
+      "highlight": "#e4c25a"
+    },
+    "assetId": "house_roof_straw",
+    "set": "Houses",
+    "joins": "block",
+    "roof": true
+  },
+  {
+    "id": "roof_slate",
+    "name": "Blue slate roof",
+    "code": "c",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#3a4665",
+      "accent": "#2a3831",
+      "highlight": "#575f8c"
+    },
+    "assetId": "house_roof_slate",
+    "set": "Houses",
+    "joins": "block",
+    "roof": true
+  },
+  {
+    "id": "roof_wood",
+    "name": "Wooden roof",
+    "code": "d",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#573822",
+      "accent": "#392516",
+      "highlight": "#785433"
+    },
+    "assetId": "house_roof_wood",
+    "set": "Houses",
+    "joins": "block",
+    "roof": true
+  },
+  {
+    "id": "roof_teal",
+    "name": "Teal tile roof",
+    "code": "e",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#1c686e",
+      "accent": "#144931",
+      "highlight": "#3d9993"
+    },
+    "assetId": "house_roof_teal",
+    "set": "Houses",
+    "joins": "block",
+    "roof": true
+  },
+  {
+    "id": "roof_moss",
+    "name": "Mossy roof",
+    "code": "f",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#3d5026",
+      "accent": "#23381b",
+      "highlight": "#576e38"
+    },
+    "assetId": "house_roof_moss",
+    "set": "Houses",
+    "joins": "block",
+    "roof": true
+  },
+  {
+    "id": "roof_plum",
+    "name": "Plum roof",
+    "code": "g",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#633452",
+      "accent": "#4f2631",
+      "highlight": "#83496f"
+    },
+    "assetId": "house_roof_plum",
+    "set": "Houses",
+    "joins": "block",
+    "roof": true
+  },
+  {
+    "id": "wall_red",
+    "name": "Red brick wall",
+    "code": "h",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#814634",
+      "accent": "#56261c",
+      "highlight": "#b25d43"
+    },
+    "assetId": "house_wall_red",
+    "set": "Houses",
+    "joins": "row",
+    "stands": true
+  },
+  {
+    "id": "wall_rose",
+    "name": "Rose brick wall",
+    "code": "i",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#8f675d",
+      "accent": "#573831",
+      "highlight": "#c78c86"
+    },
+    "assetId": "house_wall_rose",
+    "set": "Houses",
+    "joins": "row",
+    "stands": true
+  },
+  {
+    "id": "wall_dark",
+    "name": "Dark brick wall",
+    "code": "j",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#6d6b72",
+      "accent": "#3a3936",
+      "highlight": "#8b93a3"
+    },
+    "assetId": "house_wall_dark",
+    "set": "Houses",
+    "joins": "row",
+    "stands": true
+  },
+  {
+    "id": "wall_sand",
+    "name": "Sandstone wall",
+    "code": "k",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#b39170",
+      "accent": "#816b48",
+      "highlight": "#dfc497"
+    },
+    "assetId": "house_wall_sand",
+    "set": "Houses",
+    "joins": "row",
+    "stands": true
+  },
+  {
+    "id": "wall_timber",
+    "name": "Timber and plaster wall",
+    "code": "l",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#e8d8b4",
+      "accent": "#866b55",
+      "highlight": "#e8d8b4"
+    },
+    "assetId": "house_wall_timber",
+    "set": "Houses",
+    "joins": "row",
+    "stands": true
+  },
+  {
+    "id": "wall_plank",
+    "name": "Wooden wall",
+    "code": "m",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#8f6033",
+      "accent": "#75502c",
+      "highlight": "#ae7c46"
+    },
+    "assetId": "house_wall_plank",
+    "set": "Houses",
+    "joins": "row",
+    "stands": true
+  },
+  {
+    "id": "wall_grey",
+    "name": "Grey wooden wall",
+    "code": "n",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#606a75",
+      "accent": "#4d5058",
+      "highlight": "#71868f"
+    },
+    "assetId": "house_wall_grey",
+    "set": "Houses",
+    "joins": "row",
+    "stands": true
+  },
+  {
+    "id": "inside_plaster",
+    "name": "Inside wall, plaster",
+    "code": "o",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#e8d8b4",
+      "accent": "#8b643f",
+      "highlight": "#e8d8b4"
+    },
+    "assetId": "house_inside_plaster",
+    "set": "Houses"
+  },
+  {
+    "id": "inside_wood",
+    "name": "Inside wall, wood",
+    "code": "p",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#8f6033",
+      "accent": "#755031",
+      "highlight": "#ae7c46"
+    },
+    "assetId": "house_inside_wood",
+    "set": "Houses"
+  },
+  {
+    "id": "floor_planks",
+    "name": "Plank floor",
+    "code": "q",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#a27a50",
+      "accent": "#8a6340",
+      "highlight": "#a27a50"
+    },
+    "assetId": "house_floor_planks",
+    "set": "Houses",
+    "joins": "row"
+  },
+  {
+    "id": "door_frame",
+    "name": "Open doorway",
+    "code": "r",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#8a6340",
+      "accent": "#755031",
+      "highlight": "#a27a50"
+    },
+    "assetId": "house_door_frame",
+    "set": "Houses"
+  },
+  {
+    "id": "door",
+    "name": "Wooden door",
+    "code": "s",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#5e3720",
+      "accent": "#301a15",
+      "highlight": "#77432f"
+    },
+    "assetId": "house_door",
+    "set": "Houses",
+    "roof": true
+  },
+  {
+    "id": "door_green",
+    "name": "Green door",
+    "code": "t",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#233b28",
+      "accent": "#122215",
+      "highlight": "#304a36"
+    },
+    "assetId": "house_door_green",
+    "set": "Houses",
+    "roof": true
+  },
+  {
+    "id": "door_blue",
+    "name": "Blue door",
+    "code": "u",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#25364e",
+      "accent": "#141d2d",
+      "highlight": "#333f63"
+    },
+    "assetId": "house_door_blue",
+    "set": "Houses",
+    "roof": true
+  },
+  {
+    "id": "door_lilac",
+    "name": "Lilac door",
+    "code": "v",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#4a3b52",
+      "accent": "#2b1f30",
+      "highlight": "#5e4568"
+    },
+    "assetId": "house_door_lilac",
+    "set": "Houses",
+    "roof": true
+  },
+  {
+    "id": "window",
+    "name": "Round window",
+    "code": "w",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#412823",
+      "accent": "#201119",
+      "highlight": "#a15735"
+    },
+    "assetId": "house_window",
+    "set": "Houses",
+    "roof": true
+  },
+  {
+    "id": "window_flowers",
+    "name": "Window with flowers",
+    "code": "x",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#4b3827",
+      "accent": "#1f201e",
+      "highlight": "#756b44"
+    },
+    "assetId": "house_window_flowers",
+    "set": "Houses",
+    "roof": true
+  },
+  {
+    "id": "chimney",
+    "name": "Chimney",
+    "code": "y",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#7d4236",
+      "accent": "#4b262e",
+      "highlight": "#b56142"
+    },
+    "assetId": "house_chimney",
+    "set": "Houses",
+    "roof": true
+  },
+  {
+    "id": "sign_bread",
+    "name": "Bread sign",
+    "code": "z",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#68372c",
+      "accent": "#261415",
+      "highlight": "#884b31"
+    },
+    "assetId": "house_sign_bread",
+    "set": "Houses",
+    "roof": true
+  },
+  {
+    "id": "sign_mug",
+    "name": "Mug sign",
+    "code": "0",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#4a3e33",
+      "accent": "#0e0c1b",
+      "highlight": "#a0654b"
+    },
+    "assetId": "house_sign_mug",
+    "set": "Houses",
+    "roof": true
+  },
+  {
+    "id": "sign_hammer",
+    "name": "Hammer sign",
+    "code": "1",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#5e4638",
+      "accent": "#080205",
+      "highlight": "#995b4b"
+    },
+    "assetId": "house_sign_hammer",
+    "set": "Houses",
+    "roof": true
+  },
+  {
+    "id": "sign_herb",
+    "name": "Leaf sign",
+    "code": "2",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#4b4133",
+      "accent": "#100e1b",
+      "highlight": "#835c43"
+    },
+    "assetId": "house_sign_herb",
+    "set": "Houses",
+    "roof": true
+  },
+  {
+    "id": "sign_wool",
+    "name": "Wool sign",
+    "code": "3",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#602d2b",
+      "accent": "#200a10",
+      "highlight": "#9e6a48"
+    },
+    "assetId": "house_sign_wool",
+    "set": "Houses",
+    "roof": true
+  },
+  {
+    "id": "sign_wheat",
+    "name": "Wheat sign",
+    "code": "4",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#4e2933",
+      "accent": "#291c22",
+      "highlight": "#74554c"
+    },
+    "assetId": "house_sign_wheat",
+    "set": "Houses",
+    "roof": true
+  },
+  {
+    "id": "rug_red",
+    "name": "Red carpet",
+    "code": "5",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#ac383d",
+      "accent": "#a2383d",
+      "highlight": "#bc7a4a"
+    },
+    "assetId": "house_rug_red",
+    "set": "Houses",
+    "joins": "block"
+  },
+  {
+    "id": "rug_blue",
+    "name": "Blue carpet",
+    "code": "6",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#3d60a1",
+      "accent": "#3d6074",
+      "highlight": "#a27aaf"
+    },
+    "assetId": "house_rug_blue",
+    "set": "Houses",
+    "joins": "block"
+  },
+  {
+    "id": "rug_green",
+    "name": "Green carpet",
+    "code": "7",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#387b47",
+      "accent": "#387a47",
+      "highlight": "#a28650"
+    },
+    "assetId": "house_rug_green",
+    "set": "Houses",
+    "joins": "block"
+  },
+  {
+    "id": "counter",
+    "name": "Shop counter",
+    "code": "8",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#7d5535",
+      "accent": "#573822",
+      "highlight": "#ae7c46"
+    },
+    "assetId": "house_counter",
+    "set": "Furniture",
+    "joins": "row",
+    "stands": true,
+    "talkOver": true
+  },
+  {
+    "id": "counter_bread",
+    "name": "Bakery counter",
+    "code": "9",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#7d5535",
+      "accent": "#573822",
+      "highlight": "#ae7c46"
+    },
+    "assetId": "house_counter_bread",
+    "set": "Furniture",
+    "joins": "row",
+    "stands": true,
+    "talkOver": true
+  },
+  {
+    "id": "counter_herbs",
+    "name": "Herbalist counter",
+    "code": "À",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#7d5535",
+      "accent": "#573822",
+      "highlight": "#967c46"
+    },
+    "assetId": "house_counter_herbs",
+    "set": "Furniture",
+    "joins": "row",
+    "stands": true,
+    "talkOver": true
+  },
+  {
+    "id": "counter_inn",
+    "name": "Inn counter",
+    "code": "Á",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#7d5535",
+      "accent": "#573822",
+      "highlight": "#ae7c46"
+    },
+    "assetId": "house_counter_inn",
+    "set": "Furniture",
+    "joins": "row",
+    "stands": true,
+    "talkOver": true
+  },
+  {
+    "id": "counter_goods",
+    "name": "General store counter",
+    "code": "Â",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#7d5535",
+      "accent": "#573822",
+      "highlight": "#ae7c46"
+    },
+    "assetId": "house_counter_goods",
+    "set": "Furniture",
+    "joins": "row",
+    "stands": true,
+    "talkOver": true
+  },
+  {
+    "id": "counter_smith",
+    "name": "Smith counter",
+    "code": "Ã",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#7d5535",
+      "accent": "#573822",
+      "highlight": "#ae7c46"
+    },
+    "assetId": "house_counter_smith",
+    "set": "Furniture",
+    "joins": "row",
+    "stands": true,
+    "talkOver": true
+  },
+  {
+    "id": "counter_cloth",
+    "name": "Cloth counter",
+    "code": "Ä",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#7d5535",
+      "accent": "#573822",
+      "highlight": "#ae7c46"
+    },
+    "assetId": "house_counter_cloth",
+    "set": "Furniture",
+    "joins": "row",
+    "stands": true,
+    "talkOver": true
+  },
+  {
+    "id": "bed",
+    "name": "Bed, red quilt",
+    "code": "Å",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#5b2523",
+      "accent": "#40191b",
+      "highlight": "#af3f3b"
+    },
+    "assetId": "house_bed",
+    "set": "Furniture",
+    "stands": true
+  },
+  {
+    "id": "bed_blue",
+    "name": "Bed, blue quilt",
+    "code": "Æ",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#403f44",
+      "accent": "#2c251b",
+      "highlight": "#5478af"
+    },
+    "assetId": "house_bed_blue",
+    "set": "Furniture",
+    "stands": true
+  },
+  {
+    "id": "bed_green",
+    "name": "Bed, green quilt",
+    "code": "Ç",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#405029",
+      "accent": "#2c251b",
+      "highlight": "#54af61"
+    },
+    "assetId": "house_bed_green",
+    "set": "Furniture",
+    "stands": true
+  },
+  {
+    "id": "cradle",
+    "name": "Cradle",
+    "code": "È",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#5c3424",
+      "accent": "#28181c",
+      "highlight": "#ac7a5c"
+    },
+    "assetId": "house_cradle",
+    "set": "Furniture",
+    "stands": true
+  },
+  {
+    "id": "table",
+    "name": "Table with supper",
+    "code": "É",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#392827",
+      "accent": "#12060e",
+      "highlight": "#714c39"
+    },
+    "assetId": "house_table",
+    "set": "Furniture",
+    "stands": true
+  },
+  {
+    "id": "table_cheese",
+    "name": "Table with bread and cheese",
+    "code": "Ê",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#5b3e32",
+      "accent": "#2c1920",
+      "highlight": "#826248"
+    },
+    "assetId": "house_table_cheese",
+    "set": "Furniture",
+    "stands": true
+  },
+  {
+    "id": "armchair",
+    "name": "Green armchair",
+    "code": "Ë",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#2f5034",
+      "accent": "#1c3030",
+      "highlight": "#83563f"
+    },
+    "assetId": "house_armchair",
+    "set": "Furniture",
+    "stands": true
+  },
+  {
+    "id": "armchair_red",
+    "name": "Red armchair",
+    "code": "Ì",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#912426",
+      "accent": "#541415",
+      "highlight": "#964b35"
+    },
+    "assetId": "house_armchair_red",
+    "set": "Furniture",
+    "stands": true
+  },
+  {
+    "id": "bookcase",
+    "name": "Bookcase",
+    "code": "Í",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#3e2d29",
+      "accent": "#1b0d14",
+      "highlight": "#675039"
+    },
+    "assetId": "house_bookcase",
+    "set": "Furniture",
+    "stands": true
+  },
+  {
+    "id": "bookcase_plants",
+    "name": "Bookcase with plants",
+    "code": "Î",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#533928",
+      "accent": "#252019",
+      "highlight": "#8a623d"
+    },
+    "assetId": "house_bookcase_plants",
+    "set": "Furniture",
+    "stands": true
+  },
+  {
+    "id": "desk",
+    "name": "Writing desk",
+    "code": "Ï",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#6b4227",
+      "accent": "#422b19",
+      "highlight": "#9e693d"
+    },
+    "assetId": "house_desk",
+    "set": "Furniture",
+    "stands": true
+  },
+  {
+    "id": "dresser",
+    "name": "Dresser with plates",
+    "code": "Ð",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#231b24",
+      "accent": "#07050b",
+      "highlight": "#503f39"
+    },
+    "assetId": "house_dresser",
+    "set": "Furniture",
+    "stands": true
+  },
+  {
+    "id": "shelf",
+    "name": "Cupboard",
+    "code": "Ñ",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#46342a",
+      "accent": "#150b12",
+      "highlight": "#7c5f46"
+    },
+    "assetId": "house_shelf",
+    "set": "Furniture",
+    "stands": true
+  },
+  {
+    "id": "plant",
+    "name": "Potted plant",
+    "code": "Ò",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#3d4b32",
+      "accent": "#152523",
+      "highlight": "#868743"
+    },
+    "assetId": "house_plant",
+    "set": "Furniture",
+    "stands": true
+  },
+  {
+    "id": "fern",
+    "name": "Potted fern",
+    "code": "Ó",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#414a31",
+      "accent": "#060f05",
+      "highlight": "#a78147"
+    },
+    "assetId": "house_fern",
+    "set": "Furniture",
+    "stands": true
+  },
+  {
+    "id": "fruit",
+    "name": "Baskets of fruit",
+    "code": "Ô",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#37272d",
+      "accent": "#0b050f",
+      "highlight": "#6b543b"
+    },
+    "assetId": "house_fruit",
+    "set": "Furniture",
+    "stands": true
+  },
+  {
+    "id": "herb_rack",
+    "name": "Rack of herbs",
+    "code": "Õ",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#40342f",
+      "accent": "#080611",
+      "highlight": "#686652"
+    },
+    "assetId": "house_herb_rack",
+    "set": "Furniture",
+    "stands": true
+  },
+  {
+    "id": "potion_shelf",
+    "name": "Shelf of potions",
+    "code": "Ö",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#3a2d27",
+      "accent": "#0a0618",
+      "highlight": "#866b5b"
+    },
+    "assetId": "house_potion_shelf",
+    "set": "Furniture",
+    "stands": true
+  },
+  {
+    "id": "bread_shelf",
+    "name": "Shelf of bread",
+    "code": "Ø",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#77462c",
+      "accent": "#2d1b1b",
+      "highlight": "#a3744b"
+    },
+    "assetId": "house_bread_shelf",
+    "set": "Furniture",
+    "stands": true
+  },
+  {
+    "id": "loom",
+    "name": "Weaving loom",
+    "code": "Ù",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#482827",
+      "accent": "#0c0206",
+      "highlight": "#875347"
+    },
+    "assetId": "house_loom",
+    "set": "Furniture",
+    "stands": true
+  },
+  {
+    "id": "anvil",
+    "name": "Anvil",
+    "code": "Ú",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#322c29",
+      "accent": "#251b1f",
+      "highlight": "#615047"
+    },
+    "assetId": "house_anvil",
+    "set": "Furniture",
+    "stands": true
+  },
+  {
+    "id": "tool_rack",
+    "name": "Rack of tools",
+    "code": "Û",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#4b352b",
+      "accent": "#050506",
+      "highlight": "#80603e"
+    },
+    "assetId": "house_tool_rack",
+    "set": "Furniture",
+    "stands": true
+  },
+  {
+    "id": "fish_rack",
+    "name": "Drying fish",
+    "code": "Ü",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#211914",
+      "accent": "#060405",
+      "highlight": "#745943"
+    },
+    "assetId": "house_fish_rack",
+    "set": "Furniture",
+    "stands": true
+  },
+  {
+    "id": "barrels",
+    "name": "Barrels and crate",
+    "code": "Ý",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#3a2928",
+      "accent": "#1d1218",
+      "highlight": "#6d4833"
+    },
+    "assetId": "house_barrels",
+    "set": "Furniture",
+    "stands": true
+  },
+  {
+    "id": "hearth",
+    "name": "Fireplace",
+    "code": "Þ",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#5c3630",
+      "accent": "#3a1d1e",
+      "highlight": "#835039"
+    },
+    "assetId": "house_hearth",
+    "set": "Furniture",
+    "stands": true,
+    "motion": "flicker"
+  },
+  {
+    "id": "oven",
+    "name": "Bread oven",
+    "code": "ß",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#75342f",
+      "accent": "#4c201e",
+      "highlight": "#a56542"
+    },
+    "assetId": "house_oven",
+    "set": "Furniture",
+    "stands": true,
+    "motion": "flicker"
+  },
+  {
+    "id": "forge",
+    "name": "Forge",
+    "code": "à",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": null,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#6f3e2a",
+      "accent": "#3d2013",
+      "highlight": "#b66439"
+    },
+    "assetId": "house_forge",
+    "set": "Furniture",
+    "stands": true,
+    "motion": "flicker"
+  },
+  {
+    "id": "grass_calm",
+    "name": "Calm grass",
+    "code": "á",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#2f8548",
+      "accent": "#2f8548",
+      "highlight": "#2f8548"
+    },
+    "assetId": "house_grass_calm",
+    "set": "Village",
+    "edge": 3,
+    "fightAssetId": "set__castle_meadow__fight_own"
+  },
+  {
+    "id": "cobbles_round",
+    "name": "Round cobbles",
+    "code": "â",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#979092",
+      "accent": "#6c6e6b",
+      "highlight": "#b0a8a4"
+    },
+    "assetId": "house_cobbles_round",
+    "set": "Village",
+    "edge": 2
+  },
+  {
+    "id": "hedge",
+    "name": "Bramble hedge",
+    "code": "ã",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#143222",
+      "accent": "#070a08",
+      "highlight": "#40653b"
+    },
+    "assetId": "house_hedge",
+    "set": "Village",
+    "joins": "row",
+    "stands": true
+  },
+  {
+    "id": "hedge_side_1",
+    "name": "Hedge, going down 1",
+    "code": "ä",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#143922",
+      "accent": "#070b0a",
+      "highlight": "#37653b"
+    },
+    "assetId": "house_hedge_side_1",
+    "set": "Village",
+    "stands": true
+  },
+  {
+    "id": "hedge_side_2",
+    "name": "Hedge, going down 2",
+    "code": "å",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#1c3728",
+      "accent": "#060a08",
+      "highlight": "#456643"
+    },
+    "assetId": "house_hedge_side_2",
+    "set": "Village",
+    "stands": true
+  },
+  {
+    "id": "hedge_side_3",
+    "name": "Hedge, going down 3",
+    "code": "æ",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#143622",
+      "accent": "#070b0b",
+      "highlight": "#45653f"
+    },
+    "assetId": "house_hedge_side_3",
+    "set": "Village",
+    "stands": true
+  },
+  {
+    "id": "flowers_white",
+    "name": "White and yellow flowers",
+    "code": "ç",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#4ba84d",
+      "accent": "#1f5c32",
+      "highlight": "#f4e875"
+    },
+    "assetId": "house_flowers_white",
+    "set": "Village",
+    "joins": "row",
+    "stands": true
+  },
+  {
+    "id": "flowers_pink",
+    "name": "Pink and white flowers",
+    "code": "è",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#4b5c52",
+      "accent": "#1f5c32",
+      "highlight": "#f4b4b6"
+    },
+    "assetId": "house_flowers_pink",
+    "set": "Village",
+    "joins": "row",
+    "stands": true
+  },
+  {
+    "id": "flowers_yellow",
+    "name": "Yellow flowers",
+    "code": "é",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#4b5c32",
+      "accent": "#1f5c32",
+      "highlight": "#f3cf75"
+    },
+    "assetId": "house_flowers_yellow",
+    "set": "Village",
+    "joins": "row",
+    "stands": true
+  },
+  {
+    "id": "tall_grass",
+    "name": "Tall grass in the wind",
+    "code": "ê",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#194e2a",
+      "accent": "#04220c",
+      "highlight": "#41933b"
+    },
+    "assetId": "house_tall_grass",
+    "set": "Village",
+    "stands": true,
+    "motion": "sway"
+  },
+  {
+    "id": "apple_tree",
+    "name": "Apple tree",
+    "code": "ë",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#1c4f1f",
+      "accent": "#082716",
+      "highlight": "#559d23"
+    },
+    "assetId": "house_apple_tree",
+    "set": "Village",
+    "stands": true
+  },
+  {
+    "id": "apple_tree_2",
+    "name": "Wide apple tree",
+    "code": "ì",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#1c411f",
+      "accent": "#081a13",
+      "highlight": "#558926"
+    },
+    "assetId": "house_apple_tree_2",
+    "set": "Village",
+    "stands": true
+  },
+  {
+    "id": "well",
+    "name": "Well",
+    "code": "í",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#423b3b",
+      "accent": "#191b29",
+      "highlight": "#666661"
+    },
+    "assetId": "house_well",
+    "set": "Village",
+    "stands": true
+  },
+  {
+    "id": "market_cart",
+    "name": "Market cart",
+    "code": "î",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#6c4334",
+      "accent": "#170510",
+      "highlight": "#dcbb50"
+    },
+    "assetId": "house_market_cart",
+    "set": "Village",
+    "stands": true
+  },
+  {
+    "id": "garden_1",
+    "name": "Vegetable garden",
+    "code": "ï",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#3f3030",
+      "accent": "#241821",
+      "highlight": "#64523d"
+    },
+    "assetId": "house_garden_1",
+    "set": "Village",
+    "stands": true
+  },
+  {
+    "id": "garden_2",
+    "name": "Pumpkin garden",
+    "code": "ð",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#3f352e",
+      "accent": "#141717",
+      "highlight": "#727452"
+    },
+    "assetId": "house_garden_2",
+    "set": "Village",
+    "stands": true
+  },
+  {
+    "id": "gate_arch",
+    "name": "Gate with lanterns",
+    "code": "ñ",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": 1,
+      "mounted": 1,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#5a3f33",
+      "accent": "#2c2521",
+      "highlight": "#7e6c4e"
+    },
+    "assetId": "house_gate_arch",
+    "set": "Village",
+    "stands": true
+  },
+  {
+    "id": "blocked",
+    "name": "Nothing, but blocked",
+    "code": "ò",
+    "defBonusPct": 0,
+    "moveCosts": {
+      "foot": null,
+      "mounted": null,
+      "flyer": 1,
+      "aquatic": null
+    },
+    "transforms": {},
+    "revertHazard": "none",
+    "palette": {
+      "base": "#00000000",
+      "accent": "#00000000",
+      "highlight": "#00000000"
+    },
+    "stands": true,
+    "set": "Village"
   }
 ]

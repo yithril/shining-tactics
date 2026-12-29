@@ -2,13 +2,313 @@
   {
     "id": "blue_house",
     "name": "Blue house",
-    "ground": ["UUUUU", "UUUUU", "SSDSS"],
-    "tops": [".....", ".....", "....."]
+    "ground": [
+      "UUUUU",
+      "UUUUU",
+      "SSDSS"
+    ],
+    "tops": [
+      ".....",
+      ".....",
+      "....."
+    ]
   },
   {
     "id": "red_house",
     "name": "Red house",
-    "ground": ["VVV", "VVV", "SDS"],
-    "tops": ["...", "...", "..."]
+    "ground": [
+      "VVV",
+      "VVV",
+      "SDS"
+    ],
+    "tops": [
+      "...",
+      "...",
+      "..."
+    ]
+  },
+  {
+    "id": "ready_cottage_red",
+    "name": "Brick cottage, red roof",
+    "ground": [
+      "ooooooo",
+      "qq555qq",
+      "qq555qq",
+      "qq555qq",
+      "qqqqqqq",
+      "ááárááá"
+    ],
+    "tops": [
+      "ÍÎÐÞÓÑÏ",
+      "Å.....Ò",
+      ".......",
+      ".Ë...É.",
+      "Ó.....Ý",
+      "hhh.hhh"
+    ],
+    "roofs": [
+      "aaaaaya",
+      "aaaaaaa",
+      "aaaaaaa",
+      "aaaaaaa",
+      "aaaaaaa",
+      ".x.s.x."
+    ]
+  },
+  {
+    "id": "ready_hall",
+    "name": "Great hall",
+    "ground": [
+      "ooooooooo",
+      "qqq777qqq",
+      "qqq777qqq",
+      "qqq777qqq",
+      "qqq777qqq",
+      "ááááráááá"
+    ],
+    "tops": [
+      "ÍÎÍÒÞÒÍÑÎ",
+      "Ó.......Ó",
+      "..Ë...Ì..",
+      "Ï.......Ç",
+      "Ò.......Ò",
+      "kkkk.kkkk"
+    ],
+    "roofs": [
+      "fffffffyf",
+      "fffffffff",
+      "fffffffff",
+      "fffffffff",
+      "fffffffff",
+      "x.w4t.w.x"
+    ]
+  },
+  {
+    "id": "ready_inn",
+    "name": "Inn",
+    "ground": [
+      "oooooooo",
+      "qqqqqqqq",
+      "qqq66qqq",
+      "qqq66qqq",
+      "qqq66qqq",
+      "áááráááá"
+    ],
+    "tops": [
+      "ÝÑÐ.ÞÓÍÒ",
+      ".......Æ",
+      "ÁÁÁ..Ë..",
+      ".......Å",
+      "ÊÉ...É..",
+      "lll.llll"
+    ],
+    "roofs": [
+      "ccyccccc",
+      "cccccccc",
+      "cccccccc",
+      "cccccccc",
+      "cccccccc",
+      "wx0s.x.w"
+    ]
+  },
+  {
+    "id": "ready_bakery",
+    "name": "Bakery",
+    "ground": [
+      "ooooooo",
+      "qqqqqqq",
+      "qqqq55q",
+      "qqqq55q",
+      "ááárááá"
+    ],
+    "tops": [
+      "ßØØÔÐÞÅ",
+      "....Ý..",
+      "999...É",
+      "......Ô",
+      "iii.iii"
+    ],
+    "roofs": [
+      "yaaaaaa",
+      "aaaaaaa",
+      "aaaaaaa",
+      "aaaaaaa",
+      "wz.s.x."
+    ]
+  },
+  {
+    "id": "ready_smithy",
+    "name": "Smithy",
+    "ground": [
+      "ooooooo",
+      "qqqqqqq",
+      "qqqqqqq",
+      "qqqqqqq",
+      "ááárááá"
+    ],
+    "tops": [
+      "àÛÛÝÑÞÆ",
+      "Ú......",
+      "....ÃÃÃ",
+      "ÝÊ....Ë",
+      "jjj.jjj"
+    ],
+    "roofs": [
+      "ycccccc",
+      "ccccccc",
+      "ccccccc",
+      "ccccccc",
+      ".w1s.w."
+    ]
+  },
+  {
+    "id": "ready_herbs",
+    "name": "Herb shop",
+    "ground": [
+      "pppppp",
+      "qqqqqq",
+      "q77qqq",
+      "q77qqq",
+      "áárááá"
+    ],
+    "tops": [
+      "ÕÖÐÕÞÇ",
+      "Ò.....",
+      "Ô..ÀÀÀ",
+      "Ó....Õ",
+      "mm.mmm"
+    ],
+    "roofs": [
+      "ffffyf",
+      "ffffff",
+      "ffffff",
+      "ffffff",
+      "w2t.x."
+    ]
+  },
+  {
+    "id": "ready_weaver",
+    "name": "Weaver's shop",
+    "ground": [
+      "pppppp",
+      "qq666q",
+      "qq666q",
+      "qq666q",
+      "áááráá"
+    ],
+    "tops": [
+      "ÙÙÞÍÐÅ",
+      "......",
+      "ÄÄ...Ì",
+      ".....Ò",
+      "mmm.mm"
+    ],
+    "roofs": [
+      "ggyggg",
+      "gggggg",
+      "gggggg",
+      "gggggg",
+      ".x.s3w"
+    ]
+  },
+  {
+    "id": "ready_farm",
+    "name": "Farm cottage, straw roof",
+    "ground": [
+      "ooooooo",
+      "qq777qq",
+      "qq777qq",
+      "qqqqqqq",
+      "ááárááá"
+    ],
+    "tops": [
+      "ÇÈÑÞÒÐÆ",
+      ".......",
+      ".Ë...Ê.",
+      "Ô.....Ý",
+      "hhh.hhh"
+    ],
+    "roofs": [
+      "bbbybbb",
+      "bbbbbbb",
+      "bbbbbbb",
+      "bbbbbbb",
+      ".x.s.w."
+    ]
+  },
+  {
+    "id": "ready_fishing",
+    "name": "Fishing cabin",
+    "ground": [
+      "ppppp",
+      "q66qq",
+      "q66qq",
+      "qqqqq",
+      "árááá"
+    ],
+    "tops": [
+      "ÞÑÜÜÆ",
+      ".....",
+      "...É.",
+      "Ý...Ë",
+      "n.nnn"
+    ],
+    "roofs": [
+      "ydddd",
+      "ddddd",
+      "ddddd",
+      "ddddd",
+      ".u.w."
+    ]
+  },
+  {
+    "id": "ready_merchant",
+    "name": "General store",
+    "ground": [
+      "oooooo",
+      "qqqqqq",
+      "q55qqq",
+      "q55qqq",
+      "áárááá"
+    ],
+    "tops": [
+      "ÍÑÍÞÖÅ",
+      "Ý.....",
+      "Ô..ÂÂÂ",
+      "Ý.....",
+      "hh.hhh"
+    ],
+    "roofs": [
+      "eeeyee",
+      "eeeeee",
+      "eeeeee",
+      "eeeeee",
+      "w.s.x."
+    ]
+  },
+  {
+    "id": "ready_cottage_rose",
+    "name": "Rose cottage",
+    "ground": [
+      "oooooo",
+      "q555qq",
+      "q555qq",
+      "q555qq",
+      "áárááá"
+    ],
+    "tops": [
+      "ÎÐÞÒÅÆ",
+      "......",
+      "Ë...Ê.",
+      "Ò....Ó",
+      "ii.iii"
+    ],
+    "roofs": [
+      "ggyggg",
+      "gggggg",
+      "gggggg",
+      "gggggg",
+      ".xv.x."
+    ]
   }
 ]

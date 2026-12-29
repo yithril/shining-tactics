@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { TalkBox, TalkPicture } from '../play/SceneOverlay';
 import { describeLink, switchedOnBy } from '../../engine/storyCheck';
 import { wrapDialogue } from '../../engine/storyEngine';
+import { EMOTE_NAMES, EMOTES, type Emote } from '../../engine/emotes';
 import { useWorkbenchStore, type WorkbenchStore } from '../../store/workbenchStore';
-import { MOST_ANSWERS, type AskStep, type Condition, type SceneStep, type StoryLink } from '../../schemas/gameSchemas';
+import { EVERYONE, MOST_ANSWERS, type AskStep, type Condition, type SceneStep, type StoryLink } from '../../schemas/gameSchemas';
 import { MomentPick, NumberField, Pick, TextField, Tip, toOptions, type OptionGroup } from './ui';
 import { oneUndo } from './autosave';
 import { SquarePick } from './MapGrid';
@@ -11,6 +12,7 @@ import { SquarePick } from './MapGrid';
 export const STEP_NAMES: Record<SceneStep['do'], string> = {
   say: 'Say',
   ask: 'Ask',
+  emote: 'Show a feeling',
   title: 'Title card',
   music: 'Music',
   item: 'Give item',
@@ -18,6 +20,7 @@ export const STEP_NAMES: Record<SceneStep['do'], string> = {
   join: 'Joins Force',
   moment: 'Remember',
   move: 'Move thing',
+  sleep: 'Sleep or wake',
   foe: 'Enemy arrives',
   map: 'Go to map',
   fight: 'Start battle',
@@ -91,6 +94,7 @@ export function stepLine(s: WorkbenchStore, step: SceneStep): string {
   switch (step.do) {
     case 'say': return `${step.who === 'storyteller' ? s.campaign.storyteller.name : name([...s.characters, ...things], step.who)}: ${step.text}`;
     case 'ask': return `${speakerName(s, step.who)}: ${step.text}`;
+    case 'emote': return `${speakerName(s, step.who)}: ${EMOTE_NAMES[step.emote]}`;
     case 'title': return step.text;
     case 'music': return name(s.audioTracks, step.trackId);
     case 'item': return name(s.items, step.itemId);
@@ -99,6 +103,7 @@ export function stepLine(s: WorkbenchStore, step: SceneStep): string {
     case 'foe': return name(s.characters, step.characterId);
     case 'moment': return s.storyFlags.find((f) => f.id === step.flag)?.label ?? 'Choose';
     case 'move': return `${name(things, step.thingId)}: ${MOVES[step.how].toLowerCase()}`;
+    case 'sleep': return `${step.who === EVERYONE ? `Everyone in ${name(s.townMaps, step.mapId)}` : name(things, step.who)}: ${step.wake ? 'wakes up' : 'loses their soul and sleeps'}`;
     case 'map':
     case 'fight': return step.mapId === '@last' ? 'Last town visited' : name([...s.townMaps, ...s.battleMaps, s.worldMap], step.mapId);
     default: return '';
@@ -109,6 +114,7 @@ function newStep(s: WorkbenchStore, kind: SceneStep['do'], mapId: string, who: s
   switch (kind) {
     case 'say': return { do: 'say', who, text: '' };
     case 'ask': return { do: 'ask', who, text: '', answers: [{ text: 'Yes', steps: [] }, { text: 'No', steps: [] }] };
+    case 'emote': return { do: 'emote', who, emote: 'surprised' };
     case 'title': return { do: 'title', text: '' };
     case 'music': return { do: 'music', trackId: s.audioTracks[0]?.id ?? '' };
     case 'item': return { do: 'item', itemId: s.items[0]?.id ?? '' };
@@ -119,6 +125,7 @@ function newStep(s: WorkbenchStore, kind: SceneStep['do'], mapId: string, who: s
       const things = s.townMaps.find((t) => t.id === mapId)?.things ?? [];
       return { do: 'move', thingId: (things.find((t) => t.kind === 'object') ?? things[0])?.id ?? '', how: 'aside' };
     }
+    case 'sleep': return { do: 'sleep', who: EVERYONE, mapId: s.townMaps.find((t) => t.id === mapId)?.id ?? s.townMaps[0]?.id ?? '' };
     case 'foe': return { do: 'foe', characterId: s.characters.find((c) => c.faction === 'enemy')?.id ?? '', col: 12, row: 4 };
     case 'map': return { do: 'map', mapId: '@last' };
     case 'fight': return { do: 'fight', mapId: s.battleMaps[0]?.id ?? '' };
@@ -151,6 +158,13 @@ function StepForm({ step, mapId, onChange }: { step: SceneStep; mapId: string; o
       );
     }
     case 'ask': return <Pick label="Who asks" value={step.who} groups={whoGroups(s, mapId)} onChange={(who) => onChange({ ...step, who })} />;
+    case 'emote': return (
+      <>
+        <Pick label="Who" value={step.who} groups={whoGroups(s, mapId).map((g) => ({ ...g, options: g.options.filter((o) => o.value !== 'storyteller') })).filter((g) => g.options.length)} onChange={(who) => onChange({ ...step, who })} />
+        <Pick label="Feeling" value={step.emote} groups={EMOTES.map((value) => ({ value, label: EMOTE_NAMES[value] }))} onChange={(emote) => onChange({ ...step, emote: emote as Emote })} />
+        <Tip>It pops up over their head while they stand on the map. Someone who is not there is left out.</Tip>
+      </>
+    );
     case 'title': return <TextField label="Words on the card" value={step.text} onCommit={(text) => onChange({ ...step, text })} />;
     case 'music': return <Pick label="Song" value={step.trackId} groups={toOptions(s.audioTracks)} onChange={(trackId) => onChange({ ...step, trackId })} />;
     case 'item': return <Pick label="Item" value={step.itemId} groups={toOptions(s.items)} onChange={(itemId) => onChange({ ...step, itemId })} />;
@@ -175,6 +189,17 @@ function StepForm({ step, mapId, onChange }: { step: SceneStep; mapId: string; o
         </>
       );
     }
+    case 'sleep': return (
+      <>
+        <Pick
+          label="Who" value={step.who === EVERYONE ? `${EVERYONE}${step.mapId}` : step.who}
+          groups={[...s.townMaps].sort((a, b) => Number(b.id === mapId) - Number(a.id === mapId)).map((t) => ({ name: t.name, options: [{ value: `${EVERYONE}${t.id}`, label: `Everyone in ${t.name}` }, ...toOptions(t.things.filter((x) => x.kind === 'person'))] }))}
+          onChange={(v) => onChange(v.startsWith(EVERYONE) ? { ...step, who: EVERYONE, mapId: v.slice(EVERYONE.length) } : { ...step, who: v, mapId: s.townMaps.find((t) => t.things.some((x) => x.id === v))?.id ?? step.mapId })}
+        />
+        <Pick label="What happens" value={step.wake ? 'wake' : 'sleep'} groups={[{ value: 'sleep', label: 'Loses their soul and sleeps' }, { value: 'wake', label: 'Gets their soul back and wakes' }]} onChange={(v) => onChange({ ...step, wake: v === 'wake' || undefined })} />
+        <Tip>They stay like this until another scene changes it. Asleep, they do not walk, talk or sell anything.</Tip>
+      </>
+    );
     case 'foe': return (
       <>
         <Pick label="Which enemy" value={step.characterId} groups={toOptions(s.characters.filter((c) => c.faction === 'enemy'))} onChange={(characterId) => onChange({ ...step, characterId })} />
@@ -214,8 +239,8 @@ export function SceneSteps({ steps, mapId, speaker, roomy, answer, onChange }: {
     setOpen(i + by);
   };
   const groups: Array<{ name: string; kinds: Array<SceneStep['do']> }> = [
-    { name: 'Talking', kinds: ['say', 'ask', 'title', 'music'] },
-    { name: 'Changes the game', kinds: ['item', 'gold', 'join', 'moment', 'move', ...(inBattle ? (['foe'] as const) : [])] },
+    { name: 'Talking', kinds: ['say', 'ask', 'emote', 'title', 'music'] },
+    { name: 'Changes the game', kinds: ['item', 'gold', 'join', 'moment', 'move', 'sleep', ...(inBattle ? (['foe'] as const) : [])] },
     { name: 'Moves the player', kinds: ['map', 'fight', 'save', ...(mapId && !inBattle ? (['shop'] as const) : [])] },
   ];
   const add = (kind: SceneStep['do']) => {

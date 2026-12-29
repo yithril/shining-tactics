@@ -6,11 +6,11 @@ import { MapGrid } from './MapGrid';
 import { DeleteButton, TextField } from './ui';
 
 /** The part of a stamp that still fits, ready to draw. */
-export const cutStamp = (s: Pick<Stamp, 'ground' | 'tops'>, cols: number, rows: number) => {
+export const cutStamp = (s: Pick<Stamp, 'ground' | 'tops' | 'roofs'>, cols: number, rows: number) => {
   const cut = (list: readonly string[]) => list.slice(0, rows).map((line) => line.slice(0, cols));
-  return { rows: cut(s.ground), tops: cut(s.tops) };
+  return { rows: cut(s.ground), tops: cut(s.tops), roofs: s.roofs && cut(s.roofs) };
 };
-const SHOWN = 12;
+const SHOWN = 16;
 
 /** Houses and other pieces of map to place whole, and saving a new one. */
 export function Stamps({ chosen, onChoose, lifting, onLift, from }: {
@@ -18,7 +18,7 @@ export function Stamps({ chosen, onChoose, lifting, onLift, from }: {
   onChoose: (id: string) => void;
   lifting: Box | 'ready' | null;
   onLift: (b: 'ready' | null) => void;
-  from: { ground: string[]; tops: string[] };
+  from: { ground: string[]; tops: string[]; roofs?: string[] };
 }) {
   const s = useWorkbenchStore();
   const [name, setName] = useState('');
@@ -53,6 +53,7 @@ export function Stamps({ chosen, onChoose, lifting, onLift, from }: {
       {now && (
         <>
           <p className="muted">Click the map to place {now.name}.</p>
+          {now.roofs && <Inside stamp={now} />}
           <details key={now.id}><summary>Rename or delete</summary><div className="stack"><TextField label="Name" needed value={now.name} onCommit={(to) => s.updateStamp(now.id, { name: to })} /><DeleteButton what="stamp" uses={[]} onDelete={() => s.removeStamp(now.id)} /></div></details>
         </>
       )}
@@ -60,8 +61,13 @@ export function Stamps({ chosen, onChoose, lifting, onLift, from }: {
   );
 }
 
-function Small({ stamp }: { stamp: Pick<Stamp, 'ground' | 'tops'> }) {
+/** A house with its roof off. */
+function Inside({ stamp }: { stamp: Stamp }) {
+  return <MapGrid rows={stamp.ground} tops={stamp.tops} roofs={stamp.roofs} lifted />;
+}
+
+function Small({ stamp }: { stamp: Pick<Stamp, 'ground' | 'tops' | 'roofs'> }) {
   const [w, h] = [stamp.ground[0].length, stamp.ground.length];
   const one = Math.min(96 / w, 72 / h);
-  return <span className="thumb"><span style={{ width: one * w }}><MapGrid rows={stamp.ground} tops={stamp.tops} /></span></span>;
+  return <span className="thumb"><span style={{ width: one * w }}><MapGrid rows={stamp.ground} tops={stamp.tops} roofs={stamp.roofs} /></span></span>;
 }

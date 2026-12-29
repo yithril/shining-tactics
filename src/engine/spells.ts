@@ -27,3 +27,6 @@ export const helps = (s: Effects) => s.effects.some((e) => HELPFUL.includes(e)) 
 /** Only ever cast on a friend. */
 export const isKind = (s: Effects) => helps(s) && !harms(s);
 export const changesGround = (s: Pick<Skill, 'effects'>) => s.effects.includes('transform_tile');
+
+/** A skill, followed by each kind of it that can be chosen when it is used. */
+export const withChoices = (s: Skill): Skill[] => [s, ...(s.choices ?? []).map((element) => ({ ...s, id: `${s.id}:${element}`, name: `${s.name}: ${element[0].toUpperCase()}${element.slice(1)}`, element }))];

@@ -1,3 +1,4 @@
+import { EVERYONE } from '../schemas/gameSchemas';
 import type { GameData } from '../data';
 import { gearOf } from './carry';
 import { describeLink } from './storyCheck';
@@ -16,11 +17,11 @@ export function usesOf(d: Omit<GameData, 'gameStyle'>, kind: UseKind, id: string
       ...d.battleMaps.filter((m) => m.placements.some((p) => p.characterId === id) || m.win.characterId === id).map((m) => m.name),
       ...d.townMaps.filter((t) => t.things.some((x) => x.characterId === id)).map((t) => t.name),
       ...d.characters.filter((c) => c.rivalId === id).map((c) => `${c.name}'s rival`),
-      ...inLinks((s) => ((s.do === 'say' || s.do === 'ask') && s.who === id) || ((s.do === 'join' || s.do === 'foe') && s.characterId === id)),
+      ...inLinks((s) => ((s.do === 'say' || s.do === 'ask' || s.do === 'emote') && s.who === id) || ((s.do === 'join' || s.do === 'foe') && s.characterId === id)),
       ...about(),
     ];
   } else if (kind === 'things') {
-    uses = [...inLinks((s) => ((s.do === 'say' || s.do === 'ask') && s.who === id) || (s.do === 'move' && s.thingId === id)), ...about()];
+    uses = [...inLinks((s) => ((s.do === 'say' || s.do === 'ask' || s.do === 'emote') && s.who === id) || (s.do === 'move' && s.thingId === id) || (s.do === 'sleep' && s.who === id)), ...about()];
   } else if (kind === 'items') {
     uses = [
       ...d.townMaps.flatMap((t) => t.things.filter((x) => x.itemId === id).map((x) => `${t.name}: ${x.name}`)),
@@ -55,8 +56,8 @@ export function usesOf(d: Omit<GameData, 'gameStyle'>, kind: UseKind, id: string
     const code = d.tiles.find((t) => t.id === id)?.code ?? '';
     uses = [
       ...d.battleMaps.filter((m) => [...m.rowsData, ...(m.topRows ?? [])].some((r) => r.includes(code))).map((m) => m.name),
-      ...d.townMaps.filter((m) => [...m.groundRows, ...(m.topRows ?? [])].some((r) => r.includes(code))).map((m) => m.name),
-      ...d.stamps.filter((x) => [...x.ground, ...x.tops].some((r) => r.includes(code))).map((x) => `The stamp ${x.name}`),
+      ...d.townMaps.filter((m) => [...m.groundRows, ...(m.topRows ?? []), ...(m.roofRows ?? [])].some((r) => r.includes(code))).map((m) => m.name),
+      ...d.stamps.filter((x) => [...x.ground, ...x.tops, ...(x.roofs ?? [])].some((r) => r.includes(code))).map((x) => `The stamp ${x.name}`),
       ...d.tiles.filter((t) => t.id !== id && Object.values(t.transforms).some((x) => x.into === id)).map((t) => `${t.name} turns into it`),
     ];
   } else {
@@ -86,7 +87,7 @@ export function picturesNeeded(d: GameData): Array<{ who: string; id: string }> 
       ...[...ownPictures(c), c.signature?.assetId, ...Object.values(c.moves ?? {}).map((m) => m?.assetId)].map((id): [string, string | undefined] => [c.name, id]),
       ...(c.promotions ?? []).flatMap((p) => [...ownPictures(p), ...Object.values(p.moves ?? {}).map((m) => m?.assetId)].map((id): [string, string | undefined] => [`${c.name}, promoted`, id])),
     ]),
-    ...d.townMaps.flatMap((t) => t.things.flatMap((x): Array<[string, string | undefined]> => [x.assetId, x.portraitAssetId, x.frontAssetId, x.backAssetId].map((id) => [`${t.name}: ${x.name}`, id]))),
+    ...d.townMaps.flatMap((t) => t.things.flatMap((x): Array<[string, string | undefined]> => [x.assetId, x.sleepAssetId, x.portraitAssetId, x.frontAssetId, x.backAssetId].map((id) => [`${t.name}: ${x.name}`, id]))),
     [d.campaign.storyteller.name, d.campaign.storyteller.assetId],
     [d.campaign.storyteller.name, d.campaign.storyteller.portraitAssetId],
     ['Master picture', d.gameStyle.masterAssetId],
@@ -114,11 +115,12 @@ export function brokenPointers(d: Omit<GameData, 'gameStyle'>): string[] {
     if (l.target && !(l.when === 'stop' ? stops.has(l.target) : things.has(l.target) || chars.has(l.target))) out.push(`${where}: who or what it is about was deleted.`);
     l.onlyIf?.forEach((c) => needFlag(c.flag, where));
     for (const s of everyStep(l.steps)) {
-      if ((s.do === 'say' || s.do === 'ask') && s.who && s.who !== 'storyteller' && !chars.has(s.who) && !things.has(s.who)) out.push(`${where}: a speaker was deleted.`);
+      if ((s.do === 'say' || s.do === 'ask' || s.do === 'emote') && s.who && s.who !== 'storyteller' && !chars.has(s.who) && !things.has(s.who)) out.push(`${where}: a speaker was deleted.`);
       if ((s.do === 'join' || s.do === 'foe') && !chars.has(s.characterId)) out.push(`${where}: a character was deleted.`);
       if (s.do === 'item' && !items.has(s.itemId)) out.push(`${where}: an item was deleted.`);
       if (s.do === 'moment') needFlag(s.flag, where);
       if (s.do === 'move' && !things.has(s.thingId)) out.push(`${where}: something it moves was deleted.`);
+      if (s.do === 'sleep' && (s.who === EVERYONE ? !maps.has(s.mapId) : !things.has(s.who))) out.push(`${where}: who falls asleep or wakes was deleted.`);
     }
   }
   for (const m of [...d.townMaps, d.worldMap]) {

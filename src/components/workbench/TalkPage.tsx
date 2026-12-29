@@ -67,7 +67,7 @@ function TryTalk({ link }: { link: StoryLink }) {
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   const [session] = useState(() => new GameSession(s, { testing: true, onChange: redraw }));
   useEffect(() => session.tryLink(link), [session, link]);
-  const did = (session.tried ?? []).filter((x) => !['say', 'ask', 'title', 'music'].includes(x.do));
+  const did = (session.tried ?? []).filter((x) => !['say', 'ask', 'emote', 'title', 'music'].includes(x.do));
   return (
     <div className="narrow">
       <div className="play-frame">

@@ -12,7 +12,7 @@ import { hiddenBy, startsFight, wrapDialogue } from './storyEngine';
 import { getSolidAt } from './townEngine';
 import { brokenPointers, unmadeMaps, usesOf } from './uses';
 import { decideEnemyAction } from './ai';
-import { StoryLinkSchema, type AIProfileDef, type BattleMap, type StoryLink } from '../schemas/gameSchemas';
+import { EVERYONE, StoryLinkSchema, type AIProfileDef, type BattleMap, type StoryLink } from '../schemas/gameSchemas';
 import { useWorkbenchStore } from '../store/workbenchStore';
 
 const data = loadValidatedGameData();
@@ -555,7 +555,7 @@ describe('questions, answers and conditions', () => {
   const play = (links: StoryLink[]) => {
     const g = new GameSession({ ...data, storyLinks: links }, { testing: true });
     g.startAt(data.townMaps[0].id);
-    const speak = () => g.interact({ ...person, hidden: false, opened: false }, person);
+    const speak = () => g.interact({ ...person, hidden: false, opened: false, asleep: false, home: person }, person);
     return { g, speak };
   };
   const question = talk('q', [
@@ -607,6 +607,27 @@ describe('questions, answers and conditions', () => {
     expect(hears('x', 'y')).toBe('both');
     expect(hears('x', 'y', 'w')).toBe('x, no z');
     expect(hears('x', 'y', 'w', 'z')).toBe('both');
+  });
+
+  it('puts a whole village to sleep and wakes it again', () => {
+    const { mapId } = talk('a', []);
+    const { g, speak } = play([talk('a', [{ do: 'sleep', who: EVERYONE, mapId }, { do: 'say', who: 'storyteller', text: 'Silence.' }])]);
+    const people = () => g.town!.things.filter((t) => t.kind === 'person');
+    speak();
+    // The scene waits while the souls leave.
+    expect(g.overlay?.kind).toBe('watch');
+    expect(people().every((t) => t.asleep)).toBe(true);
+    skipScene(g);
+    // Asleep, nobody says their lines, and a saved game remembers it.
+    const before = g.story.fired.length;
+    g.interact(people().find((t) => t.id === person.id)!, person);
+    expect(g.overlay).toMatchObject({ kind: 'say', who: '' });
+    expect(g.story.fired.length).toBe(before);
+    skipScene(g);
+    g.tryLink(talk('one', [{ do: 'sleep', who: person.id, mapId, wake: true }]));
+    skipScene(g);
+    expect(g.story.things[mapId][person.id].asleep).toBe(false);
+    expect(brokenPointers({ ...data, storyLinks: [talk('b', [{ do: 'sleep', who: 'nobody', mapId }])] })).toHaveLength(1);
   });
 
   it('reads the older way of writing one condition', () => {

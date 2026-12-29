@@ -1,5 +1,5 @@
 import { everyStep, mapSteps } from './storyEngine';
-import { EMPTY, rowsOf, topsOf } from './layers';
+import { EMPTY, roofsOf, rowsOf, topsOf } from './layers';
 import type { BattleMap, StoryLink, TownMapDef, WorldMap } from '../schemas/gameSchemas';
 
 /** Squares added (or taken away, below zero) on each side of a map. */
@@ -54,6 +54,7 @@ export function resizeMap(d: Maps, mapId: string, by: Edges, fill: string): Part
   const grown = (from: readonly string[], blank: string) => Array.from({ length: rows }, (_, r) => Array.from({ length: cols }, (_, c) => from[r - by.top]?.[c - by.left] ?? blank).join(''));
   const ground = grown(old, fill);
   const topRows = grown(topsOf(map), EMPTY);
+  const roofs = town?.roofRows && roofsOf(town);
   // Zero, zero means "the usual start", so it stays what it is.
   const arrive = <T extends { targetMapId: string; targetCol: number; targetRow: number }>(p: T): T =>
     p.targetMapId === mapId && (p.targetCol || p.targetRow) ? { ...p, targetCol: Math.max(0, p.targetCol + by.left), targetRow: Math.max(0, p.targetRow + by.top) } : p;
@@ -66,7 +67,7 @@ export function resizeMap(d: Maps, mapId: string, by: Edges, fill: string): Part
       const mine = m.id === mapId;
       return {
         ...m,
-        ...(mine ? { ...size, groundRows: ground, topRows, things: m.things.map(shift), start: shift(m.start) } : {}),
+        ...(mine ? { ...size, groundRows: ground, topRows, ...(roofs ? { roofRows: grown(roofs, EMPTY) } : {}), things: m.things.map(shift), start: shift(m.start) } : {}),
         portals: m.portals.map((p) => arrive(mine ? shift(p) : p)),
       };
     }),

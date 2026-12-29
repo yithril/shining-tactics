@@ -19,9 +19,72 @@ export function createPerson(scene: Phaser.Scene, look: Look, extras: Phaser.Gam
   return { figure, container: scene.add.container(0, 0, [shadow, figure.image, ...extras]) };
 }
 
+const SLEEP = 'sleep';
+
+/** Lays someone down without their soul, breathing slowly in a pale light, or lets them stand up again. */
+export function setAsleep(scene: Phaser.Scene, body: Phaser.GameObjects.Container, thing: LiveThing, asleep: boolean) {
+  const figure = body.getData('figure') as MapFigure | undefined;
+  if (!figure || Boolean(body.getData(SLEEP)) === asleep) return;
+  const shadow = body.list[0] as Phaser.GameObjects.Graphics;
+  shadow.setVisible(!asleep);
+  figure.image.setVisible(!asleep);
+  if (!asleep) {
+    for (const part of body.getData(SLEEP) as Phaser.GameObjects.GameObject[]) {
+      scene.tweens.killTweensOf(part);
+      part.destroy();
+    }
+    body.setData(SLEEP, undefined);
+    return;
+  }
+  const light = scene.add.graphics();
+  light.fillStyle(0xa9c8ff, 0.16).fillEllipse(0, 9, 38, 15);
+  light.fillStyle(0xcfe0ff, 0.2).fillEllipse(0, 9, 28, 10);
+  const key = `asset_${thing.sleepAssetId}`;
+  // Nobody drew them lying down: their standing picture lies on its back.
+  const drawn = Boolean(thing.sleepAssetId) && scene.textures.exists(key);
+  const { image } = figure;
+  const lying = drawn
+    ? scene.add.image(0, 15, key).setOrigin(0.5, 60 / 64)
+    : scene.add.image(0, 6, image.texture.key, image.texture.has('1') ? '1' : undefined).setAngle(-90);
+  lying.setDisplaySize(32, 32).setTint(0xcbd6f2);
+  body.add([light, lying]);
+  body.setData(SLEEP, [light, lying]);
+  // Everyone breathes at their own pace.
+  const slow = 2100 + (thing.id.length * 97 + thing.home.col * 131 + thing.home.row * 71) % 700;
+  const rise = drawn ? { scaleY: lying.scaleY * 1.06 } : { scaleX: lying.scaleX * 1.06 };
+  scene.tweens.add({ targets: lying, ...rise, duration: slow, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  scene.tweens.add({ targets: light, alpha: 0.45, duration: slow, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+}
+
+/** A soul rises out of someone and is gone, or comes down and sinks into them. */
+export function soulPasses(scene: Phaser.Scene, body: Phaser.GameObjects.Container, leaves: boolean, wait: number, changes: () => void) {
+  const g = scene.add.graphics().setDepth(40);
+  const [low, high] = [body.y - 2, body.y - 54];
+  const at = { t: 0 };
+  const draw = () => {
+    const way = leaves ? at.t : 1 - at.t;
+    const y = low + (high - low) * way;
+    const x = (back: number) => body.x + Math.sin(at.t * 9 - back * 0.9) * 5 * way;
+    const seen = Math.min(1, at.t * 5) * (leaves ? Math.min(1, (1 - at.t) * 3) : 1);
+    g.clear();
+    for (let i = 5; i > 0; i--) g.fillStyle(0x7fa8ff, (0.6 - i * 0.09) * seen).fillCircle(x(i), y + i * 4, 4.2 - i * 0.55);
+    g.fillStyle(0x4e7dff, 0.22 * seen).fillCircle(x(0), y, 8.5);
+    g.fillStyle(0x7fb0ff, 0.6 * seen).fillCircle(x(0), y, 5.4);
+    g.fillStyle(0xc4e0ff, 0.85 * seen).fillCircle(x(0), y, 3.8);
+    g.fillStyle(0xffffff, 0.95 * seen).fillCircle(x(0), y, 2.1);
+  };
+  scene.tweens.add({ targets: at, t: 1, delay: wait, duration: 1700, ease: leaves ? 'Sine.easeIn' : 'Sine.easeOut', onUpdate: draw, onComplete: () => { g.destroy(); if (!leaves) changes(); } });
+  if (leaves) scene.time.delayedCall(wait + 420, changes);
+}
+
 /** A person, chest, crate, sign or object: its picture, or a simple drawing until it has one. */
 export function createThingSprite(scene: Phaser.Scene, thing: LiveThing): Phaser.GameObjects.Container {
-  if (thing.kind === 'person') return createPerson(scene, townLook(thing)).container.setDepth(9);
+  if (thing.kind === 'person') {
+    const { figure, container } = createPerson(scene, townLook(thing));
+    container.setDepth(9).setData('figure', figure).setData('lies', thing.asleep);
+    setAsleep(scene, container, thing, thing.asleep);
+    return container;
+  }
   const key = `asset_${thing.assetId}`;
   if (thing.assetId && scene.textures.exists(key)) {
     return scene.add.container(0, 0, [scene.add.image(0, 0, key).setDisplaySize(32, 32)]).setDepth(9);

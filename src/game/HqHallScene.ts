@@ -11,9 +11,11 @@ import {
 import type { AssetManifestEntry, TileDef } from '../schemas/gameSchemas';
 import { useFullDetail, SHARP_TEXT } from './artStyleConfig';
 import { loadPictures, type MapFigure } from './figures';
+import { loadEmotes, showEmote } from './feelings';
 import { createPerson, createThingSprite } from './thingArt';
 import { TileArt } from './tileArt';
 import { audioManager } from '../engine/audio';
+import type { Emote, Felt } from '../engine/emotes';
 import { createWisp } from './wispArt';
 import { getMemberTitle, isFallen, visibleCandidates, type RecruitCandidate, type RosterState } from '../engine/roster';
 import type { ComboTitle } from '../schemas/gameSchemas';
@@ -95,6 +97,7 @@ export class HqHallScene extends Phaser.Scene {
   private readonly hall: TownState;
   private placed = new Map<string, PlacedNpc>();
   private npcSprites = new Map<string, Phaser.GameObjects.Container>();
+  private thingSprites = new Map<string, Phaser.GameObjects.Container>();
   private playerContainer!: Phaser.GameObjects.Container;
   private figure!: MapFigure;
   private dialogueContainer!: Phaser.GameObjects.Container;
@@ -121,6 +124,7 @@ export class HqHallScene extends Phaser.Scene {
   }
 
   preload() {
+    loadEmotes(this);
     loadPictures(this, this.cfg.approvedAssets, [
       ...this.cfg.tiles.map((d) => d.assetId),
       ...this.hall.things.map((x) => x.assetId),
@@ -263,6 +267,17 @@ export class HqHallScene extends Phaser.Scene {
       this.interactFacing();
       this.gamepadConfirmLock = 0.24;
     }
+  }
+
+  /** Someone here shows a feeling. */
+  feel(who: string, emote: Emote): Felt {
+    if (!this.playerContainer || this.isDestroyed) return 'wait';
+    const leader = this.roster.candidates.find((c) => c.isLeader)?.id;
+    const thing = this.hall.things.find((t) => !t.hidden && (t.id === who || t.characterId === who));
+    const sprite = who === leader ? this.playerContainer : (this.npcSprites.get(who) ?? (thing && this.thingSprites.get(thing.id)));
+    if (!sprite) return 'gone';
+    showEmote(this, sprite, emote);
+    return 'shown';
   }
 
   setFrozen(frozen: boolean) {
@@ -510,7 +525,7 @@ export class HqHallScene extends Phaser.Scene {
     tileArt.drawMap(tileArt.codes(this.hall.tileIds), tileArt.codes(this.hall.topIds));
     for (const thing of this.hall.things) {
       if (thing.hidden || thing.kind === 'switch') continue;
-      createThingSprite(this, thing).setPosition(thing.col * 32 + 16, thing.row * 32 + 16);
+      this.thingSprites.set(thing.id, createThingSprite(this, thing).setPosition(thing.col * 32 + 16, thing.row * 32 + 16));
     }
   }
 

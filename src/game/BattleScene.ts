@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { fightPlace } from '../engine/backdrop';
 import { audioManager } from '../engine/audio';
+import type { Emote, Felt } from '../engine/emotes';
 import type { BattleCutscenePayload, BattleEngine, BattleUnitState, Loot } from '../engine/battleEngine';
 import { resolveCutsceneTiming } from '../engine/cutscenePreview';
 import { CONDITIONS, playsItself, wardsOf } from '../engine/conditions';
@@ -16,6 +17,7 @@ import { fallDown, spinAndBurst, splash } from './defeatFx';
 import { FADE_MS } from './BattleCutsceneScene';
 import { TileArt } from './tileArt';
 import { loadPictures, type MapFigure } from './figures';
+import { loadEmotes, showEmote } from './feelings';
 import { createPerson } from './thingArt';
 import type { AssetManifestEntry, AudioTrack, CutsceneConfig, GameSettings, Skill } from '../schemas/gameSchemas';
 
@@ -116,6 +118,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   preload() {
+    loadEmotes(this);
     // Everything, because a scene can bring in anyone halfway through.
     // Faces and story pictures are shown outside the battle picture, and they are the biggest files.
     const { engine } = this.cfg;
@@ -126,6 +129,17 @@ export class BattleScene extends Phaser.Scene {
     const fights = new Set([...[...here, ...made].map((t) => t?.fightAssetId), ...(engine.map.landmarks ?? []).map((l) => l.assetId)]);
     const assets = (this.cfg.approvedAssets ?? []).filter((a) => fights.has(a.id) || (a.category !== 'portraits' && a.category !== 'scenes'));
     loadPictures(this, assets, assets.map((a) => a.id));
+  }
+
+  /** Someone on the field shows a feeling. */
+  feel(who: string, emote: Emote): Felt {
+    if (this.isDestroyed || !this.unitContainers.size) return 'wait';
+    // With several of a kind, the first one still standing speaks for them.
+    const unit = this.cfg.engine.units.find((u) => u.alive && (u.id === who || u.characterId === who));
+    const sprite = unit && this.unitContainers.get(unit.id);
+    if (!sprite) return 'gone';
+    showEmote(this, sprite, emote);
+    return 'shown';
   }
 
   create() {

@@ -51,6 +51,13 @@ export function selectBattleTrack(
 
 export type SfxKind =
   | 'ui_move'
+  | 'feel_start'
+  | 'feel_wonder'
+  | 'feel_drop'
+  | 'feel_shiver'
+  | 'feel_glad'
+  | 'feel_angry'
+  | 'feel_sigh'
   | 'ui_confirm'
   | 'cursor_lock'
   | 'recruit_fanfare'
@@ -128,6 +135,7 @@ export type SfxKind =
 
 /** Which simple tone stands in for a sound whose file has not arrived. */
 const SOUNDS_LIKE: Partial<Record<SfxKind, SfxKind>> = {
+  feel_start: 'ui_confirm', feel_wonder: 'ui_move', feel_drop: 'ui_cancel', feel_shiver: 'miss', feel_glad: 'fairy', feel_angry: 'ui_error', feel_sigh: 'ui_cancel',
   gunshot: 'burst', charge_fire: 'cast', charge_ice: 'cast', charge_lightning: 'cast', charge_shadow: 'cast', spell_fly: 'swing', wings: 'swing',
   fire_sizzle: 'cast', fire_swirl: 'cast', fire_whoosh: 'swing', fire_dive: 'swing', fire_boom: 'fire', burning: 'step', burning_long: 'step', phoenix: 'fairy',
   fire_big: 'fire', ice_big: 'ice', lightning_big: 'lightning', shadow: 'burst', shadow_big: 'burst', poison: 'cast', boon: 'holy', boon_big: 'holy', ward: 'holy', hex: 'cast', hex_big: 'burst', lullaby: 'fairy',

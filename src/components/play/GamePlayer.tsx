@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState, type RefObject } from 'react';
 import type Phaser from 'phaser';
 import { audioManager, selectBattleTrack } from '../../engine/audio';
 import { buyTownItem, sellInventoryItem, upgradeItemAtHq, type EconomyResult } from '../../engine/economy';
 import { createGameEventBus, type GameEventBus } from '../../engine/events';
+import type { Emote, Felt } from '../../engine/emotes';
 import { GameSession } from '../../engine/gameSession';
 import { lookOf, type Look } from '../../engine/looks';
 import {
@@ -66,6 +67,7 @@ export function GamePlayer({ data, approvedAssets, audioTracks, musicMode = 'bos
     return s;
   });
   const [bus] = useState(createGameEventBus);
+  const stage: Stage = useRef(null);
   const [panel, setPanel] = useState<'gear' | 'roster' | null>(null);
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [meeting, setMeeting] = useState(false);
@@ -220,12 +222,12 @@ export function GamePlayer({ data, approvedAssets, audioTracks, musicMode = 'bos
         ) : view !== 'title' && !(view === 'hq' && panel === 'roster') ? (
           <div className="play-frame">
             {view === 'stage' && <StoryStage picture={stagePicture} />}
-            {view === 'town' && <TownFrame key={frameKey} session={session} assets={approvedAssets} />}
-            {view === 'battle' && <BattleFrame key={frameKey} session={session} assets={approvedAssets} tracks={audioTracks} bus={bus} />}
+            {view === 'town' && <TownFrame stage={stage} key={frameKey} session={session} assets={approvedAssets} />}
+            {view === 'battle' && <BattleFrame stage={stage} key={frameKey} session={session} assets={approvedAssets} tracks={audioTracks} bus={bus} />}
             {view === 'world' && <WorldFrame key={frameKey} session={session} assets={approvedAssets} />}
-            {view === 'hq' && <HqFrame key={frameKey} session={session} assets={approvedAssets} onSelect={setSelectedId} />}
+            {view === 'hq' && <HqFrame stage={stage} key={frameKey} session={session} assets={approvedAssets} onSelect={setSelectedId} />}
             {telling && <StoryStage picture={stagePicture} />}
-            <SceneOverlay session={session} assets={approvedAssets} onSave={doSave} />
+            <SceneOverlay session={session} assets={approvedAssets} onSave={doSave} onFeel={['town', 'battle', 'hq'].includes(view) && !telling ? (who, emote) => stage.current?.feel(who, emote) ?? 'wait' : undefined} />
           </div>
         ) : null}
         {view === 'battle' && battle && !demo && (
@@ -274,7 +276,10 @@ function lookFor(session: GameSession, heroId: string): Look {
 }
 const leaderId = (session: GameSession) => session.data.characters.find((c) => c.isLeader && c.faction === 'player')?.id ?? '';
 
-function TownFrame({ session, assets }: { session: GameSession; assets: readonly AssetManifestEntry[] }) {
+/** Whoever is drawing the map right now, so a scene can make people on it show what they feel. */
+type Stage = RefObject<{ feel: (who: string, emote: Emote) => Felt } | null>;
+
+function TownFrame({ session, assets, stage }: { session: GameSession; assets: readonly AssetManifestEntry[]; stage: Stage }) {
   const scene = useRef<TownScene | null>(null);
   const fromScene = useRef(session.town);
   const box = usePhaser(() => {
@@ -283,6 +288,7 @@ function TownFrame({ session, assets }: { session: GameSession; assets: readonly
       tiles: session.data.tiles,
       approvedAssets: assets,
       hero: lookFor(session, leaderId(session)),
+      heroId: leaderId(session),
       walkSpeed: session.data.settings.walkSpeed,
       onStateChange: (next) => {
         fromScene.current = next;
@@ -294,6 +300,7 @@ function TownFrame({ session, assets }: { session: GameSession; assets: readonly
       onInteract: (thing, sq) => session.interact(thing, sq),
     });
     scene.current.setFrozen(session.playing);
+    stage.current = scene.current;
     return [scene.current];
   });
   const { town, playing } = session;
@@ -307,14 +314,15 @@ function TownFrame({ session, assets }: { session: GameSession; assets: readonly
   return <div ref={box} className="play-canvas" />;
 }
 
-function BattleFrame({ session, assets, tracks, bus }: {
+function BattleFrame({ session, assets, tracks, bus, stage }: {
+  stage: Stage;
   session: GameSession;
   assets: readonly AssetManifestEntry[];
   tracks: readonly AudioTrack[];
   bus: GameEventBus;
 }) {
-  const box = usePhaser(() => [
-    new BattleScene({
+  const box = usePhaser(() => {
+    const field = new BattleScene({
       engine: session.battle!,
       bus,
       approvedAssets: assets,
@@ -322,9 +330,10 @@ function BattleFrame({ session, assets, tracks, bus }: {
       cutsceneTrack: tracks.find((t) => t.role === 'cutscene') ?? null,
       cutsceneConfig: session.data.cutsceneConfig,
       onBeat: (beat, resume) => session.battleBeat(beat, resume),
-    }),
-    new BattleCutsceneScene(),
-  ]);
+    });
+    stage.current = field;
+    return [field, new BattleCutsceneScene()];
+  });
   return (
     <>
       <div ref={box} className="play-canvas" />
@@ -349,7 +358,7 @@ function WorldFrame({ session, assets }: { session: GameSession; assets: readonl
   return <div ref={box} className="play-canvas" />;
 }
 
-function HqFrame({ session, assets, onSelect }: { session: GameSession; assets: readonly AssetManifestEntry[]; onSelect: (id: string) => void }) {
+function HqFrame({ session, assets, onSelect, stage }: { stage: Stage; session: GameSession; assets: readonly AssetManifestEntry[]; onSelect: (id: string) => void }) {
   const scene = useRef<HqHallScene | null>(null);
   const box = usePhaser(() => {
     scene.current = new HqHallScene({
@@ -365,6 +374,7 @@ function HqFrame({ session, assets, onSelect }: { session: GameSession; assets: 
       onTalk: (thing) => session.interact(thing, thing),
     });
     scene.current.setFrozen(session.playing);
+    stage.current = scene.current;
     return [scene.current];
   });
   const { roster, playing } = session;

@@ -1,3 +1,4 @@
+import { EMOTES } from '../engine/emotes';
 import { z } from 'zod';
 
 export const StatBlockSchema = z.object({
@@ -200,6 +201,12 @@ export const TileDefSchema = z.object({
   stands: z.boolean().optional(),
   /** Stands close together in many sizes, like the trees of a forest. */
   forest: z.boolean().optional(),
+  /** Picks its own corners and edges from its neighbours. "block" has 3 by 3 pieces, "row" has 3 beside each other. */
+  joins: z.enum(['block', 'row']).optional(),
+  /** Part of the outside of a house: roofs, doors, windows. Lifts when the player walks in. */
+  roof: z.boolean().optional(),
+  /** Low enough to talk across, like a shop counter. */
+  talkOver: z.boolean().optional(),
   /** The tile set it is kept in, by name. */
   set: z.string().optional(),
 });
@@ -596,6 +603,12 @@ export const TownThingSchema = z.object({
   characterId: z.string().optional(),
   /** Gone from here once they are in the Force. */
   leavesOnJoin: z.boolean().optional(),
+  /** People: how many squares from their place they wander. Without it they stand still. */
+  wander: z.number().int().min(1).max(20).optional(),
+  /** People: their soul is gone, and they lie asleep until it comes back. */
+  asleep: z.boolean().optional(),
+  /** Villagers: lying asleep. Without it their walking picture lies down. */
+  sleepAssetId: z.string().optional(),
   /** Villagers: the words and body their pictures were drawn from. */
   artWords: z.string().optional(),
   frontAssetId: z.string().optional(),
@@ -604,6 +617,8 @@ export const TownThingSchema = z.object({
 
 const simpleSteps = [
   z.object({ do: z.literal('say'), who: z.string(), text: z.string() }),
+  /** Someone on the map shows a feeling over their head. */
+  z.object({ do: z.literal('emote'), who: z.string(), emote: z.enum(EMOTES) }),
   z.object({ do: z.literal('title'), text: z.string() }),
   z.object({ do: z.literal('music'), trackId: z.string() }),
   z.object({ do: z.literal('item'), itemId: z.string() }),
@@ -617,6 +632,8 @@ const simpleSteps = [
     col: z.number().int().nonnegative().optional(),
     row: z.number().int().nonnegative().optional(),
   }),
+  /** Takes someone's soul, so they fall into a deep sleep, or gives it back. */
+  z.object({ do: z.literal('sleep'), who: z.string(), mapId: z.string(), wake: z.literal(true).optional() }),
   z.object({
     do: z.literal('foe'),
     characterId: z.string(),
@@ -634,6 +651,9 @@ const simpleSteps = [
   z.object({ do: z.literal('save') }),
   z.object({ do: z.literal('shop') }),
 ] as const;
+
+/** Everyone who stands on a map, for the steps that can do something to a whole village. */
+export const EVERYONE = '@everyone';
 
 type SimpleStep = z.infer<(typeof simpleSteps)[number]>;
 /** One thing the player can answer, and what happens then. */
@@ -705,6 +725,8 @@ export const TownMapDefSchema = z.object({
   groundRows: z.array(z.string().min(1)),
   /** What stands on the ground, one letter per square. A dot is nothing. */
   topRows: z.array(z.string()).optional(),
+  /** Roofs, doors and windows above it all. They lift when the player walks in. */
+  roofRows: z.array(z.string()).optional(),
   /** The tile set the Workbench opens on. */
   tileSet: z.string().optional(),
   /** People, chests, crates, switches, signs and furniture. */
@@ -766,6 +788,7 @@ export const StampSchema = z.object({
   name: z.string().min(1),
   ground: z.array(z.string().min(1)).min(1),
   tops: z.array(z.string().min(1)).min(1),
+  roofs: z.array(z.string().min(1)).optional(),
 });
 export type Stamp = z.infer<typeof StampSchema>;
 

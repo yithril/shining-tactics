@@ -1,7 +1,8 @@
-import { topsOf } from '../../engine/layers';
+import { roofsOf, topsOf } from '../../engine/layers';
 import { useEffect, useRef, useState } from 'react';
 import { ART_KINDS, buildArtRequest, checkArt, findClashes, snapToPalette, styleWords, type ArtCheck, type ArtKind } from '../../engine/artStyle';
 import { pictureUses } from '../../engine/uses';
+import { MICE } from '../../engine/villagers';
 import { slugifyGameId } from '../../engine/idRegistry';
 import { useWorkbenchStore } from '../../store/workbenchStore';
 import type { AssetManifestEntry, GameStyle } from '../../schemas/gameSchemas';
@@ -290,7 +291,7 @@ function SideBySide({ kind, asset }: { kind: ArtKind; asset?: AssetManifestEntry
     { key: 'hero', col: col - 1, row, node: <ThingIcon thing={{ kind: 'person', color: hero?.spritePalette.primary, accent: hero?.spritePalette.accent, assetId: hero?.assetId }} /> },
     { key: 'new', col: col + 1, row, ring: '#f5cc58', node: file ? <img className="wb-pixel" src={file} alt="New art" /> : null },
   ];
-  return <MapGrid rows={town.groundRows} tops={topsOf(town)} marks={marks} />;
+  return <MapGrid rows={town.groundRows} tops={topsOf(town)} roofs={roofsOf(town)} marks={marks} />;
 }
 
 // ---------- 3 Your art ----------
@@ -301,7 +302,7 @@ export function KeptPictures() {
   const a = s.approvedAssets.find((x) => x.id === id) ?? s.approvedAssets[0];
   const older = (x: AssetManifestEntry) => (x.styleVersion ?? 0) < s.gameStyle.version;
   if (!a) return <section className="wb-panel"><small>Pictures you keep show up here.</small></section>;
-  const users = pictureUses(s, a.id);
+  const users = [...pictureUses(s, a.id), ...MICE.filter((v) => v.assetId === a.id || v.sleepAssetId === a.id || v.portraitAssetId === a.id).map((v) => `${v.name}, ready for any town`)];
   const sendBack = async () => {
     const { json } = await call<AssetsAnswer>('/api/workbench/assets/demote', { id: a.id });
     if (json?.approved) s.setApprovedAssets(json.approved);

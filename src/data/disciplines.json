@@ -92,5 +92,50 @@
         "skillId": "blaze_1"
       }
     ]
+  },
+  {
+    "id": "dark_queen",
+    "name": "Spider Queen",
+    "movementClass": "foot",
+    "growthRanges": {
+      "hp": [
+        1,
+        2
+      ],
+      "mp": [
+        2,
+        4
+      ],
+      "att": [
+        0,
+        1
+      ],
+      "def": [
+        0,
+        1
+      ],
+      "agi": [
+        1,
+        2
+      ]
+    },
+    "unlocks": [
+      {
+        "level": 1,
+        "skillId": "shadow_bolt_1"
+      },
+      {
+        "level": 1,
+        "skillId": "sleep_1"
+      },
+      {
+        "level": 3,
+        "skillId": "life_drain_1"
+      },
+      {
+        "level": 5,
+        "skillId": "shadow_bolt_2"
+      }
+    ]
   }
 ]

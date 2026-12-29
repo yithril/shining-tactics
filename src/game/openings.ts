@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { SfxKind } from '../engine/audio';
 import { blaze, embers, fireSwirl, phoenixRises, RED, redBurst, redGather, redSparkles, smoke, STOOP_MS } from './fire';
-import { feathers, motes, wings } from './helpSpells';
+import { feathers, motes, star, wings } from './helpSpells';
 import { moving, still } from './painted';
 import { alive, at2, BACK, dim, film, FRONT, frost, glow, jag, many, type Pen, seen, shockwave, since, spotAt, TURN } from './spellFx';
 import { coneOfCold } from './topSpells';
@@ -173,7 +173,7 @@ function hoops(g: Pen, at: Caster, front: boolean, r: number, y: number, tilt: n
 // ── The list ─────────────────────────────────────────────────────────────
 
 const VENOM = 0x8ad83c;
-const mouth = (at: Caster, dir: number) => ({ x: at.x + dir * 26 * at.scale, y: at.y - 28 * at.scale });
+const mouth = (at: Caster, dir: number) => ({ x: at.x + dir * 27 * at.scale, y: at.y - 34 * at.scale });
 
 const OPENINGS: Record<string, Opening> = {
   blaze_3: {
@@ -372,44 +372,78 @@ const OPENINGS: Record<string, Opening> = {
     },
     loose: (scene, at, _ms, _dir, sfx) => { sfx('ward'); shockwave(scene, at.x, low(at), 0xfff0a0, 420, 620); },
   },
-  dragon_breath_3: {
-    slow: 1.8, goMs: 950, color: 0xff7a24, dark: [0x1c0a0e, 0.5, 1.3],
-    begin: (scene, at, ms, dir, sfx) => {
-      // A deep breath in: the air streams to the mouth, they lean back, and the chest begins to glow.
+};
+
+/** What a breath is made of: dark outside, bright inside, and how it sounds. */
+const BREATHS = {
+  fire: { tints: [0xc93a1a, 0xff8a2a, 0xffe6a0], dark: 0x1c0a0e, sounds: ['fire', 'fire', 'fire_big'], charge: 'charge_fire' },
+  ice: { tints: [0x1f5fa8, 0x74d4ff, 0xe8fbff], dark: 0x0a2348, sounds: ['ice', 'ice', 'ice_big'], charge: 'charge_ice' },
+  lightning: { tints: [0x8a6a10, 0xffe45c, 0xfffbe0], dark: 0x0a0a24, sounds: ['lightning', 'lightning', 'lightning_big'], charge: 'charge_lightning' },
+} as const satisfies Record<string, { tints: readonly number[]; dark: number; sounds: readonly SfxKind[]; charge: SfxKind }>;
+
+/** A dragon breathes in until the chest glows, and everything then pours out between the open jaws. */
+function dragonBreath(level: number, of: keyof typeof BREATHS): Opening {
+  const { tints, dark, sounds, charge } = BREATHS[of];
+  return {
+    slow: 0.9 + level * 0.3, goMs: 560 + level * 130, color: tints[1], dark: [dark, 0.14 + level * 0.12, 1.3], gather: charge,
+    begin: (scene, at, ms, dir) => {
       const to = mouth(at, dir);
-      const air = many(46, () => ({ a: some(-0.75, 0.75), far: some(70, 170), start: Math.random() * 0.75 }));
+      const air = many(14 + level * 11, () => ({ a: some(-0.75, 0.75), far: some(60, 90 + level * 27), start: Math.random() * 0.75 }));
       film(scene, ms, (g, t) => { for (const b of air) {
         const k = since(t, b.start, 0.25);
         if (!k || k === 1) continue;
         const spot = (d: number) => at2(to.x + dir * Math.cos(b.a) * d, to.y + Math.sin(b.a) * d);
         const d = b.far * (1 - k * k);
         const [p, q] = [spot(d), spot(d + 14)];
-        g.lineStyle(2, k > 0.6 ? 0xffc04a : 0xfff0d0, k).lineBetween(p.x, p.y, q.x, q.y);
+        g.lineStyle(2, k > 0.6 ? tints[1] : tints[2], k).lineBetween(p.x, p.y, q.x, q.y);
       } });
-      const chest = glow(scene, 46, 0xff8a2a, 0).setPosition(at.x + dir * 6, at.y - 4).setDepth(FRONT);
-      const heart = glow(scene, 20, 0xffe6a0, 0).setPosition(at.x + dir * 6, at.y - 4).setDepth(FRONT);
-      scene.tweens.add({ targets: [chest, heart], alpha: 0.85, scale: '*=1.5', delay: ms * 0.25, duration: ms * 0.7, ease: 'Sine.easeIn' });
-      scene.tweens.add({ targets: [chest, heart], x: to.x, y: to.y, alpha: 0, delay: ms, duration: 240, onComplete: () => { chest.destroy(); heart.destroy(); } });
-      scene.tweens.add({ targets: at.body, x: at.x - dir * 14, duration: ms * 0.95, ease: 'Sine.easeInOut' });
-      sfx('charge_fire');
+      const chest = glow(scene, 26 + level * 7, tints[1], 0).setPosition(at.x, at.y - 4).setDepth(FRONT);
+      const heart = glow(scene, 11 + level * 3, tints[2], 0).setPosition(at.x, at.y - 4).setDepth(FRONT);
+      // It rises from the chest up the throat, and is in the mouth when the jaws open.
+      scene.tweens.add({ targets: [chest, heart], alpha: 0.85, scale: '*=1.4', delay: ms * 0.2, duration: ms * 0.5, ease: 'Sine.easeIn' });
+      scene.tweens.add({ targets: [chest, heart], x: to.x, y: to.y, delay: ms * 0.74, duration: ms * 0.26, ease: 'Quad.easeIn' });
+      scene.tweens.add({ targets: [chest, heart], alpha: 0, delay: ms + 60, duration: 200, onComplete: () => { chest.destroy(); heart.destroy(); } });
+      scene.tweens.add({ targets: at.body, x: at.x - dir * (4 + level * 3), duration: ms * 0.95, ease: 'Sine.easeInOut' });
     },
     loose: (scene, at, ms, dir, sfx) => {
-      sfx('fire_big');
-      scene.cameras.main.shake(ms * 0.8, 0.007);
-      scene.tweens.chain({ targets: at.body, tweens: [{ x: at.x + dir * 14, duration: 130, ease: 'Quad.easeOut' }, { x: at.x, delay: ms * 0.55, duration: 200 }] });
-      const n = 34;
-      for (let i = 0; i < n; i++) scene.time.delayedCall((i / n) * ms * 0.7, () => {
-        const from = { x: mouth(at, dir).x + dir * 14, y: mouth(at, dir).y };
-        const lick = moving(scene, 'ball', from.x, from.y).setOrigin(dir > 0 ? 0.7 : 0.3, 0.5).setFlipX(dir < 0).setScale(0.2).setDepth(FRONT);
-        const y = from.y + some(-34, 44);
-        lick.setRotation(Math.atan2(y - from.y, 360) * dir);
-        scene.tweens.add({ targets: lick, x: beyond(dir), y, scale: some(0.9, 1.3), duration: some(260, 340), ease: 'Quad.easeIn', onComplete: () => lick.destroy() });
-        if (i % 3 === 0) embers(scene, from.x + dir * 40, from.y, 40, 3, 1, 50);
-      });
+      sfx(sounds[level - 1]);
+      if (level > 1) scene.cameras.main.shake(ms * 0.8, 0.002 + level * 0.0018);
+      const from = mouth(at, dir);
+      const open = 14 + level * 12;
+      // The light of it in the open jaws, for as long as it pours out.
+      const blaze = glow(scene, 24 + level * 5, tints[1], 0.95).setPosition(from.x, from.y).setDepth(FRONT);
+      scene.tweens.add({ targets: blaze, scale: blaze.scale * 1.25, duration: 70, yoyo: true, repeat: Math.floor((ms * 0.7) / 140) });
+      scene.tweens.add({ targets: blaze, alpha: 0, delay: ms * 0.72, duration: ms * 0.2, onComplete: () => blaze.destroy() });
+      if (of === 'fire') {
+        const n = 34 + level * 12;
+        for (let i = 0; i < n; i++) scene.time.delayedCall((i / n) * Math.max(0, ms - 330), () => {
+          const lick = moving(scene, 'ball', from.x + dir * 4, from.y).setOrigin(dir > 0 ? 0.7 : 0.3, 0.5).setFlipX(dir < 0).setScale(0.12).setDepth(FRONT);
+          const y = from.y + 22 + some(-open, open);
+          lick.setRotation(Math.atan2(y - from.y, 300) * dir);
+          scene.tweens.add({ targets: lick, x: beyond(dir), y, scale: some(0.5, 0.75) + level * 0.17, duration: some(250, 320), ease: 'Sine.easeIn', onComplete: () => lick.destroy() });
+          if (i % 3 === 0) embers(scene, from.x + dir * 40, from.y, 40, 3, 1, 50);
+        });
+        return;
+      }
+      const far = Math.abs(beyond(dir) - from.x);
+      const bits = many((of === 'ice' ? 60 : 30) + level * 30, () => ({ start: Math.random() * 0.62, y: some(-1, 1), r: some(6, 11 + level * 2), turn: some(4, 9) }));
+      film(scene, ms, (g, t) => { for (const [layer, tint] of tints.entries()) for (const b of bits) {
+        const k = since(t, b.start, 0.3);
+        if (!k || k === 1) continue;
+        const [x, y] = [from.x + dir * k ** 1.4 * far, from.y + k * 22 + b.y * open * 1.3 * k];
+        const r = b.r * (0.25 + k * 1.1) * (1 - layer * 0.28);
+        g.fillStyle(tint, 0.8 * Math.min(1, (1 - k) * 5));
+        if (of === 'ice') star(g, x, y, r, k * b.turn, 6, 0.35); else g.fillCircle(x, y, r * 0.45);
+      } });
+      if (of === 'lightning') film(scene, ms * 0.85, (g, t) => { for (let i = 0; i < 1 + level; i++) jag(g, from, { x: beyond(dir), y: from.y + 22 + some(-open, open) * 1.4 }, 15, 2.2 * seen(t)); });
     },
-    // The stream of fire is already on its way, so nothing else flies in ahead of it.
+    // The stream is already on its way, so nothing else flies in ahead of it.
     land: { ms: 60, play: () => undefined },
-  },
-};
+  };
+}
 
-export const openingOf = (skillId?: string): Opening | undefined => OPENINGS[(skillId ?? '').split(':')[0]];
+export const openingOf = (skillId = ''): Opening | undefined => {
+  const [id, of] = skillId.split(':');
+  const level = Number(id.match(/^dragon_breath_(\d)$/)?.[1]);
+  return level ? dragonBreath(level, of === 'ice' || of === 'lightning' ? of : 'fire') : OPENINGS[id];
+};

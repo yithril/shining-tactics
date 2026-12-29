@@ -1,4 +1,6 @@
+import type { Emote } from './emotes';
 import { withPlainNames } from './disciplines';
+import { EVERYONE } from '../schemas/gameSchemas';
 import type { AskStep, BattleMap, ItemDef, SceneStep, StoryLink, TownMapDef } from '../schemas/gameSchemas';
 import type { GameData } from '../data';
 import { sendsAway } from './storyCheck';
@@ -39,8 +41,14 @@ export type GameView = 'title' | 'town' | 'hq' | 'world' | 'shop' | 'battle' | '
 export type Overlay =
   | { kind: 'say'; who: string; name: string; text: string }
   | { kind: 'ask'; who: string; name: string; text: string; answers: string[] }
+  | { kind: 'emote'; who: string; emote: Emote }
+  /** Something to watch on the map before the scene goes on. */
+  | { kind: 'watch'; ms: number }
   | { kind: 'title'; text: string }
   | { kind: 'save' };
+
+/** How long it takes to see souls leave or come back. */
+export const SOUL_MS = 3000;
 
 /** Steps that give something: only the first time a scene plays. */
 const ONCE = new Set<SceneStep['do']>(['item', 'gold', 'join', 'foe']);
@@ -541,6 +549,15 @@ export class GameSession {
       else if (step.do === 'ask') {
         this.asked = { step, key: queued.key };
         this.sayBoxes(step.who, this.nameOf(step.who), step.text);
+      } else if (step.do === 'emote') {
+        this.overlay = { kind: 'emote', who: step.who, emote: step.emote };
+        this.changed();
+        return;
+      } else if (step.do === 'sleep') {
+        if (!this.changeSleep(step)) continue;
+        this.overlay = { kind: 'watch', ms: SOUL_MS };
+        this.changed();
+        return;
       } else if (step.do === 'title' || step.do === 'save') {
         this.overlay = step.do === 'title' ? { kind: 'title', text: step.text } : { kind: 'save' };
         this.changed();
@@ -623,6 +640,20 @@ export class GameSession {
     return town.things.some(gone) ? { ...town, things: town.things.map((t) => (gone(t) ? { ...t, hidden: true } : t)) } : town;
   }
 
+  /** Souls leave or come back. Returns true if the player can see it happen. */
+  private changeSleep(step: Extract<SceneStep, { do: 'sleep' }>): boolean {
+    const mapId = step.who === EVERYONE ? step.mapId : findThingMap(this.data.townMaps, step.who, this.town?.mapId);
+    const map = this.townOf(mapId);
+    if (!mapId || !map) return false;
+    const asleep = !step.wake;
+    const before = this.town;
+    for (const t of map.things) {
+      if (t.kind === 'person' && (step.who === EVERYONE || t.id === step.who)) this.story = changeThing(this.story, mapId, t.id, { asleep });
+    }
+    this.refreshTown();
+    return before?.mapId === mapId && this.view === 'town' && Boolean(this.town?.things.some((t) => !t.hidden && t.asleep !== before.things.find((x) => x.id === t.id)?.asleep));
+  }
+
   private moveThing(step: Extract<SceneStep, { do: 'move' }>) {
     const mapId = findThingMap(this.data.townMaps, step.thingId, this.town?.mapId);
     const map = this.townOf(mapId);
@@ -680,7 +711,8 @@ export class GameSession {
 
   interact(thing: LiveThing | null, square: Square) {
     this.note = null;
-    this.keeper = thing?.kind === 'person' && thing.sells ? { name: thing.name, sells: thing.sells } : null;
+    const asleep = thing?.kind === 'person' && thing.asleep;
+    this.keeper = !asleep && thing?.kind === 'person' && thing.sells ? { name: thing.name, sells: thing.sells } : null;
     const shop = this.keeper;
     const priest = thing?.kind === 'person' && thing.priest ? { id: thing.id, name: thing.name } : null;
     // A shopkeeper opens their shop once they have spoken, and a priest brings back the fallen, unless the talk led somewhere else.
@@ -692,6 +724,8 @@ export class GameSession {
     const carrying = this.economy.inventory.map((i) => i.itemId);
     if (this.react({ when: 'use', target: thing?.id, ...square, carrying })) return;
     if (!thing || (!this.town && thing.kind !== 'person')) return;
+    // Without a soul nobody talks, sells or prays.
+    if (asleep) return this.speak('', '', `${thing.name} is fast asleep and does not wake.`, () => undefined);
     if (thing.kind === 'chest') {
       if (thing.opened) return;
       this.openChest(thing);

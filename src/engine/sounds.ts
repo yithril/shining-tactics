@@ -9,6 +9,7 @@ export const STARTER_SOUNDS = [
   'charge_fire', 'charge_ice', 'charge_lightning', 'charge_shadow', 'spell_fly', 'fire_big', 'ice_big', 'lightning_big', 'shadow', 'shadow_big', 'poison', 'boon', 'boon_big', 'ward', 'hex', 'hex_big', 'lullaby', 'wings',
   'fire_sizzle', 'fire_swirl', 'fire_whoosh', 'fire_dive', 'fire_boom', 'burning', 'burning_long', 'phoenix',
   'doom_dark', 'doom_crack', 'doom_eye', 'doom_heart', 'doom_hands', 'doom_shriek', 'doom_eerie', 'doom_wail', 'doom_laugh', 'doom_imps', 'doom_draw', 'doom_blast',
+  'feel_start', 'feel_wonder', 'feel_drop', 'feel_shiver', 'feel_glad', 'feel_angry', 'feel_sigh',
   'step', 'portal', 'coin', 'crate_push', 'switch_click', 'forge_clang', 'recruit_fanfare', 'promote_fanfare',
 ] as const satisfies readonly SfxKind[];
 export const starterFile = (kind: SfxKind) => ((STARTER_SOUNDS as readonly string[]).includes(kind) ? `/assets/approved/audio/sfx/${kind}.mp3` : undefined);
@@ -107,6 +108,15 @@ export const SOUND_GROUPS: Array<{ name: string; sounds: SoundSpot[] }> = [
     { kind: 'cursor_lock', name: 'The next turn begins', ask: 'A short snap, like a lock closing', seconds: 0.5 },
     { kind: 'victory', name: 'Battle won', ask: 'A short triumphant brass fanfare', seconds: 3.2 },
     { kind: 'defeat', name: 'Battle lost', ask: 'A short sad horn melody', seconds: 3.2 },
+  ] },
+  { name: 'Feelings in scenes', sounds: [
+    { kind: 'feel_start', name: 'Surprised, or an idea', ask: 'A short startled pluck of strings', seconds: 0.6 },
+    { kind: 'feel_wonder', name: 'Puzzled, dizzy or speechless', ask: 'Two soft wondering plucked notes', seconds: 0.8 },
+    { kind: 'feel_drop', name: 'Oh my god, or embarrassed', ask: 'One slow drop of water with a small sinking note', seconds: 0.8 },
+    { kind: 'feel_shiver', name: 'Scared', ask: 'Low strings trembling with fear', seconds: 1.1 },
+    { kind: 'feel_glad', name: 'Happy, cheerful or in love', ask: 'A small warm run of chimes', seconds: 0.9 },
+    { kind: 'feel_angry', name: 'Angry', ask: 'Two short low brass stabs', seconds: 0.7 },
+    { kind: 'feel_sigh', name: 'Sad, gloomy, sleepy or heartbroken', ask: 'Two low notes sinking slowly', seconds: 1.4 },
   ] },
   { name: 'Walking and things', sounds: [
     { kind: 'step', name: 'Footstep', ask: 'One soft footstep on grass', seconds: 0.5 },

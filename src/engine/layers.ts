@@ -15,6 +15,9 @@ export const topsOf = (m: AnyMap): string[] => {
   const tops = 'topRows' in m ? m.topRows : undefined;
   return Array.from({ length: m.rows }, (_, r) => (tops?.[r] ?? '').slice(0, m.cols).padEnd(m.cols, EMPTY));
 };
+/** The roofs at full size, or nothing on maps that cannot have any. */
+export const roofsOf = (m: AnyMap): string[] | undefined =>
+  'groundRows' in m && m.kind === 'town' ? Array.from({ length: m.rows }, (_, r) => (m.roofRows?.[r] ?? '').slice(0, m.cols).padEnd(m.cols, EMPTY)) : undefined;
 export function topAt(m: AnyMap, col: number, row: number): string | undefined {
   const code = 'topRows' in m ? m.topRows?.[row]?.[col] : undefined;
   return code && code !== EMPTY ? code : undefined;

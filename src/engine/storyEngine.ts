@@ -5,6 +5,7 @@ export interface ThingProgress {
   row?: number;
   hidden?: boolean;
   opened?: boolean;
+  asleep?: boolean;
 }
 
 /** Everything the story remembers. Saved with the game. */

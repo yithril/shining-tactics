@@ -137,7 +137,7 @@ function smoke(scene: Phaser.Scene, at: Target, tints: readonly number[], count:
   for (let i = 0; i < count; i++) puff(scene, at.x + some(-wide, wide), low(at) - some(-4, 14), { size: some(0.75, 1.5), ms: ms * 0.66, delay: (i / count) * ms * 0.34, rise: some(8, 100) * at.scale, drift: some(-26, 26), alpha: 0.92, depth: i % 4 ? FRONT : BACK, tint: tints[i % tints.length] });
 }
 
-const star = (g: Pen, x: number, y: number, r: number, turn = 0, points = 5, thin = 0.45) => g.fillPoints(many(points * 2, (i) => { const a = turn - Math.PI / 2 + (i / (points * 2)) * TURN; const far = i % 2 ? r * thin : r; return at2(x + Math.cos(a) * far, y + Math.sin(a) * far); }), true);
+export const star = (g: Pen, x: number, y: number, r: number, turn = 0, points = 5, thin = 0.45) => g.fillPoints(many(points * 2, (i) => { const a = turn - Math.PI / 2 + (i / (points * 2)) * TURN; const far = i % 2 ? r * thin : r; return at2(x + Math.cos(a) * far, y + Math.sin(a) * far); }), true);
 const heart = (g: Pen, x: number, y: number, r: number) => g.fillCircle(x - r * 0.48, y - r * 0.25, r * 0.56).fillCircle(x + r * 0.48, y - r * 0.25, r * 0.56).fillTriangle(x - r * 0.99, y - r * 0.02, x + r * 0.99, y - r * 0.02, x, y + r);
 const outlined = (g: Pen, dark: number, tint: number, alpha: number, draw: (size: number) => void, r: number) => { g.fillStyle(dark, alpha); draw(r + 2.5); g.fillStyle(tint, alpha); draw(r); };
 /** The part of the moon that is lit. */
@@ -702,7 +702,7 @@ const STREAM: Partial<Record<ElementType, readonly number[]>> = { ice: [0x1f5fa8
 function dragonFire(scene: Phaser.Scene, at: Target, level: number, ms: number, dir: number) {
   dim(scene, 0x2a0c12, 0.2 + level * 0.14, ms);
   const from = dir > 0 ? -40 : WIDE + 40;
-  const n = 40 + level * 10;
+  const n = 66 + level * 12;
   for (let i = 0; i < n; i++) scene.time.delayedCall((i / n) * ms * 0.6, () => {
     const lick = moving(scene, 'ball', from, at.y - 34 + some(-6, 6)).setOrigin(dir > 0 ? 0.7 : 0.3, 0.5).setFlipX(dir < 0).setScale(0.5).setDepth(i % 4 ? BACK : FRONT).setAlpha(i % 4 ? 1 : 0.8);
     const y = at.y + some(-1, 1) * (16 + level * 12);
@@ -727,7 +727,7 @@ export function breath(scene: Phaser.Scene, at: Target, element: ElementType, le
   if (element !== 'ice' && element !== 'lightning') return dragonFire(scene, at, level, ms, dir);
   const tints = STREAM[element]!;
   const from = dir > 0 ? -30 : WIDE + 30;
-  const bits = many((70 + level * 30) * (element === 'ice' ? 1 : 2), () => ({ start: Math.random() * 0.6, y: some(-1, 1), r: some(6, 12 + level * 2) * (element === 'ice' ? 1 : 1.35) }));
+  const bits = many((70 + level * 30) * (element === 'ice' ? 1 : 0.7), () => ({ start: Math.random() * 0.6, y: some(-1, 1), r: some(6, 12 + level * 2) * (element === 'ice' ? 1 : 0.5) }));
   film(scene, ms, (g, t) => { for (const [layer, tint] of tints.entries()) for (const b of bits) {
     const k = since(t, b.start, 0.24);
     if (!k || k === 1) continue;
@@ -747,11 +747,19 @@ export function breath(scene: Phaser.Scene, at: Target, element: ElementType, le
     scene.tweens.add({ targets: lance, x: at.x + dir * some(10, 130), y, delay: ms * 0.12 + i * ms * 0.04, duration: 210, onComplete: () => { shockwave(scene, lance.x, lance.y, tints[2], 70, 200); lance.destroy(); } });
   }
   if (level < 3) return;
-  // A wave of it rears up and rolls right over them.
-  const tall = 122;
-  film(scene, ms * 0.8, (g, t) => {
-    const head = from + dir * t * (WIDE + 260);
-    for (const [layer, tint] of tints.entries()) g.fillStyle(tint, 0.9 - layer * 0.12).fillPoints([at2(head - dir * 210, low(at) + 12), ...many(12, (i) => { const u = i / 11; return at2(head - dir * (200 - u * 210) + Math.sin(u * 9 + t * 16) * 5, low(at) + 12 - tall * (1 - layer * 0.23) * Math.sin(u * Math.PI * 0.62 + 0.1) - (i % 2 ? 15 : 0)); }), at2(head - dir * 34, low(at) + 12)], true);
+  // The third level rolls right over them: ice rears up out of the ground, lightning strikes its way across.
+  if (element === 'ice') for (let i = 0; i < 26; i++) {
+    const x = dir > 0 ? i * 20 - 10 : WIDE + 10 - i * 20;
+    const near = i % 3 === 0;
+    const tall = near ? some(34, 56) : some(80, 138);
+    const spike = crystal(scene, tall, tall * 0.26).setRotation(-Math.PI / 2 + dir * some(0.15, 0.5)).setPosition(x, low(at) + (near ? 24 : 10)).setScale(0.1).setDepth(near ? FRONT : BACK).setVisible(false);
+    scene.tweens.chain({ targets: spike, onComplete: () => spike.destroy(), tweens: [{ y: spike.y - tall * 0.42, scale: 1, delay: ms * 0.1 + i * 26, duration: 130, ease: 'Back.easeOut', onStart: () => spike.setVisible(true) }, { alpha: 0, delay: ms * 0.3, duration: 200 }] });
+  } else for (let i = 0; i < 12; i++) scene.time.delayedCall(ms * 0.08 + i * 60, () => {
+    const x = dir > 0 ? i * 44 : WIDE - i * 44;
+    const [top, foot] = [x + some(-50, 50), low(at) + some(-4, 16)];
+    film(scene, 260, (g, t) => { jag(g, { x: top, y: -10 }, { x, y: foot }, 26, 4.5 * (1 - t)); jag(g, { x: top, y: -10 }, { x: x + some(-26, 26), y: foot - some(0, 60) }, 34, 2 * (1 - t)); }, i % 3 ? BACK : FRONT);
+    shockwave(scene, x, foot, tints[1], 60, 260);
+    sparks(scene, x, foot, 6, 60);
   });
   scene.time.delayedCall(ms * 0.3, () => scene.cameras.main.shake(500, 0.008 + level * 0.002));
 }

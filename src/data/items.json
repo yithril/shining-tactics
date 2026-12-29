@@ -154,6 +154,23 @@
     }
   },
   {
+    "id": "bloom_staff",
+    "name": "Black Lily Staff",
+    "kind": "weapon",
+    "buyPrice": 0,
+    "sellPrice": 50,
+    "statBonus": {
+      "att": 4
+    },
+    "weaponKind": "staff",
+    "heldPicture": {
+      "assetId": "set__bloom_staff__held_thorn",
+      "gripX": 0.5,
+      "gripY": 0.552,
+      "angle": 0
+    }
+  },
+  {
     "id": "herb",
     "name": "Herb",
     "kind": "consumable",

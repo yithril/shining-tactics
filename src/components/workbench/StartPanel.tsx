@@ -122,7 +122,7 @@ function Way({ link, battleId, open, onToggle, openThing }: { link: StoryLink; b
       {open && (
         <div className="stack">
           {link.when === 'talk' && thing && !inAnswer && <Line thing={thing} label="What do they say first?" placeholder="Ha! I brought my army with me." steps={lead} onChange={setLead} />}
-          {(link.when === 'talk' || link.when === 'look') && town && <Who trigger={link.when} mapId={town.id} value={link.target ?? ''} onChange={(target) => save({ target, steps: link.steps.map((x) => ((x.do === 'say' || x.do === 'ask') && x.who === link.target ? { ...x, who: target } : x)) })} />}
+          {(link.when === 'talk' || link.when === 'look') && town && <Who trigger={link.when} mapId={town.id} value={link.target ?? ''} onChange={(target) => save({ target, steps: link.steps.map((x) => ((x.do === 'say' || x.do === 'ask' || x.do === 'emote') && x.who === link.target ? { ...x, who: target } : x)) })} />}
           {link.when === 'step' && town && <SquarePick label="Which square" mapId={town.id} col={link.col} row={link.row} onChange={(sq) => sq && save({ ...sq })} />}
           {square && inTheWay(s, town!, square) && <span className="warn-text">Something is in the way there, so the player can't step on it.</span>}
           {link.when === 'enter' && <small>If they lose, it starts again as soon as they come back here.</small>}

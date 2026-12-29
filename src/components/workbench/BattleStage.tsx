@@ -3,6 +3,7 @@ import Phaser from 'phaser';
 import { buildPreviewCutscene, resolveCutsceneTiming, type PreviewOutcome } from '../../engine/cutscenePreview';
 import type { FightPlace } from '../../engine/backdrop';
 import { weaponOf } from '../../engine/looks';
+import { withChoices } from '../../engine/spells';
 import type { BattleCutscenePayload } from '../../engine/battleEngine';
 import { BattleCutsceneScene } from '../../game/BattleCutsceneScene';
 import { audioManager } from '../../engine/audio';
@@ -49,7 +50,7 @@ export function usePreview(actor: CharacterDef, target: CharacterDef, action: st
   const { skills, items, cutsceneConfig } = useWorkbenchStore();
   const { weaponId, shieldId } = holding;
   return useMemo(() => {
-    const byId = new Map(skills.map((s) => [s.id, s]));
+    const byId = new Map(skills.flatMap(withChoices).map((s) => [s.id, s]));
     const held = (w?: string, sh?: string) => weaponOf(items.find((i) => i.id === w), items.find((i) => i.id === sh));
     const payload = buildPreviewCutscene(actor, target, action, outcome, byId, held(weaponId, shieldId), held(target.gear?.weaponId, target.gear?.shieldId));
     return { payload, timing: resolveCutsceneTiming(payload, cutsceneConfig, byId), skill: payload.skillId ? byId.get(payload.skillId) : undefined };

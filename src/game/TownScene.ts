@@ -1,12 +1,13 @@
 import Phaser from 'phaser';
 import { audioManager } from '../engine/audio';
+import type { Emote, Felt } from '../engine/emotes';
 import type { Look } from '../engine/looks';
 import {
   deltaFromFacing,
-  getSolidAt,
-  getSwitchAt,
+  getFacedThing,
   isSwitchPressed,
   tryMoveOrPushInTown,
+  wanderStep,
   type LivePortal,
   type LiveThing,
   type TownState,
@@ -14,7 +15,8 @@ import {
 import type { AssetManifestEntry, TileDef } from '../schemas/gameSchemas';
 import { followOnMap, useFullDetail, SHARP_TEXT } from './artStyleConfig';
 import { loadPictures, type MapFigure } from './figures';
-import { createPerson, createThingSprite } from './thingArt';
+import { loadEmotes, showEmote } from './feelings';
+import { createPerson, createThingSprite, setAsleep, soulPasses } from './thingArt';
 import { TileArt } from './tileArt';
 
 export interface TownSceneConfig {
@@ -22,6 +24,7 @@ export interface TownSceneConfig {
   tiles: readonly TileDef[];
   approvedAssets: readonly AssetManifestEntry[];
   hero: Look;
+  heroId: string;
   /** Squares each second. */
   walkSpeed: number;
   onStateChange: (next: TownState) => void;
@@ -48,6 +51,10 @@ interface ActiveTownMove {
   pressedSwitchId?: string;
 }
 
+/** How long a villager takes for one square, and how long they look around before the next. */
+const STROLL_MS = 620;
+const pause = () => 0.6 + Math.random() * 2.6;
+
 type Direction = 'left' | 'right' | 'up' | 'down';
 
 /** Walks around any town map. People, chests and doors all come from the map's own data. */
@@ -57,6 +64,12 @@ export class TownScene extends Phaser.Scene {
   private playerContainer!: Phaser.GameObjects.Container;
   private figure!: MapFigure;
   private sprites = new Map<string, Phaser.GameObjects.Container>();
+  /** Villagers in the middle of a step. */
+  private strolls = new Map<string, { tween: Phaser.Tweens.Tween; x: number; y: number }>();
+  /** Seconds until each of them walks on. */
+  private waits = new Map<string, number>();
+  private talkingTo?: string;
+  private roofs: ReturnType<TileArt['drawRoofs']> = [];
   private switchGfx!: Phaser.GameObjects.Graphics;
   private portalLabels: Phaser.GameObjects.Text[] = [];
 
@@ -83,6 +96,16 @@ export class TownScene extends Phaser.Scene {
     if (!on) this.gamepadConfirmLock = 0.24;
   }
 
+  /** Someone here shows a feeling. */
+  feel(who: string, emote: Emote): Felt {
+    if (!this.ready || this.isDestroyed) return 'wait';
+    const thing = this.state.things.find((t) => !t.hidden && (t.id === who || t.characterId === who));
+    const sprite = thing ? this.sprites.get(thing.id) : who === this.cfg.heroId ? this.playerContainer : undefined;
+    if (!sprite) return 'gone';
+    showEmote(this, sprite, emote);
+    return 'shown';
+  }
+
   /** Shows what a scene just changed: moved stones, opened chests, unlocked doors. */
   applyState(next: TownState) {
     this.state = { ...next, playerCol: this.state.playerCol, playerRow: this.state.playerRow, facing: this.state.facing };
@@ -90,7 +113,8 @@ export class TownScene extends Phaser.Scene {
   }
 
   preload() {
-    loadPictures(this, this.cfg.approvedAssets, [...this.cfg.tiles.map((d) => d.assetId), ...this.state.things.map((x) => x.assetId), this.cfg.hero.assetId]);
+    loadEmotes(this);
+    loadPictures(this, this.cfg.approvedAssets, [...this.cfg.tiles.map((d) => d.assetId), ...this.state.things.flatMap((x) => [x.assetId, x.sleepAssetId]), this.cfg.hero.assetId]);
   }
 
   create() {
@@ -100,9 +124,14 @@ export class TownScene extends Phaser.Scene {
     this.bumpCooldown = 0;
     this.gamepadConfirmLock = 0;
     this.lastHeldDir = null;
+    this.strolls.clear();
+    this.waits.clear();
 
     const tileArt = new TileArt(this, this.cfg.tiles);
-    tileArt.drawMap(tileArt.codes(this.state.tileIds), tileArt.codes(this.state.topIds));
+    const [ground, tops] = [tileArt.codes(this.state.tileIds), tileArt.codes(this.state.topIds)];
+    tileArt.drawMap(ground, tops, this.state.roofRows);
+    this.roofs = this.state.roofRows ? tileArt.drawRoofs(tops, this.state.roofRows) : [];
+    this.liftRoofs(true);
 
     this.switchGfx = this.add.graphics().setDepth(2);
     this.playerContainer = this.createPlayerSprite();
@@ -140,7 +169,7 @@ export class TownScene extends Phaser.Scene {
       const dist = Math.abs(dx) + Math.abs(dy);
       if (dist === 0) return this.interact();
       if (dist === 1) {
-        const solid = getSolidAt(this.state, this.state.playerCol + dx, this.state.playerRow + dy);
+        const solid = getFacedThing(this.state, dx, dy);
         if (solid && solid.kind !== 'crate') {
           this.state = { ...this.state, facing: dx > 0 ? 'right' : dx < 0 ? 'left' : dy > 0 ? 'down' : 'up' };
           this.turnToFace();
@@ -170,6 +199,7 @@ export class TownScene extends Phaser.Scene {
     if (this.bumpCooldown > 0) this.bumpCooldown -= dt;
     if (this.gamepadConfirmLock > 0) this.gamepadConfirmLock -= dt;
     if (this.frozen) return;
+    this.wander(dt);
 
     const pad = this.input.gamepad?.getPad(0);
 
@@ -244,7 +274,20 @@ export class TownScene extends Phaser.Scene {
       move.crateToY = crate.row * 32 + 16;
     }
     this.activeMove = move;
+    this.liftRoofs();
     return true;
+  }
+
+  /** The roof over the player is gone, and every other one is there. */
+  private liftRoofs(atOnce = false) {
+    for (const roof of this.roofs) {
+      const alpha = roof.covers(this.state.playerCol, this.state.playerRow) ? 0 : 1;
+      if (roof.art.getData('to') === alpha) continue;
+      roof.art.setData('to', alpha);
+      this.tweens.killTweensOf(roof.art);
+      if (atOnce) roof.art.setAlpha(alpha);
+      else this.tweens.add({ targets: roof.art, alpha, duration: 200 });
+    }
   }
 
   private applyActiveMoveVisuals(move: ActiveTownMove) {
@@ -321,15 +364,55 @@ export class TownScene extends Phaser.Scene {
     const { dx, dy } = deltaFromFacing(this.state.facing);
     const col = this.state.playerCol + dx;
     const row = this.state.playerRow + dy;
-    const thing = getSolidAt(this.state, col, row) ?? getSwitchAt(this.state, col, row) ?? null;
+    const thing = getFacedThing(this.state, dx, dy) ?? null;
     if (thing?.kind === 'crate') {
       this.spawnFloatText(this.playerContainer.x, this.playerContainer.y - 20, 'WALK INTO IT TO PUSH', '#ffe875');
       return;
     }
+    this.talkingTo = thing?.id;
+    if (thing?.kind === 'person' && !thing.asleep) this.faceHero(thing);
     this.cfg.onInteract(thing, { col, row });
   }
 
+  private faceHero(thing: { id: string; col: number; row: number }) {
+    const figure = this.sprites.get(thing.id)?.getData('figure') as MapFigure | undefined;
+    figure?.face(this.state.playerCol - thing.col, this.state.playerRow - thing.row);
+  }
+
+  /** Villagers who wander take a step now and then. */
+  private wander(dt: number) {
+    for (const { id } of this.state.things.filter((t) => t.wander && !t.hidden && !t.asleep)) {
+      if (this.strolls.has(id)) continue;
+      const wait = (this.waits.get(id) ?? pause()) - dt;
+      this.waits.set(id, wait > 0 ? wait : pause());
+      if (wait > 0) continue;
+      const thing = this.state.things.find((t) => t.id === id)!;
+      const { dx, dy } = deltaFromFacing(this.state.facing);
+      // They mostly wait for someone who came to talk, but never block a path for good.
+      if (this.state.playerCol + dx === thing.col && this.state.playerRow + dy === thing.row && Math.random() < 0.6) continue;
+      const to = wanderStep(this.state, id);
+      const sprite = this.sprites.get(id);
+      if (!to || !sprite) continue;
+      this.state = { ...this.state, things: this.state.things.map((t) => (t.id === id ? { ...t, ...to } : t)) };
+      this.cfg.onStateChange(this.state);
+      const [x, y] = [to.col * 32 + 16, to.row * 32 + 16];
+      const tween = this.tweens.add({
+        targets: sprite,
+        x,
+        y,
+        duration: STROLL_MS,
+        onComplete: () => {
+          this.strolls.delete(id);
+          // Spoken to in the middle of a step.
+          if (this.frozen && this.talkingTo === id) this.faceHero({ id, ...to });
+        },
+      });
+      this.strolls.set(id, { tween, x, y });
+    }
+  }
+
   private syncThings(animate: boolean) {
+    let souls = 0;
     for (const thing of this.state.things) {
       if (thing.kind === 'switch') continue;
       const x = thing.col * 32 + 16;
@@ -341,12 +424,25 @@ export class TownScene extends Phaser.Scene {
         this.sprites.set(thing.id, c);
       }
       if (thing.kind === 'chest') (c.getAt(0) as Phaser.GameObjects.GameObject).emit('chest', thing.opened);
+      if (thing.kind === 'person' && Boolean(c.getData('lies')) !== thing.asleep) {
+        c.setData('lies', thing.asleep);
+        const change = () => { if (c!.active) setAsleep(this, c!, thing, Boolean(c!.getData('lies'))); };
+        if (!animate || thing.hidden) change();
+        else {
+          if (!souls) audioManager.playSfx(thing.asleep ? 'doom_dark' : 'fairy');
+          // One after the other, but never longer than the scene waits.
+          soulPasses(this, c, thing.asleep, Math.min(souls++ * 110, 1100), change);
+        }
+      }
       if (isNew || !animate) {
         c.setPosition(x, y).setVisible(!thing.hidden);
         continue;
       }
-      if (c.x !== x || c.y !== y) {
-        audioManager.playSfx('crate_push');
+      const stroll = this.strolls.get(thing.id);
+      if ((c.x !== x || c.y !== y) && !(stroll?.x === x && stroll.y === y)) {
+        stroll?.tween.stop();
+        this.strolls.delete(thing.id);
+        if (thing.kind !== 'person') audioManager.playSfx('crate_push');
         this.tweens.add({ targets: c, x, y, duration: 420, ease: 'Sine.easeInOut' });
       }
       if (c.visible === thing.hidden) {

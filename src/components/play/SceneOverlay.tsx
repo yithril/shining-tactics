@@ -6,6 +6,8 @@ import { FacePicture, MapPicture } from '../Figure';
 import { audioManager } from '../../engine/audio';
 import { dressed } from '../../engine/townEngine';
 import { resolveAssetUrl } from '../../engine/publish';
+import { EMOTE_MS, EMOTE_NAMES, EMOTES, type Emote, type Felt } from '../../engine/emotes';
+import { EMOTE_CELL, EMOTE_SHEET } from '../../game/feelings';
 import type { AssetManifestEntry } from '../../schemas/gameSchemas';
 
 /** Shows a line letter by letter. `finish` shows the rest at once. */
@@ -42,6 +44,12 @@ export function TalkBox({ name, text, picture, shown = text.length, children }: 
   );
 }
 
+/** The sign for a feeling, on its own. */
+export function EmotePicture({ emote, size = EMOTE_CELL }: { emote: Emote; size?: number }) {
+  const n = EMOTES.length;
+  return <span className="wb-pixel" role="img" aria-label={EMOTE_NAMES[emote]} style={{ display: 'inline-block', width: size, height: size, background: `url(${EMOTE_SHEET}) ${-EMOTES.indexOf(emote) * size}px 0 / ${n * size}px ${size}px` }} />;
+}
+
 /** Someone's portrait, or how they look on the map when they have no portrait. */
 export function TalkPicture({ data, assets, who, roster }: { data: Pick<GameSession['data'], 'campaign' | 'characters' | 'townMaps'>; assets: readonly AssetManifestEntry[]; who: string; roster?: GameSession['roster'] }) {
   if (who === 'storyteller') {
@@ -64,7 +72,9 @@ export function StoryStage({ picture }: { picture?: string }) {
 }
 
 /** Talking, title cards and the save question, on top of the game picture. */
-export function SceneOverlay({ session, assets, onSave }: {
+export function SceneOverlay({ session, assets, onSave, onFeel }: {
+  /** Shows a feeling over someone on the map. Without a map it is shown here instead. */
+  onFeel?: (who: string, emote: Emote) => Felt;
   session: GameSession;
   assets: readonly AssetManifestEntry[];
   onSave: () => Promise<boolean>;
@@ -90,7 +100,7 @@ export function SceneOverlay({ session, assets, onSave }: {
     void onSave().then((ok) => (ok ? goOn() : setSaving('failed')));
   };
   act.current = () => {
-    if (!overlay) return;
+    if (!overlay || overlay.kind === 'watch') return;
     // The first press shows the whole line, the next one moves on.
     if (typed.typing) return typed.finish();
     audioManager.playSfx('ui_confirm');
@@ -98,6 +108,27 @@ export function SceneOverlay({ session, assets, onSave }: {
     else if (overlay.kind === 'ask') goOn(at);
     else goOn();
   };
+
+  const feel = useRef(onFeel);
+  feel.current = onFeel;
+  // A feeling is over by itself. Nobody is waited for who is not there.
+  useEffect(() => {
+    if (overlay?.kind === 'watch') {
+      const timer = window.setTimeout(() => session.advance(), overlay.ms);
+      return () => window.clearTimeout(timer);
+    }
+    if (overlay?.kind !== 'emote') return;
+    const began = performance.now();
+    let timer = 0;
+    const over = (ms: number) => { timer = window.setTimeout(() => session.advance(), ms); };
+    const attempt = () => {
+      const felt = feel.current ? feel.current(overlay.who, overlay.emote) : 'shown';
+      if (felt === 'wait' && performance.now() - began < 4000) timer = window.setTimeout(attempt, 80);
+      else over(felt === 'shown' ? EMOTE_MS : 0);
+    };
+    attempt();
+    return () => window.clearTimeout(timer);
+  }, [overlay, session]);
 
   useEffect(() => {
     if (!overlay) return;
@@ -131,6 +162,10 @@ export function SceneOverlay({ session, assets, onSave }: {
   }, [overlay]);
 
   if (!overlay) return null;
+  if (overlay.kind === 'watch') return <div className="scene-overlay" data-kind="emote" />;
+  if (overlay.kind === 'emote') {
+    return <div className="scene-overlay" data-kind="emote" onClick={() => act.current()}>{!onFeel && <><TalkPicture data={session.data} assets={assets} who={overlay.who} roster={session.roster} /><EmotePicture emote={overlay.emote} size={96} /></>}</div>;
+  }
   if (overlay.kind === 'save') {
     return (
       <div className="scene-overlay" role="dialog" aria-label="Save">

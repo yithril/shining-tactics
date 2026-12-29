@@ -193,6 +193,14 @@ SOUNDS = {
     'defeat': lambda: hall(mix((chord('D3 A3 F4', 0.85), 0, 1), (chord('C3 G3 Eb4', 0.8), 0.85, 0.95), (chord('Bb2 F3 D4', 0.8), 1.65, 0.9), (chord('A2 E3 C#4', 0.6), 2.45, 0.8), (chord('D2 A2 D3 F3', 1.6), 3.05, 1), (drum(0.9), 0, 0.8), (drum(0.9), 1.65, 0.7), (drum(0.9), 3.05, 1)), 0.45, 0.4, 1.6),
     'recruit_fanfare': lambda: hall(mix((chord('G3 D4 G4', 0.3), 0, 1), (chord('A3 E4 A4', 0.14), 0.32, 0.9), (chord('Bb3 F4 Bb4 D5', 0.5), 0.48, 1), (chord('C4 G4 C5 E5', 1.25, 0.28), 1.0, 1.1), (drum(), 0, 0.7), (drum(), 0.48, 0.8), (drum(), 1.0, 1.1), (cymbal(1.2, 0.3), 1.0, 0.25)), 0.35, 0.3, 1.1),
     'promote_fanfare': lambda: hall(mix((band(noise(0.7), 4000, 12000) * swell(t_(0.7), 0.68, 0.02) ** 2, 0, 0.35), (pad('F3 C4 F4 A4', 0.75, 0.6, 0.1), 0, 1.2), (chord('F3 C4 F4 A4', 0.55), 0.7, 1), (chord('G3 D4 G4 B4', 0.5), 1.28, 1), (chord('A3 E4 A4 C#5 E5', 1.7, 0.27), 1.82, 1.15), (drum(), 0.7, 1), (drum(), 1.28, 0.9), (drum(), 1.82, 1.2), (cymbal(), 1.82, 0.35), (bell(hz('A6')), 1.85, 0.12)), 0.4, 0.35, 1.3),
+    # Feelings in scenes: small and soft, under the talking
+    'feel_start': lambda: hall(mix((fm(hz('A3'), 0.3, 2.0, 2.4, 0.05), 0, 0.8), (fm(hz('E4'), 0.45, 2.0, 2.2, 0.08), 0.05, 1.0), (thump(150, 70, 0.2, 0.04), 0.05, 0.5)), 0.3, 0.1, 0.5),
+    'feel_wonder': lambda: hall(mix((fm(hz('D4'), 0.4, 3.0, 1.0, 0.09), 0, 0.8), (fm(hz('G#4'), 0.6, 3.0, 0.9, 0.13), 0.19, 0.7)), 0.4, 0.16, 0.7),
+    'feel_drop': lambda: hall(mix((fm(620, 0.12, 1, 0.3, 0.03, slide=1150), 0, 0.5), (fm(hz('A3'), 0.6, 1.0, 0.8, 0.14, slide=hz('E3')), 0.13, 0.9)), 0.4, 0.14, 0.7),
+    'feel_shiver': lambda: hall(pad('D3 Eb3 A3', 1.0, 0.08, 0.6) * (0.35 + 0.65 * np.sin(np.pi * 11 * t_(1.0)) ** 2), 0.4, 0.2, 0.7),
+    'feel_glad': lambda: hall(mix(*[(bell(hz(n), 0.8, 0.16), i * 0.075, 0.6) for i, n in enumerate(['D5', 'F#5', 'A5', 'D6'])]), 0.4, 0.2, 0.8),
+    'feel_angry': lambda: hall(mix((chord('D2 A2 Eb3', 0.13), 0, 1), (chord('D2 A2 Eb3', 0.22), 0.17, 1), (thump(100, 50, 0.25, 0.05), 0, 0.6), (thump(100, 50, 0.3, 0.06), 0.17, 0.7)), 0.3, 0.12, 0.6),
+    'feel_sigh': lambda: hall(mix((pad('F3 A3', 0.6, 0.06, 0.4), 0, 1), (pad('D3 F3', 0.9, 0.08, 0.7), 0.42, 1)), 0.45, 0.25, 0.9),
     # Walking and things
     'step': lambda: hall(mix((band(noise(0.09), 120, 900) * fall(t_(0.09), 0.018), 0, 1), (thump(95, 55, 0.1, 0.02), 0, 0.5)), 0.08, 0.03, 0.12),
     'switch_click': lambda: hall(mix((crunch(0.08, 0.012, 300, 3000), 0, 0.8), (thump(130, 60, 0.3, 0.06), 0.02, 1), (ring(330, 0.6, 0.08), 0.03, 0.2)), 0.35, 0.16, 0.7),
@@ -243,7 +251,8 @@ SOUNDS = {
 # How loud each one is at its loudest; anything not named is LOUD.
 LOUD = 0.86
 # Only the blast itself is loud: everything that leads up to it stays low, so the one loud moment counts.
-SOFT = {'doom_eerie': 0.34, 'doom_dark': 0.42, 'doom_crack': 0.34, 'doom_eye': 0.28, 'doom_heart': 0.45, 'doom_hands': 0.34, 'doom_shriek': 0.3, 'doom_wail': 0.26, 'doom_laugh': 0.36, 'doom_imps': 0.26, 'doom_draw': 0.4, 'doom_blast': 0.95,
+SOFT = {'feel_start': 0.42, 'feel_wonder': 0.34, 'feel_drop': 0.4, 'feel_shiver': 0.34, 'feel_glad': 0.36, 'feel_angry': 0.45, 'feel_sigh': 0.34,
+        'doom_eerie': 0.34, 'doom_dark': 0.42, 'doom_crack': 0.34, 'doom_eye': 0.28, 'doom_heart': 0.45, 'doom_hands': 0.34, 'doom_shriek': 0.3, 'doom_wail': 0.26, 'doom_laugh': 0.36, 'doom_imps': 0.26, 'doom_draw': 0.4, 'doom_blast': 0.95,
         'fire_sizzle': 0.5, 'fire_swirl': 0.7, 'fire_whoosh': 0.68, 'fire_dive': 0.7, 'burning': 0.5, 'burning_long': 0.55, 'phoenix': 0.62,
         'ui_move': 0.3, 'ui_confirm': 0.45, 'ui_cancel': 0.4, 'ui_error': 0.4, 'step': 0.28, 'cursor_lock': 0.6, 'windup': 0.45, 'swing': 0.6, 'miss': 0.5, 'steal': 0.6, 'item': 0.65, 'holy': 0.7, 'fairy': 0.55, 'cast': 0.6, 'victory': 0.75, 'defeat': 0.7, 'recruit_fanfare': 0.75, 'promote_fanfare': 0.75, 'switch_click': 0.6,
         'charge_fire': 0.55, 'charge_ice': 0.5, 'charge_lightning': 0.5, 'charge_shadow': 0.6, 'spell_fly': 0.6, 'poison': 0.65, 'boon': 0.7, 'ward': 0.7, 'hex': 0.65, 'lullaby': 0.55, 'wings': 0.5}

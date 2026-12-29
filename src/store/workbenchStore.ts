@@ -1,5 +1,5 @@
 import { standsOnOf } from '../engine/ground';
-import { EMPTY, layDown, rowsOf, setOf, standUp, topsOf } from '../engine/layers';
+import { EMPTY, layDown, roofsOf, rowsOf, setOf, standUp, topsOf } from '../engine/layers';
 import { create } from 'zustand';
 import { temporal } from 'zundo';
 import { loadValidatedGameData } from '../data';
@@ -87,6 +87,7 @@ export interface WorkbenchActions {
   updateWorldMap: (patch: Partial<WorldMap>) => void;
   /** Paints one square of any map's ground. */
   paintTile: (mapId: string, col: number, row: number, code: string) => void;
+  paintRoof: (mapId: string, col: number, row: number, code: string) => void;
 
   // Characters
   addCharacter: (name: string, faction: 'player' | 'enemy') => string;
@@ -314,6 +315,9 @@ export const useWorkbenchStore = create<WorkbenchStore>()(
         set((s) => ({ townMaps: s.townMaps.map((m) => (m.id === mapId ? { ...m, ...patch } : m)) })),
       updateWorldMap: (patch) => set((s) => ({ worldMap: { ...s.worldMap, ...patch } })),
 
+      paintRoof: (mapId, col, row, code) =>
+        set((s) => ({ townMaps: s.townMaps.map((m) => { const roofs = m.id === mapId ? roofsOf(m) : undefined; return roofs ? { ...m, roofRows: setRowChar(roofs, col, row, code) } : m; }) })),
+
       paintTile: (mapId, col, row, code) =>
         set((s) => {
           if (s.worldMap.id === mapId) return { worldMap: { ...s.worldMap, rowsData: setRowChar(s.worldMap.rowsData, col, row, code) } };
@@ -540,7 +544,7 @@ export const useWorkbenchStore = create<WorkbenchStore>()(
         set((s) => {
           const tile = s.tiles.find((t) => t.id === id);
           const onMap = (rows: string[], tops: string[] = []) => Boolean(tile) && [...rows, ...tops].some((r) => r.includes(tile!.code));
-          if (!tile || s.battleMaps.some((m) => onMap(m.rowsData, m.topRows)) || s.townMaps.some((m) => onMap(m.groundRows, m.topRows)) || s.stamps.some((x) => onMap(x.ground, x.tops))) return s;
+          if (!tile || s.battleMaps.some((m) => onMap(m.rowsData, m.topRows)) || s.townMaps.some((m) => onMap(m.groundRows, [...(m.topRows ?? []), ...(m.roofRows ?? [])])) || s.stamps.some((x) => onMap(x.ground, [...x.tops, ...(x.roofs ?? [])]))) return s;
           return { tiles: s.tiles.filter((t) => t.id !== id) };
         }),
 

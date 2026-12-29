@@ -29,7 +29,7 @@ import { addGains, earnExp, expForFoe, growthLines, growthOf, NO_GAINS, type Gai
 import { lookOf, spotFor, weaponOf, type Look, type Weapon } from './looks';
 import { findGridPath, getReachableTiles, getRuntimeTileAt, tileKey, type GridCoord } from './pathfinding';
 import { getSkillAffectedTiles, getSkillAimTiles, getWeaponTargetTiles, manhattan } from './targeting';
-import { changesGround, harms, helps, isKind, type CastEffect } from './spells';
+import { changesGround, harms, helps, isKind, type CastEffect, withChoices } from './spells';
 import { holds, isDeep, paddleFrom } from './water';
 import {
   applyElementToTile,
@@ -321,7 +321,7 @@ export class BattleEngine {
     this.map = map;
     this.tileRegistry = buildTileRegistry(tiles);
     // One with a choice of element is offered once for each.
-    this.skillRegistry = new Map(skills.flatMap((s) => [s, ...(s.choices ?? []).map((element) => ({ ...s, id: `${s.id}:${element}`, name: `${s.name}: ${element[0].toUpperCase()}${element.slice(1)}`, element }))]).map((s) => [s.id, s]));
+    this.skillRegistry = new Map(skills.flatMap(withChoices).map((s) => [s.id, s]));
     this.permadeath = permadeath;
 
     const byCode = buildTileRegistryByCode(tiles);

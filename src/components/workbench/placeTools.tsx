@@ -110,7 +110,7 @@ export function TileShelves({ rows, tiles, brush, ground, onBrush, sets }: {
   const under = ground && pictures.get(ground.code);
   const grid = (list: readonly TileDef[]) => (
     <div className="tiles">
-      {order(list).map((t) => <button key={t.id} title={t.name} aria-label={t.name} aria-pressed={t.code === brush} onClick={() => onBrush(t.code)}><img className="wb-pixel" src={pictures.get(t.code)} style={t.stands && under ? { background: `url("${under}") 0 0 / 100% 100%` } : undefined} alt="" /></button>)}
+      {order(list).map((t) => <button key={t.id} title={t.name} aria-label={t.name} aria-pressed={t.code === brush} onClick={() => onBrush(t.code)}><img className="wb-pixel" src={pictures.get(t.code)} style={{ ...(t.stands && under ? { background: `url("${under}") 0 0 / 100% 100%` } : {}), ...(t.joins ? { objectFit: 'cover', objectPosition: t.joins === 'block' ? '0 0' : '12.5% 0' } : {}) }} alt="" /></button>)}
     </div>
   );
   const search = tiles.length > 12 && <input className="wb-input" type="search" placeholder="Find a tile" aria-label="Find a tile" value={q} onChange={(e) => setQ(e.target.value)} />;

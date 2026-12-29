@@ -1,5 +1,5 @@
 import { useMemo, useRef, type ReactNode } from 'react';
-import { EMPTY, topsOf } from '../../engine/layers';
+import { EMPTY, roofsOf, topsOf } from '../../engine/layers';
 import { lookOf } from '../../engine/looks';
 import { dressed } from '../../engine/townEngine';
 import { paintPlaceholderTile } from '../../game/tileArt';
@@ -54,10 +54,13 @@ export interface MapMark {
 }
 
 /** Any map, with things on top. Reports the square under the pointer. */
-export function MapGrid({ rows, tops, marks = [], onDown, onDrag, onUp, onCopy, onHover, still, pictures, flat }: {
+export function MapGrid({ rows, tops, roofs, lifted, marks = [], onDown, onDrag, onUp, onCopy, onHover, still, pictures, flat }: {
   rows: readonly string[];
   /** What stands on the ground. */
   tops?: readonly string[];
+  /** Roofs, doors and windows, unless they are lifted to show the rooms. */
+  roofs?: readonly string[];
+  lifted?: boolean;
   marks?: readonly MapMark[];
   onDown?: (col: number, row: number) => void;
   onDrag?: (col: number, row: number) => void;
@@ -75,7 +78,7 @@ export function MapGrid({ rows, tops, marks = [], onDown, onDrag, onUp, onCopy, 
 }) {
   const own = useTilePictures();
   const shown = pictures ?? own;
-  const ground = useGroundPicture(rows, tops, shown, !flat);
+  const ground = useGroundPicture(rows, tops, shown, !flat, roofs, lifted);
   const box = useRef<HTMLDivElement | null>(null);
   const last = useRef('');
   const cols = rows[0]?.length ?? 15;
@@ -129,10 +132,10 @@ export function MapGrid({ rows, tops, marks = [], onDown, onDrag, onUp, onCopy, 
 const R = ({ x, y, w, h, c }: { x: number; y: number; w: number; h: number; c: string }) => <rect x={x} y={y} width={w} height={h} fill={c} />;
 
 /** The same simple drawings the game uses for things without a picture. */
-export function ThingIcon({ thing: own }: { thing: Pick<TownThing, 'kind' | 'look' | 'color' | 'accent' | 'assetId' | 'characterId'> }) {
+export function ThingIcon({ thing: own }: { thing: Pick<TownThing, 'kind' | 'look' | 'color' | 'accent' | 'assetId' | 'characterId' | 'asleep' | 'sleepAssetId'> }) {
   const characters = useWorkbenchStore((s) => s.characters);
   const thing = dressed(own, characters);
-  const asset = useWorkbenchStore((s) => s.approvedAssets.find((a) => a.id === thing.assetId));
+  const asset = useWorkbenchStore((s) => s.approvedAssets.find((a) => a.id === ((thing.asleep && thing.sleepAssetId) || thing.assetId)));
   const assets = useWorkbenchStore((s) => s.approvedAssets);
   const cast = own.characterId ? characters.find((c) => c.id === own.characterId) : undefined;
   if (asset) return <AssetThumb asset={asset} />;
@@ -188,7 +191,7 @@ export function SquarePick({ label, mapId, col, row, none, onChange }: {
       {label}
       <details className="square-pick" open={(!set && !none) || undefined}>
         <summary className="wb-btn">{set ? `Column ${col + 1}, row ${row + 1}` : (none ?? 'Choose a square')}</summary>
-        <MapGrid rows={rows} tops={topsOf(map)} marks={marks} onDown={(c, r) => onChange({ col: c, row: r })} />
+        <MapGrid rows={rows} tops={topsOf(map)} roofs={roofsOf(map)} lifted marks={marks} onDown={(c, r) => onChange({ col: c, row: r })} />
         {none && set && <button className="wb-btn" onClick={() => onChange(undefined)}>{none}</button>}
       </details>
     </div>

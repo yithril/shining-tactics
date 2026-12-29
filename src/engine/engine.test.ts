@@ -39,7 +39,7 @@ import { applyElementToTile, buildTileRegistry, tickDynamicTiles } from './tiles
 import { buildForce, toCandidates } from './force';
 import { NO_GAINS } from './growth';
 import { createStoryState } from './storyEngine';
-import { createTownState, isSwitchPressed, tryMoveOrPushInTown } from './townEngine';
+import { applyStoryToTown, createTownState, isSwitchPressed, tryMoveOrPushInTown, wanderStep } from './townEngine';
 import { createBattleWorld } from './world';
 import { createWorldMapState, fastTravelTo, tryMoveOnWorldMap } from './worldMap';
 import { TEST_MAP } from './testMap';
@@ -282,6 +282,30 @@ describe('Pure Engine Functions', () => {
     if (decision.kind === 'skill') {
       expect(decision.skillId).toBe('heal');
     }
+  });
+
+  it('lets villagers wander near their place, never onto the player or into a doorway', () => {
+    const door = { id: 'd', label: 'Out', col: 3, row: 1, targetMapId: 'x', targetCol: 0, targetRow: 0, fastTravelEnabled: false };
+    const floor = data.tiles.find((t) => t.moveCosts.foot !== null && !t.stands)!.code;
+    const map = { ...data.townMaps[0], id: 'w', cols: 5, rows: 3, groundRows: Array(3).fill(floor.repeat(5)), topRows: undefined, start: { col: 0, row: 0 }, portals: [door], things: [{ id: 'v', kind: 'person' as const, name: 'V', col: 2, row: 1, wander: 1 }] };
+    const story = createStoryState();
+    let town = createTownState(map, data.tiles, story);
+    const seen = new Set<string>();
+    for (let i = 0; i < 200; i++) {
+      const to = wanderStep(town, 'v', () => ((i * 7) % 11) / 11);
+      if (to) town = { ...town, things: town.things.map((t) => ({ ...t, ...to })) };
+      seen.add(`${town.things[0].col},${town.things[0].row}`);
+    }
+    expect(seen.size).toBeGreaterThan(3);
+    expect([...seen].every((s) => /^[123],[012]$/.test(s) && s !== '3,1')).toBe(true);
+    // A new event in the story leaves them where they strolled to. A scene that moves them does not.
+    town = { ...town, things: town.things.map((t) => ({ ...t, col: 1, row: 0 })) };
+    expect(applyStoryToTown(town, map, story).things[0]).toMatchObject({ col: 1, row: 0 });
+    expect(applyStoryToTown(town, map, { ...story, things: { w: { v: { col: 4, row: 2 } } } }).things[0]).toMatchObject({ col: 4, row: 2 });
+    // Nowhere to go but the player's own square.
+    const stuck = { ...town, walkable: town.walkable.map((r) => r.map(() => false)), portals: [], playerCol: 1, playerRow: 1 };
+    stuck.walkable[1][1] = true;
+    expect(wanderStep(stuck, 'v')).toBeNull();
   });
 
   it('pushes town crates onto switches and stops at walls and locked doors', () => {

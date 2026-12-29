@@ -269,12 +269,12 @@
           }
         },
         {
-          "x": 0.246,
-          "y": 0.902,
+          "x": 0.203,
+          "y": 0.5898,
           "angle": -35,
           "shield": {
-            "x": 0.562,
-            "y": 0.664
+            "x": 0.599,
+            "y": 0.6048
           }
         },
         {
@@ -709,6 +709,93 @@
               }
             }
           ]
+        },
+        "moves": {
+          "cast": {
+            "words": "Cups a flame, sweeps a ring of fire over his head and pushes both palms forward",
+            "assetId": "set__tristran_promoted_cast__move_c1229",
+            "pictures": 13,
+            "marks": [
+              {
+                "x": 0.2472,
+                "y": 0.5136,
+                "angle": -35
+              },
+              {
+                "x": 0.2472,
+                "y": 0.5136,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2472,
+                "y": 0.5136,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2472,
+                "y": 0.5136,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2472,
+                "y": 0.5136,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2472,
+                "y": 0.5136,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2472,
+                "y": 0.5136,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2472,
+                "y": 0.5136,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2472,
+                "y": 0.5136,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2472,
+                "y": 0.5136,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2472,
+                "y": 0.5136,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2472,
+                "y": 0.5136,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2472,
+                "y": 0.5136,
+                "angle": -35,
+                "behind": true
+              }
+            ],
+            "hit": 11
+          }
         }
       }
     ],
@@ -824,12 +911,12 @@
           }
         },
         {
-          "x": 0.285,
-          "y": 0.505,
-          "angle": -150,
+          "x": 0.194,
+          "y": 0.26,
+          "angle": -70,
           "shield": {
-            "x": 0.685,
-            "y": 0.636
+            "x": 0.812,
+            "y": 0.703
           }
         },
         {
@@ -1080,12 +1167,12 @@
               }
             },
             {
-              "x": 0.24,
-              "y": 0.39,
+              "x": 0.268,
+              "y": 0.465,
               "angle": -12,
               "shield": {
-                "x": 0.562,
-                "y": 0.49
+                "x": 0.672,
+                "y": 0.672
               }
             },
             {
@@ -1107,12 +1194,12 @@
               }
             },
             {
-              "x": 0.27,
-              "y": 0.623,
-              "angle": -150,
+              "x": 0.281,
+              "y": 0.5,
+              "angle": -70,
               "shield": {
-                "x": 0.633,
-                "y": 0.472
+                "x": 0.812,
+                "y": 0.734
               }
             },
             {
@@ -1125,6 +1212,93 @@
               }
             }
           ]
+        },
+        "moves": {
+          "cast": {
+            "words": "Raises one arm like a dancer, cloak spreading, and brings the hand down in a sharp cut",
+            "assetId": "set__nyala_promoted_cast__move_c1229",
+            "pictures": 13,
+            "marks": [
+              {
+                "x": 0.2904,
+                "y": 0.4696,
+                "angle": -35
+              },
+              {
+                "x": 0.2904,
+                "y": 0.4696,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2904,
+                "y": 0.4696,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2904,
+                "y": 0.4696,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2904,
+                "y": 0.4696,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2904,
+                "y": 0.4696,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2904,
+                "y": 0.4696,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2904,
+                "y": 0.4696,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2904,
+                "y": 0.4696,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2904,
+                "y": 0.4696,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2904,
+                "y": 0.4696,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2904,
+                "y": 0.4696,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2904,
+                "y": 0.4696,
+                "angle": -35,
+                "behind": true
+              }
+            ],
+            "hit": 10
+          }
         }
       }
     ],
@@ -1515,12 +1689,12 @@
               }
             },
             {
-              "x": 0.272,
-              "y": 0.511,
-              "angle": -150,
+              "x": 0.303,
+              "y": 0.334,
+              "angle": -70,
               "shield": {
-                "x": 0.727,
-                "y": 0.622
+                "x": 0.812,
+                "y": 0.703
               }
             },
             {
@@ -1533,6 +1707,93 @@
               }
             }
           ]
+        },
+        "moves": {
+          "cast": {
+            "words": "Punches one fist to the sky, cape blowing, and points at the enemy",
+            "assetId": "set__fenn_promoted_cast__move_c1229",
+            "pictures": 13,
+            "marks": [
+              {
+                "x": 0.2504,
+                "y": 0.4712,
+                "angle": -35
+              },
+              {
+                "x": 0.2504,
+                "y": 0.4712,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2504,
+                "y": 0.4712,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2504,
+                "y": 0.4712,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2504,
+                "y": 0.4712,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2504,
+                "y": 0.4712,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2504,
+                "y": 0.4712,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2504,
+                "y": 0.4712,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2504,
+                "y": 0.4712,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2504,
+                "y": 0.4712,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2504,
+                "y": 0.4712,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2504,
+                "y": 0.4712,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2504,
+                "y": 0.4712,
+                "angle": -35,
+                "behind": true
+              }
+            ],
+            "hit": 10
+          }
         }
       }
     ],
@@ -1603,12 +1864,12 @@
           }
         },
         {
-          "x": 0.351,
-          "y": 0.204,
+          "x": 0.294,
+          "y": 0.141,
           "angle": -12,
           "shield": {
-            "x": 0.669,
-            "y": 0.598
+            "x": 0.672,
+            "y": 0.672
           }
         },
         {
@@ -1921,12 +2182,12 @@
               }
             },
             {
-              "x": 0.18,
-              "y": 0.663,
-              "angle": -150,
+              "x": 0.207,
+              "y": 0.426,
+              "angle": -70,
               "shield": {
-                "x": 0.553,
-                "y": 0.725
+                "x": 0.812,
+                "y": 0.719
               }
             },
             {
@@ -1939,6 +2200,93 @@
               }
             }
           ]
+        },
+        "moves": {
+          "cast": {
+            "words": "Sways with raised arms like a snake charmer, then strikes like a snake",
+            "assetId": "set__merril_promoted_cast__move_c1229",
+            "pictures": 13,
+            "marks": [
+              {
+                "x": 0.2768,
+                "y": 0.6672,
+                "angle": -35
+              },
+              {
+                "x": 0.2768,
+                "y": 0.6672,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2768,
+                "y": 0.6672,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2768,
+                "y": 0.6672,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2768,
+                "y": 0.6672,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2768,
+                "y": 0.6672,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2768,
+                "y": 0.6672,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2768,
+                "y": 0.6672,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2768,
+                "y": 0.6672,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2768,
+                "y": 0.6672,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2768,
+                "y": 0.6672,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2768,
+                "y": 0.6672,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2768,
+                "y": 0.6672,
+                "angle": -35,
+                "behind": true
+              }
+            ],
+            "hit": 12
+          }
         }
       }
     ],
@@ -2353,6 +2701,226 @@
               }
             }
           ]
+        },
+        "moves": {
+          "rest": {
+            "words": "Stands tall like a menace, hair and robes drifting",
+            "assetId": "set__elara_promoted_rest__move_c1229",
+            "pictures": 9,
+            "marks": [
+              {
+                "x": 0.3161,
+                "y": 0.5176,
+                "angle": -35
+              },
+              {
+                "x": 0.3045,
+                "y": 0.5065,
+                "angle": -35
+              },
+              {
+                "x": 0.292,
+                "y": 0.494,
+                "angle": -35
+              },
+              {
+                "x": 0.292,
+                "y": 0.4921,
+                "angle": -35
+              },
+              {
+                "x": 0.292,
+                "y": 0.4815,
+                "angle": -35
+              },
+              {
+                "x": 0.2943,
+                "y": 0.4737,
+                "angle": -35
+              },
+              {
+                "x": 0.2943,
+                "y": 0.4737,
+                "angle": -35
+              },
+              {
+                "x": 0.3045,
+                "y": 0.4815,
+                "angle": -35
+              },
+              {
+                "x": 0.3045,
+                "y": 0.494,
+                "angle": -35
+              }
+            ],
+            "skip": [
+              8
+            ],
+            "hit": 0
+          },
+          "attack": {
+            "words": "Lunges in cold fury, hair whipping back, and rises slowly to her full height",
+            "assetId": "set__elara_promoted_attack__move_c1229",
+            "pictures": 13,
+            "marks": [
+              {
+                "x": 0.3151,
+                "y": 0.5163,
+                "angle": -35
+              },
+              {
+                "x": 0.3331,
+                "y": 0.5241,
+                "angle": -25
+              },
+              {
+                "x": 0.3518,
+                "y": 0.5494,
+                "angle": -20
+              },
+              {
+                "x": 0.3188,
+                "y": 0.5203,
+                "angle": -10
+              },
+              {
+                "x": 0.289,
+                "y": 0.5361,
+                "angle": -60
+              },
+              {
+                "x": 0.2174,
+                "y": 0.5203,
+                "angle": -95
+              },
+              {
+                "x": 0.176,
+                "y": 0.5176,
+                "angle": -95
+              },
+              {
+                "x": 0.2402,
+                "y": 0.5907,
+                "angle": -95
+              },
+              {
+                "x": 0.2355,
+                "y": 0.5789,
+                "angle": -100
+              },
+              {
+                "x": 0.2284,
+                "y": 0.556,
+                "angle": -95
+              },
+              {
+                "x": 0.2266,
+                "y": 0.5522,
+                "angle": -80
+              },
+              {
+                "x": 0.2635,
+                "y": 0.5229,
+                "angle": -55
+              },
+              {
+                "x": 0.3002,
+                "y": 0.5089,
+                "angle": -40
+              }
+            ],
+            "skip": [
+              6,
+              7
+            ],
+            "hit": 5
+          },
+          "cast": {
+            "words": "Tears both arms up like claws, then hurls them forward",
+            "assetId": "set__elara_promoted_cast__move_c1229",
+            "pictures": 13,
+            "marks": [
+              {
+                "x": 0.2832,
+                "y": 0.4944,
+                "angle": -35
+              },
+              {
+                "x": 0.2832,
+                "y": 0.4944,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2832,
+                "y": 0.4944,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2832,
+                "y": 0.4944,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2832,
+                "y": 0.4944,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2832,
+                "y": 0.4944,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2832,
+                "y": 0.4944,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2832,
+                "y": 0.4944,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2832,
+                "y": 0.4944,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2832,
+                "y": 0.4944,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2832,
+                "y": 0.4944,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2832,
+                "y": 0.4944,
+                "angle": -35,
+                "behind": true
+              },
+              {
+                "x": 0.2832,
+                "y": 0.4944,
+                "angle": -35,
+                "behind": true
+              }
+            ],
+            "hit": 12
+          }
         }
       }
     ],
@@ -2477,8 +3045,8 @@
           }
         },
         {
-          "x": 0.504,
-          "y": 0.725,
+          "x": 0.36,
+          "y": 1,
           "angle": -90,
           "shield": {
             "x": 0.47,
@@ -2491,6 +3059,159 @@
     "backAssetId": "set__elara__back_my8drqdu0",
     "picturesLocked": true,
     "castWords": "elegant, cold and quietly amused, as if it costs her nothing: standing tall with her weight on one hip and her head tilted back, slow graceful arm, still seen from behind, never crouching or lunging",
+    "moves": {
+      "rest": {
+        "words": "Shifts her weight, chin high, bored and superior",
+        "assetId": "set__elara_rest__move_c1229",
+        "pictures": 9,
+        "marks": [
+          {
+            "x": 0.2922,
+            "y": 0.4812,
+            "angle": -35
+          },
+          {
+            "x": 0.3083,
+            "y": 0.4526,
+            "angle": -35
+          },
+          {
+            "x": 0.294,
+            "y": 0.4611,
+            "angle": -35
+          },
+          {
+            "x": 0.2756,
+            "y": 0.4944,
+            "angle": -35
+          },
+          {
+            "x": 0.2869,
+            "y": 0.5269,
+            "angle": -35
+          },
+          {
+            "x": 0.2794,
+            "y": 0.5131,
+            "angle": -35
+          },
+          {
+            "x": 0.2753,
+            "y": 0.4962,
+            "angle": -35
+          },
+          {
+            "x": 0.2929,
+            "y": 0.4963,
+            "angle": -35
+          },
+          {
+            "x": 0.2956,
+            "y": 0.4744,
+            "angle": -35
+          }
+        ],
+        "skip": [
+          8
+        ],
+        "hit": 0
+      },
+      "attack": {
+        "words": "Raises a hand in command, then whips the staff down in one cruel stroke",
+        "assetId": "set__elara_attack__move_c1229",
+        "pictures": 13,
+        "marks": [
+          {
+            "x": 0.2922,
+            "y": 0.4812,
+            "angle": -35
+          },
+          {
+            "x": 0.3184,
+            "y": 0.434,
+            "angle": -30
+          },
+          {
+            "x": 0.3308,
+            "y": 0.4161,
+            "angle": -25
+          },
+          {
+            "x": 0.3462,
+            "y": 0.3894,
+            "angle": -15
+          },
+          {
+            "x": 0.3628,
+            "y": 0.3924,
+            "angle": -10
+          },
+          {
+            "x": 0.3307,
+            "y": 0.4259,
+            "angle": -10
+          },
+          {
+            "x": 0.271,
+            "y": 0.5067,
+            "angle": -40
+          },
+          {
+            "x": 0.2538,
+            "y": 0.5104,
+            "angle": -75
+          },
+          {
+            "x": 0.2562,
+            "y": 0.6031,
+            "angle": -110
+          },
+          {
+            "x": 0.2853,
+            "y": 0.6138,
+            "angle": -110
+          },
+          {
+            "x": 0.3094,
+            "y": 0.6156,
+            "angle": -90
+          },
+          {
+            "x": 0.3212,
+            "y": 0.592,
+            "angle": -60
+          },
+          {
+            "x": 0.3188,
+            "y": 0.5781,
+            "angle": -40
+          }
+        ],
+        "hit": 8
+      },
+      "cast": {
+        "words": "Kisses her rose and blows the kiss across it, petals flying",
+        "assetId": "set__elara_cast__move_c1229",
+        "pictures": 13,
+        "marks": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "hit": 6
+      }
+    },
+    "travel": "glide",
     "head": {
       "x": 0.47,
       "top": 0.11,
@@ -2649,21 +3370,21 @@
           }
         },
         {
-          "x": 0.227,
-          "y": 0.712,
+          "x": 0.219,
+          "y": 0.703,
           "angle": -160,
           "shield": {
-            "x": 0.703,
-            "y": 0.418
+            "x": 0.719,
+            "y": 0.359
           }
         },
         {
-          "x": 0.284,
-          "y": 0.103,
+          "x": 0.29,
+          "y": 0.106,
           "angle": 15,
           "shield": {
-            "x": 0.709,
-            "y": 0.489
+            "x": 0.734,
+            "y": 0.422
           }
         },
         {
@@ -2712,21 +3433,21 @@
           }
         },
         {
-          "x": 0.194,
-          "y": 0.509,
+          "x": 0.216,
+          "y": 0.5,
           "angle": -12,
           "shield": {
-            "x": 0.623,
-            "y": 0.579
+            "x": 0.672,
+            "y": 0.672
           }
         },
         {
-          "x": 0.262,
-          "y": 0.169,
+          "x": 0.294,
+          "y": 0.084,
           "angle": -12,
           "shield": {
-            "x": 0.661,
-            "y": 0.586
+            "x": 0.688,
+            "y": 0.703
           }
         },
         {
@@ -2739,12 +3460,12 @@
           }
         },
         {
-          "x": 0.222,
-          "y": 0.526,
-          "angle": -150,
+          "x": 0.26,
+          "y": 0.369,
+          "angle": -70,
           "shield": {
-            "x": 0.68,
-            "y": 0.692
+            "x": 0.812,
+            "y": 0.703
           }
         },
         {
@@ -2762,6 +3483,93 @@
     "backAssetId": "set__teodor__back_my8f5fax0",
     "picturesLocked": true,
     "castWords": "a wise old master, unhurried, small exact gestures, a slight bow of the head, seen from behind the whole time, back toward the viewer",
+    "moves": {
+      "cast": {
+        "words": "Calmly opens both arms while fire and ice rise from his hands",
+        "assetId": "set__teodor_cast__move_c1229",
+        "pictures": 13,
+        "marks": [
+          {
+            "x": 0.2432,
+            "y": 0.52,
+            "angle": -35
+          },
+          {
+            "x": 0.2432,
+            "y": 0.52,
+            "angle": -35,
+            "behind": true
+          },
+          {
+            "x": 0.2432,
+            "y": 0.52,
+            "angle": -35,
+            "behind": true
+          },
+          {
+            "x": 0.2432,
+            "y": 0.52,
+            "angle": -35,
+            "behind": true
+          },
+          {
+            "x": 0.2432,
+            "y": 0.52,
+            "angle": -35,
+            "behind": true
+          },
+          {
+            "x": 0.2432,
+            "y": 0.52,
+            "angle": -35,
+            "behind": true
+          },
+          {
+            "x": 0.2432,
+            "y": 0.52,
+            "angle": -35,
+            "behind": true
+          },
+          {
+            "x": 0.2432,
+            "y": 0.52,
+            "angle": -35,
+            "behind": true
+          },
+          {
+            "x": 0.2432,
+            "y": 0.52,
+            "angle": -35,
+            "behind": true
+          },
+          {
+            "x": 0.2432,
+            "y": 0.52,
+            "angle": -35,
+            "behind": true
+          },
+          {
+            "x": 0.2432,
+            "y": 0.52,
+            "angle": -35,
+            "behind": true
+          },
+          {
+            "x": 0.2432,
+            "y": 0.52,
+            "angle": -35,
+            "behind": true
+          },
+          {
+            "x": 0.2432,
+            "y": 0.52,
+            "angle": -35,
+            "behind": true
+          }
+        ],
+        "hit": 9
+      }
+    },
     "head": {
       "x": 0.5,
       "top": 0.06,
@@ -2966,12 +3774,12 @@
               }
             },
             {
-              "x": 0.363,
-              "y": 0.412,
-              "angle": -12,
+              "x": 0.356,
+              "y": 0.39,
+              "angle": -5,
               "shield": {
-                "x": 0.388,
-                "y": 0.472
+                "x": 0.328,
+                "y": 0.555
               }
             },
             {
@@ -2993,21 +3801,21 @@
               }
             },
             {
-              "x": 0.289,
-              "y": 0.338,
+              "x": 0.203,
+              "y": 0.465,
               "angle": -12,
               "shield": {
-                "x": 0.552,
-                "y": 0.485
+                "x": 0.672,
+                "y": 0.672
               }
             },
             {
-              "x": 0.301,
-              "y": 0.118,
+              "x": 0.347,
+              "y": 0.084,
               "angle": -12,
               "shield": {
-                "x": 0.564,
-                "y": 0.471
+                "x": 0.688,
+                "y": 0.703
               }
             },
             {
@@ -3020,12 +3828,12 @@
               }
             },
             {
-              "x": 0.288,
-              "y": 0.511,
-              "angle": -150,
+              "x": 0.281,
+              "y": 0.426,
+              "angle": -70,
               "shield": {
-                "x": 0.605,
-                "y": 0.628
+                "x": 0.812,
+                "y": 0.703
               }
             },
             {
@@ -3099,12 +3907,12 @@
           }
         },
         {
-          "x": 0.445,
-          "y": 0.485,
-          "angle": -42,
+          "x": 0.404,
+          "y": 0.41,
+          "angle": -5,
           "shield": {
-            "x": 0.566,
-            "y": 0.506
+            "x": 0.328,
+            "y": 0.578
           }
         },
         {
@@ -3162,8 +3970,8 @@
           }
         },
         {
-          "x": 0.202,
-          "y": 0.847,
+          "x": 0.36,
+          "y": 1,
           "angle": -90,
           "shield": {
             "x": 0.334,
@@ -3882,12 +4690,12 @@
               }
             },
             {
-              "x": 0.167,
-              "y": 0.584,
+              "x": 0.059,
+              "y": 0.5208,
               "angle": -35,
               "shield": {
-                "x": 0.539,
-                "y": 0.612
+                "x": 0.448,
+                "y": 0.5708
               }
             },
             {
@@ -3990,8 +4798,8 @@
               }
             },
             {
-              "x": 0.051,
-              "y": 0.911,
+              "x": 0.36,
+              "y": 1,
               "angle": -90,
               "shield": {
                 "x": 0.546875,
@@ -4198,8 +5006,8 @@
           }
         },
         {
-          "x": 0.502,
-          "y": 0.869,
+          "x": 0.36,
+          "y": 1,
           "angle": -90,
           "shield": {
             "x": 0.468,
@@ -4540,8 +5348,8 @@
               }
             },
             {
-              "x": 0.072,
-              "y": 0.751,
+              "x": 0.36,
+              "y": 1,
               "angle": -90,
               "shield": {
                 "x": 0.497,
@@ -4650,12 +5458,12 @@
           }
         },
         {
-          "x": 0.28,
-          "y": 0.653,
+          "x": 0.23,
+          "y": 0.4728,
           "angle": -35,
           "shield": {
-            "x": 0.575,
-            "y": 0.594
+            "x": 0.588,
+            "y": 0.5118
           }
         },
         {
@@ -4749,12 +5557,12 @@
           }
         },
         {
-          "x": 0.277,
-          "y": 0.432,
-          "angle": -150,
+          "x": 0.281,
+          "y": 0.434,
+          "angle": -70,
           "shield": {
-            "x": 0.667,
-            "y": 0.558
+            "x": 0.812,
+            "y": 0.703
           }
         },
         {
@@ -5093,12 +5901,12 @@
               }
             },
             {
-              "x": 0.27,
-              "y": 0.441,
-              "angle": -150,
+              "x": 0.216,
+              "y": 0.426,
+              "angle": -20,
               "shield": {
-                "x": 0.692,
-                "y": 0.592
+                "x": 0.812,
+                "y": 0.703
               }
             },
             {
@@ -5517,66 +6325,66 @@
               }
             },
             {
-              "x": 0.667,
-              "y": 0.676,
+              "x": 0.25,
+              "y": 0.5,
               "angle": 145,
               "shield": {
-                "x": 0.64,
-                "y": 0.576
+                "x": 0.672,
+                "y": 0.672
               }
             },
             {
-              "x": 0.705,
-              "y": 0.685,
+              "x": 0.281,
+              "y": 0.109,
               "angle": 145,
               "shield": {
-                "x": 0.682,
-                "y": 0.583
+                "x": 0.672,
+                "y": 0.672
               }
             },
             {
-              "x": 0.79,
-              "y": 0.428,
+              "x": 0.125,
+              "y": 0.438,
               "angle": 145,
               "shield": {
-                "x": 0.68,
-                "y": 0.452
+                "x": 0.734,
+                "y": 0.672
               }
             },
             {
-              "x": 0.664,
-              "y": 0.679,
+              "x": 0.281,
+              "y": 0.516,
               "angle": 145,
               "shield": {
-                "x": 0.644,
-                "y": 0.579
+                "x": 0.672,
+                "y": 0.672
               }
             },
             {
-              "x": 0.665,
-              "y": 0.681,
+              "x": 0.297,
+              "y": 0.109,
               "angle": 145,
               "shield": {
-                "x": 0.643,
-                "y": 0.577
+                "x": 0.688,
+                "y": 0.703
               }
             },
             {
-              "x": 0.708,
-              "y": 0.675,
+              "x": 0.312,
+              "y": 0.078,
               "angle": 145,
               "shield": {
-                "x": 0.684,
-                "y": 0.578
+                "x": 0.688,
+                "y": 0.703
               }
             },
             {
-              "x": 0.2,
-              "y": 0.564,
-              "angle": -150,
+              "x": 0.4,
+              "y": 0.51,
+              "angle": -20,
               "shield": {
-                "x": 0.622,
-                "y": 0.602
+                "x": 0.812,
+                "y": 0.703
               }
             },
             {
@@ -5612,8 +6420,8 @@
                   }
                 },
                 {
-                  "x": 0.276,
-                  "y": 0.404,
+                  "x": 0.05,
+                  "y": 0.42,
                   "angle": 0,
                   "shield": {
                     "x": 0.658,
@@ -5748,13 +6556,12 @@
           }
         },
         {
-          "x": 0.599,
-          "y": 0.638,
+          "x": 0.25,
+          "y": 0.5,
           "angle": 145,
-          "behind": true,
           "shield": {
-            "x": 0.638,
-            "y": 0.569
+            "x": 0.672,
+            "y": 0.672
           }
         },
         {
@@ -5788,28 +6595,28 @@
           }
         },
         {
-          "x": 0.671,
-          "y": 0.672,
+          "x": 0.297,
+          "y": 0.109,
           "angle": 145,
           "shield": {
-            "x": 0.636,
-            "y": 0.573
+            "x": 0.688,
+            "y": 0.703
           }
         },
         {
-          "x": 0.585,
-          "y": 0.592,
+          "x": 0.312,
+          "y": 0.078,
           "angle": 145,
+          "shield": {
+            "x": 0.688,
+            "y": 0.703
+          }
+        },
+        {
+          "x": 0.2,
+          "y": 0.62,
+          "angle": -20,
           "behind": true,
-          "shield": {
-            "x": 0.631,
-            "y": 0.534
-          }
-        },
-        {
-          "x": 0.541,
-          "y": 0.589,
-          "angle": -150,
           "shield": {
             "x": 0.61,
             "y": 0.53
@@ -6721,21 +7528,21 @@
               }
             },
             {
-              "x": 0.269,
-              "y": 0.639,
-              "angle": -160,
+              "x": 0.268,
+              "y": 0.469,
+              "angle": -20,
               "shield": {
-                "x": 0.634,
-                "y": 0.35
+                "x": 0.719,
+                "y": 0.359
               }
             },
             {
-              "x": 0.562,
-              "y": 0.053,
+              "x": 0.294,
+              "y": 0.115,
               "angle": 15,
               "shield": {
-                "x": 0.734375,
-                "y": 0.371875
+                "x": 0.734,
+                "y": 0.422
               }
             },
             {
@@ -6883,12 +7690,12 @@
           }
         },
         {
-          "x": 0.21875,
-          "y": 0.703125,
+          "x": 0.219,
+          "y": 0.703,
           "angle": -160,
           "shield": {
-            "x": 0.614,
-            "y": 0.63
+            "x": 0.719,
+            "y": 0.359
           }
         },
         {
@@ -7373,7 +8180,7 @@
           "cheap": {
             "words": "Completely empty-handed dance move with closed fists, nothing at all in the hands. Sneaky and playful: crouches very low like a cat, darts forward, twirls up on one foot and flicks the front arm out in a fast sideways sweep, then hops back with a cocky tilt of the head",
             "assetId": "set__sylia_promoted_cheap__move_my8foa9l0",
-            "pictures": 13,
+            "pictures": 9,
             "marks": [
               {
                 "x": 0.273,
@@ -7386,19 +8193,9 @@
                 "angle": -9
               },
               {
-                "x": 0.301,
-                "y": 0.418,
-                "angle": 9
-              },
-              {
                 "x": 0.325,
                 "y": 0.446,
                 "angle": 27
-              },
-              {
-                "x": 0.326,
-                "y": 0.459,
-                "angle": 34
               },
               {
                 "x": 0.328,
@@ -7406,53 +8203,32 @@
                 "angle": 20
               },
               {
-                "x": 0.443,
-                "y": 0.433,
-                "angle": 56,
-                "behind": true
+                "x": 0.41,
+                "y": 0.47,
+                "angle": -150
               },
               {
-                "x": 0.19,
-                "y": 0.3,
+                "x": 0.145,
+                "y": 0.39,
                 "angle": -92
               },
               {
-                "x": 0.33,
-                "y": 0.45,
-                "angle": -70
+                "x": 0.41,
+                "y": 0.47,
+                "angle": -150
               },
               {
-                "x": 0.487,
-                "y": 0.465,
-                "angle": 96,
-                "behind": true
+                "x": 0.296,
+                "y": 0.415,
+                "angle": -9
               },
               {
-                "x": 0.487,
-                "y": 0.465,
-                "angle": 96,
-                "behind": true
-              },
-              {
-                "x": 0.47,
-                "y": 0.511,
-                "angle": -70,
-                "behind": true
-              },
-              {
-                "x": 0.518,
-                "y": 0.543,
-                "angle": -96,
-                "behind": true
+                "x": 0.273,
+                "y": 0.437,
+                "angle": -35
               }
             ],
-            "skip": [
-              2,
-              4,
-              9,
-              10
-            ],
-            "hit": 7
+            "hit": 5
           }
         }
       }
@@ -7579,8 +8355,8 @@
           }
         },
         {
-          "x": 0.536,
-          "y": 0.831,
+          "x": 0.36,
+          "y": 1,
           "angle": -90,
           "shield": {
             "x": 0.427,
@@ -8007,8 +8783,8 @@
               }
             },
             {
-              "x": 0.277,
-              "y": 0.908,
+              "x": 0.36,
+              "y": 1,
               "angle": -90,
               "shield": {
                 "x": 0.345,
@@ -8657,12 +9433,12 @@
               }
             },
             {
-              "x": 0.441,
-              "y": 0.912,
-              "angle": -130,
+              "x": 0.434,
+              "y": 0.916,
+              "angle": -110,
               "shield": {
-                "x": 0.648,
-                "y": 0.52
+                "x": 0.688,
+                "y": 0.609
               }
             },
             {
@@ -8741,6 +9517,29 @@
               }
             }
           ]
+        },
+        "moves": {
+          "cast": {
+            "words": "Rolls his hand, bows low and springs up with a grand flourish",
+            "assetId": "set__jaxwin_promoted_cast__move_c1229",
+            "pictures": 13,
+            "marks": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "hit": 10
+          }
         }
       }
     ],
@@ -8757,12 +9556,12 @@
           }
         },
         {
-          "x": 0.241,
-          "y": 0.621,
+          "x": 0.153,
+          "y": 0.5198,
           "angle": -35,
           "shield": {
-            "x": 0.612,
-            "y": 0.674
+            "x": 0.543,
+            "y": 0.6108
           }
         },
         {
@@ -8802,13 +9601,12 @@
           }
         },
         {
-          "x": 0.657,
-          "y": 0.658,
+          "x": 0.25,
+          "y": 0.5,
           "angle": 145,
-          "behind": true,
           "shield": {
-            "x": 0.706,
-            "y": 0.584
+            "x": 0.672,
+            "y": 0.672
           }
         },
         {
@@ -8857,12 +9655,12 @@
           }
         },
         {
-          "x": 0.209,
-          "y": 0.672,
-          "angle": -150,
+          "x": 0.316,
+          "y": 0.39,
+          "angle": -70,
           "shield": {
-            "x": 0.571,
-            "y": 0.73
+            "x": 0.812,
+            "y": 0.703
           }
         },
         {
@@ -9464,23 +10262,21 @@
               }
             },
             {
-              "x": 0.531,
-              "y": 0.645,
+              "x": 0.25,
+              "y": 0.5,
               "angle": 145,
-              "behind": true,
               "shield": {
-                "x": 0.619,
-                "y": 0.62
+                "x": 0.672,
+                "y": 0.672
               }
             },
             {
-              "x": 0.561,
-              "y": 0.641,
+              "x": 0.281,
+              "y": 0.109,
               "angle": 145,
-              "behind": true,
               "shield": {
-                "x": 0.654,
-                "y": 0.623
+                "x": 0.672,
+                "y": 0.672
               }
             },
             {
@@ -10608,30 +11404,30 @@
           }
         },
         {
-          "x": 0.114,
-          "y": 0.607,
+          "x": 0.071,
+          "y": 0.5588,
           "angle": -35,
           "shield": {
-            "x": 0.754,
-            "y": 0.571
+            "x": 0.682,
+            "y": 0.5588
           }
         },
         {
-          "x": 0.503,
-          "y": 0.9,
-          "angle": -160,
+          "x": 0.093,
+          "y": 0.544,
+          "angle": 20,
           "shield": {
-            "x": 0.71875,
-            "y": 0.309375
+            "x": 0.719,
+            "y": 0.359
           }
         },
         {
-          "x": 0.296875,
-          "y": 0.1328125,
+          "x": 0.303,
+          "y": 0.085,
           "angle": 15,
           "shield": {
-            "x": 0.827,
-            "y": 0.247
+            "x": 0.734,
+            "y": 0.422
           }
         },
         {
@@ -10644,30 +11440,30 @@
           }
         },
         {
-          "x": 0.234375,
-          "y": 0.828125,
+          "x": 0.159,
+          "y": 0.82,
           "angle": -130,
           "shield": {
-            "x": 0.52,
-            "y": 0.755
+            "x": 0.688,
+            "y": 0.609
           }
         },
         {
-          "x": 0.853,
-          "y": 0.541,
+          "x": 0.25,
+          "y": 0.516,
           "angle": 145,
           "shield": {
-            "x": 0.748,
-            "y": 0.568
+            "x": 0.672,
+            "y": 0.688
           }
         },
         {
-          "x": 0.83,
-          "y": 0.765,
+          "x": 0.281,
+          "y": 0.109,
           "angle": 145,
           "shield": {
-            "x": 0.791,
-            "y": 0.633
+            "x": 0.672,
+            "y": 0.672
           }
         },
         {
@@ -11088,12 +11884,12 @@
           }
         },
         {
-          "x": 0.106,
-          "y": 0.58,
+          "x": 0.099,
+          "y": 0.5948,
           "angle": -35,
           "shield": {
-            "x": 0.534,
-            "y": 0.563
+            "x": 0.742,
+            "y": 0.5588
           }
         },
         {
@@ -11436,12 +12232,12 @@
               }
             },
             {
-              "x": 0.401,
-              "y": 0.041,
+              "x": 0.312,
+              "y": 0.071,
               "angle": 15,
               "shield": {
-                "x": 0.781,
-                "y": 0.528
+                "x": 0.734,
+                "y": 0.422
               }
             },
             {
@@ -11552,30 +12348,30 @@
           }
         },
         {
-          "x": 0.366,
-          "y": 0.534,
+          "x": 0.135,
+          "y": 0.714,
           "angle": -35,
           "shield": {
-            "x": 0.745,
-            "y": 0.582
+            "x": 0.739,
+            "y": 0.5938
           }
         },
         {
-          "x": 0.21875,
-          "y": 0.703125,
+          "x": 0.093,
+          "y": 0.793,
           "angle": -160,
           "shield": {
-            "x": 0.71875,
-            "y": 0.309375
+            "x": 0.719,
+            "y": 0.352
           }
         },
         {
-          "x": 0.306,
-          "y": 0.042,
+          "x": 0.246,
+          "y": 0.106,
           "angle": 15,
           "shield": {
-            "x": 0.814,
-            "y": 0.526
+            "x": 0.734,
+            "y": 0.422
           }
         },
         {
@@ -11662,8 +12458,8 @@
           }
         },
         {
-          "x": 0.068,
-          "y": 0.863,
+          "x": 0.36,
+          "y": 1,
           "angle": -90,
           "shield": {
             "x": 0.528,
@@ -11914,8 +12710,8 @@
               }
             },
             {
-              "x": 0.067,
-              "y": 0.846,
+              "x": 0.36,
+              "y": 1,
               "angle": -90,
               "shield": {
                 "x": 0.338,
@@ -11939,12 +12735,12 @@
           }
         },
         {
-          "x": 0.167,
-          "y": 0.646,
+          "x": 0.168,
+          "y": 0.693,
           "angle": -35,
           "shield": {
-            "x": 0.647,
-            "y": 0.568
+            "x": 0.652,
+            "y": 0.5948
           }
         },
         {
@@ -12190,12 +12986,12 @@
               }
             },
             {
-              "x": 0.228,
-              "y": 0.473,
+              "x": 0.126,
+              "y": 0.4268,
               "angle": -35,
               "shield": {
-                "x": 0.601,
-                "y": 0.578
+                "x": 0.554,
+                "y": 0.5058
               }
             },
             {
@@ -12300,8 +13096,8 @@
               }
             },
             {
-              "x": 0.388,
-              "y": 0.86,
+              "x": 0.36,
+              "y": 1,
               "angle": -90,
               "shield": {
                 "x": 0.374,
@@ -12425,12 +13221,12 @@
           }
         },
         {
-          "x": 0.283,
-          "y": 0.475,
-          "angle": -150,
+          "x": 0.281,
+          "y": 0.268,
+          "angle": -70,
           "shield": {
-            "x": 0.749,
-            "y": 0.595
+            "x": 0.812,
+            "y": 0.703
           }
         },
         {
@@ -12568,12 +13364,12 @@
           }
         },
         {
-          "x": 0.158,
-          "y": 0.542,
+          "x": 0.123,
+          "y": 0.5228,
           "angle": -35,
           "shield": {
-            "x": 0.691,
-            "y": 0.627
+            "x": 0.779,
+            "y": 0.6528
           }
         },
         {
@@ -13606,12 +14402,12 @@
           }
         },
         {
-          "x": 0.33,
-          "y": 0.061,
+          "x": 0.36,
+          "y": 0.084,
           "angle": 15,
           "shield": {
-            "x": 0.668,
-            "y": 0.451
+            "x": 0.734,
+            "y": 0.422
           }
         },
         {
@@ -14054,8 +14850,8 @@
               }
             },
             {
-              "x": 0.386,
-              "y": 0.753,
+              "x": 0.36,
+              "y": 1,
               "angle": -90,
               "shield": {
                 "x": 0.428,
@@ -14155,10 +14951,9 @@
             "pictures": 9,
             "marks": [
               {
-                "x": 0.362,
-                "y": 0.668,
-                "angle": -35,
-                "behind": true
+                "x": 0.33,
+                "y": 0.655,
+                "angle": -35
               },
               {
                 "x": 0.311,
@@ -14191,21 +14986,41 @@
                 "angle": -35
               },
               {
-                "x": 0.335,
-                "y": 0.648,
+                "x": 0.32,
+                "y": 0.65,
                 "angle": -35
               },
               {
-                "x": 0.359,
-                "y": 0.672,
-                "angle": -35,
-                "behind": true
+                "x": 0.33,
+                "y": 0.655,
+                "angle": -35
               }
             ],
             "skip": [
               8
             ],
             "hit": 0
+          },
+          "cast": {
+            "words": "Lifts a light to the sky, wings wide, and holds out an open palm",
+            "assetId": "set__seraph_promoted_cast__move_c1229",
+            "pictures": 13,
+            "marks": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "hit": 10
           }
         }
       }
@@ -14337,8 +15152,8 @@
           }
         },
         {
-          "x": 0.053,
-          "y": 0.922,
+          "x": 0.36,
+          "y": 1,
           "angle": -90,
           "shield": {
             "x": 0.286,
@@ -14728,8 +15543,8 @@
           }
         },
         {
-          "x": 0.225,
-          "y": 0.913,
+          "x": 0.36,
+          "y": 1,
           "angle": -90,
           "shield": {
             "x": 0.507,
@@ -14882,6 +15697,29 @@
           8
         ],
         "hit": 0
+      },
+      "cast": {
+        "words": "Breathes in deep, wings rising, then breathes out with jaws wide open",
+        "assetId": "set__zath_cast__move_c1229",
+        "pictures": 15,
+        "marks": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "hit": 8
       }
     },
     "head": {
@@ -15067,6 +15905,344 @@
       "chance": 55,
       "name": "Cinder Snap"
     }
+  },
+  {
+    "id": "boss_elara",
+    "name": "Elara",
+    "faction": "enemy",
+    "isLeader": false,
+    "isBoss": true,
+    "level": 6,
+    "disciplines": [
+      "dark_queen"
+    ],
+    "movementClass": "foot",
+    "weaponRange": [
+      1,
+      1
+    ],
+    "stats": {
+      "hp": 40,
+      "mp": 40,
+      "att": 6,
+      "def": 7,
+      "agi": 9,
+      "mov": 5
+    },
+    "aiProfile": "guard_zone",
+    "spritePalette": {
+      "primary": "#42286e",
+      "secondary": "#6c758a",
+      "cape": "#1a2338",
+      "accent": "#a8b4cc"
+    },
+    "portraitMood": "boss",
+    "portraitAssetId": "portrait_boss_elara",
+    "gear": {
+      "weaponId": "bloom_staff",
+      "itemIds": []
+    },
+    "artWords": "A cold, beautiful dark elf queen with violet skin, long pointed ears and snow-white hair pinned up in a braided bun with one long loose lock. A tall spiked silver spider crown, silver spider-leg shoulder guards, a fitted black and deep violet battle gown with silver spider web embroidery, a tall violet collar with silver edges, a long black cloak lined with violet, long black gloves and a purple gem at the throat",
+    "castWords": "a dark queen, elegant, cruel and quietly amused, standing tall and proud with her chin high, slow graceful arms, never crouching or hunching",
+    "travel": "glide",
+    "frontAssetId": "set__boss_elara__front_c1229",
+    "backAssetId": "set__boss_elara__back_c1229",
+    "battleArt": {
+      "assetId": "set__boss_elara__battle_c1229",
+      "marks": [
+        {
+          "x": 0.6875,
+          "y": 0.4718,
+          "angle": 25
+        },
+        {
+          "x": 0.6798,
+          "y": 0.4908,
+          "angle": 25
+        },
+        {
+          "x": 0.6715,
+          "y": 0.1172,
+          "angle": -15
+        },
+        {
+          "x": 0.6143,
+          "y": 0.0625,
+          "angle": -25
+        },
+        {
+          "x": 0.8515,
+          "y": 0.4958,
+          "angle": 100
+        },
+        {
+          "x": 0.8515,
+          "y": 0.4961,
+          "angle": 95
+        },
+        {
+          "x": 0.7969,
+          "y": 0.4405,
+          "angle": 8,
+          "behind": true
+        },
+        {
+          "x": 0.7969,
+          "y": 0.4405,
+          "angle": 8,
+          "behind": true
+        },
+        {
+          "x": 0.7969,
+          "y": 0.4405,
+          "angle": 8,
+          "behind": true
+        },
+        {
+          "x": 0.6875,
+          "y": 0.4718,
+          "angle": 25
+        },
+        {
+          "x": 0.6269,
+          "y": 0.1641,
+          "angle": 0
+        },
+        {
+          "x": 0.6269,
+          "y": 0.1641,
+          "angle": 0
+        },
+        {
+          "x": 0.8203,
+          "y": 0.3089,
+          "angle": 60
+        },
+        {
+          "x": 0.3125,
+          "y": 0.9219,
+          "angle": 92
+        }
+      ]
+    },
+    "assetId": "set__boss_elara__map_c1229",
+    "moves": {
+      "rest": {
+        "assetId": "set__boss_elara_rest__move_c1229",
+        "words": "Waits, bored and superior, cloak stirring",
+        "pictures": 9,
+        "marks": [
+          {
+            "x": 0.65,
+            "y": 0.4774,
+            "angle": 25
+          },
+          {
+            "x": 0.6438,
+            "y": 0.4935,
+            "angle": 25
+          },
+          {
+            "x": 0.6438,
+            "y": 0.4939,
+            "angle": 25
+          },
+          {
+            "x": 0.6438,
+            "y": 0.4961,
+            "angle": 25
+          },
+          {
+            "x": 0.6438,
+            "y": 0.4926,
+            "angle": 25
+          },
+          {
+            "x": 0.6438,
+            "y": 0.498,
+            "angle": 25
+          },
+          {
+            "x": 0.65,
+            "y": 0.4699,
+            "angle": 25
+          },
+          {
+            "x": 0.6562,
+            "y": 0.4568,
+            "angle": 25
+          },
+          {
+            "x": 0.6562,
+            "y": 0.464,
+            "angle": 25
+          }
+        ],
+        "hit": 0,
+        "skip": [
+          8
+        ]
+      },
+      "attack": {
+        "assetId": "set__boss_elara_attack__move_c1229",
+        "words": "Raises her staff in command, then sweeps it down in one cruel stroke",
+        "pictures": 13,
+        "marks": [
+          {
+            "x": 0.65,
+            "y": 0.4774,
+            "angle": 25
+          },
+          {
+            "x": 0.6389,
+            "y": 0.325,
+            "angle": 5
+          },
+          {
+            "x": 0.6372,
+            "y": 0.1938,
+            "angle": -15
+          },
+          {
+            "x": 0.5914,
+            "y": 0.15,
+            "angle": -20
+          },
+          {
+            "x": 0.5914,
+            "y": 0.15,
+            "angle": -25
+          },
+          {
+            "x": 0.5914,
+            "y": 0.15,
+            "angle": -25
+          },
+          {
+            "x": 0.6173,
+            "y": 0.1688,
+            "angle": -20
+          },
+          {
+            "x": 0.775,
+            "y": 0.4977,
+            "angle": 85
+          },
+          {
+            "x": 0.7812,
+            "y": 0.4966,
+            "angle": 100
+          },
+          {
+            "x": 0.7812,
+            "y": 0.4966,
+            "angle": 100
+          },
+          {
+            "x": 0.7812,
+            "y": 0.4969,
+            "angle": 95
+          },
+          {
+            "x": 0.7438,
+            "y": 0.5314,
+            "angle": 75
+          },
+          {
+            "x": 0.6938,
+            "y": 0.4613,
+            "angle": 40
+          }
+        ],
+        "hit": 8
+      },
+      "cast": {
+        "assetId": "set__boss_elara_cast__move_c1229",
+        "words": "Her cloak opens like the legs of a spider, she laughs, and hurls the spell",
+        "pictures": 13,
+        "marks": [
+          {
+            "x": 0.65,
+            "y": 0.4774,
+            "angle": 25
+          },
+          {
+            "x": 0.7375,
+            "y": 0.4524,
+            "angle": 8,
+            "behind": true
+          },
+          {
+            "x": 0.7375,
+            "y": 0.4524,
+            "angle": 8,
+            "behind": true
+          },
+          {
+            "x": 0.7375,
+            "y": 0.4524,
+            "angle": 8,
+            "behind": true
+          },
+          {
+            "x": 0.7375,
+            "y": 0.4524,
+            "angle": 8,
+            "behind": true
+          },
+          {
+            "x": 0.7375,
+            "y": 0.4524,
+            "angle": 8,
+            "behind": true
+          },
+          {
+            "x": 0.7375,
+            "y": 0.4524,
+            "angle": 8,
+            "behind": true
+          },
+          {
+            "x": 0.7375,
+            "y": 0.4524,
+            "angle": 8,
+            "behind": true
+          },
+          {
+            "x": 0.7375,
+            "y": 0.4524,
+            "angle": 8,
+            "behind": true
+          },
+          {
+            "x": 0.7375,
+            "y": 0.4524,
+            "angle": 8,
+            "behind": true
+          },
+          {
+            "x": 0.7375,
+            "y": 0.4524,
+            "angle": 8,
+            "behind": true
+          },
+          {
+            "x": 0.7375,
+            "y": 0.4524,
+            "angle": 8,
+            "behind": true
+          },
+          {
+            "x": 0.7375,
+            "y": 0.4524,
+            "angle": 8,
+            "behind": true
+          }
+        ],
+        "hit": 8
+      }
+    },
+    "picturesLocked": true
   },
   {
     "id": "goblin_raider",
@@ -15409,47 +16585,6 @@
         }
       ],
       "attacks": {
-        "throw": {
-          "assetId": "set__goblin_spearman__throw_my8wrmpn0",
-          "marks": [
-            {
-              "x": 0.211,
-              "y": 0.291,
-              "angle": 82,
-              "shield": {
-                "x": 0.786,
-                "y": 0.429
-              }
-            },
-            {
-              "x": 0.274,
-              "y": 0.211,
-              "angle": 88,
-              "shield": {
-                "x": 0.698,
-                "y": 0.593
-              }
-            },
-            {
-              "x": 0.911,
-              "y": 0.419,
-              "angle": 90,
-              "shield": {
-                "x": 0.384,
-                "y": 0.508
-              }
-            },
-            {
-              "x": 0.779,
-              "y": 0.75,
-              "angle": 90,
-              "shield": {
-                "x": 0.303,
-                "y": 0.507
-              }
-            }
-          ]
-        },
         "thrust": {
           "assetId": "set__goblin_spearman__thrust_my8wrto00",
           "marks": [
@@ -15487,6 +16622,47 @@
               "shield": {
                 "x": 0.308,
                 "y": 0.538
+              }
+            }
+          ]
+        },
+        "throw": {
+          "assetId": "set__goblin_spearman__throw_my8wrmpn0",
+          "marks": [
+            {
+              "x": 0.211,
+              "y": 0.291,
+              "angle": 82,
+              "shield": {
+                "x": 0.786,
+                "y": 0.429
+              }
+            },
+            {
+              "x": 0.274,
+              "y": 0.211,
+              "angle": 88,
+              "shield": {
+                "x": 0.698,
+                "y": 0.593
+              }
+            },
+            {
+              "x": 0.911,
+              "y": 0.419,
+              "angle": 90,
+              "shield": {
+                "x": 0.384,
+                "y": 0.508
+              }
+            },
+            {
+              "x": 0.779,
+              "y": 0.75,
+              "angle": 90,
+              "shield": {
+                "x": 0.303,
+                "y": 0.507
               }
             }
           ]
@@ -15697,21 +16873,17 @@
     "aiProfile": "attack_caster",
     "spritePalette": {
       "primary": "#8f3926",
+      "secondary": "#9e6a3b",
       "cape": "#f0c44d",
-      "accent": "#3a435c",
-      "secondary": "#9e6a3b"
+      "accent": "#3a435c"
     },
     "portraitMood": "goblin",
+    "assetId": "set__goblin_fire_mage__map_my8wumo30",
+    "portraitAssetId": "set__goblin_fire_mage__face_my8wqtp1",
     "gear": {
       "weaponId": "cinder_staff",
       "itemIds": []
     },
-    "artWords": "A wild young goblin fire mage, short and hunched, with yellow-green skin, long pointed ears with singed tips and gold earrings, wide mad orange eyes and a huge toothy grin. A tall messy crest of hair, black at the roots and glowing orange at the tips like embers. A ragged burnt-orange robe with scorched black edges, a dark red hooded shoulder cape, a necklace of glowing coals, a rope belt with little pouches, and soot smudges on the cheeks",
-    "castWords": "gleeful and reckless, cackling, up on his toes, fingers spread wide and crackling, throwing his whole body into it",
-    "portraitAssetId": "set__goblin_fire_mage__face_my8wqtp1",
-    "frontAssetId": "set__goblin_fire_mage__front_my8wrnd12",
-    "backAssetId": "set__goblin_fire_mage__back_my8wsjvi0",
-    "assetId": "set__goblin_fire_mage__map_my8wumo30",
     "battleArt": {
       "assetId": "set__goblin_fire_mage__battle_my8wvygl0",
       "marks": [
@@ -15842,6 +17014,10 @@
           }
         }
       ]
-    }
+    },
+    "frontAssetId": "set__goblin_fire_mage__front_my8wrnd12",
+    "backAssetId": "set__goblin_fire_mage__back_my8wsjvi0",
+    "artWords": "A wild young goblin fire mage, short and hunched, with yellow-green skin, long pointed ears with singed tips and gold earrings, wide mad orange eyes and a huge toothy grin. A tall messy crest of hair, black at the roots and glowing orange at the tips like embers. A ragged burnt-orange robe with scorched black edges, a dark red hooded shoulder cape, a necklace of glowing coals, a rope belt with little pouches, and soot smudges on the cheeks",
+    "castWords": "gleeful and reckless, cackling, up on his toes, fingers spread wide and crackling, throwing his whole body into it"
   }
 ]
