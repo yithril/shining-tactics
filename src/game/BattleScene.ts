@@ -1133,7 +1133,8 @@ export class BattleScene extends Phaser.Scene {
       if (result.cutscene) {
         this.launchCutscene(result.cutscene);
       } else {
-        this.spawnFloatText(enemy.col * 32 + 16, enemy.row * 32, result.message.slice(0, 14), '#ffbc6b');
+        // Only what is happening to them ("Runs away!"), never their name.
+        if (!result.message.startsWith(enemy.name)) this.spawnFloatText(enemy.col * 32 + 16, enemy.row * 32, result.message.slice(0, 14), '#ffbc6b');
         this.time.delayedCall(480, () => {
           if (!this.isDestroyed) this.finishUnitTurn();
         });
